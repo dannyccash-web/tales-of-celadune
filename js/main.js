@@ -26,6 +26,10 @@ import sceneB4F from './data/b4f.js';
 import sceneB3 from './data/b3.js';
 import sceneB2 from './data/b2.js';
 import sceneB1 from './data/b1.js';
+import sceneB1B from './data/b1b.js';
+import sceneB1C from './data/b1c.js';
+import sceneB1D from './data/b1d.js';
+import sceneB1E from './data/b1e.js';
 import { World } from './world.js';
 import * as ui from './ui.js';
 import * as audio from './audio.js';
@@ -454,7 +458,7 @@ function loadImages(sources, onProgress) {
 // one gets the usual "isn't ready yet" toast, and they never appear in fast
 // travel. Remove an id from this set to open that scene up.
 const LOCKED_SCENES = new Set([]); // B4 opened 2026-11-04, B3 2026-11-05, B2 2026-11-08, B1 2026-11-13 (Danny). Add an id to lock a scene again.
-const SCENES = { D1: sceneD1, D1B: sceneD1B, D2: sceneD2, D3: sceneD3, D4: sceneD4, D4B: sceneD4B, C4: sceneC4, C1: sceneC1, C1B: sceneC1B, C1C: sceneC1C, C1D: sceneC1D, C2: sceneC2, C3: sceneC3, C3B: sceneC3B, C3C: sceneC3C, C3D: sceneC3D, B4: sceneB4, B4B: sceneB4B, B4C: sceneB4C, B4D: sceneB4D, B4E: sceneB4E, B4F: sceneB4F, B3: sceneB3, B2: sceneB2, B1: sceneB1 };
+const SCENES = { D1: sceneD1, D1B: sceneD1B, D2: sceneD2, D3: sceneD3, D4: sceneD4, D4B: sceneD4B, C4: sceneC4, C1: sceneC1, C1B: sceneC1B, C1C: sceneC1C, C1D: sceneC1D, C2: sceneC2, C3: sceneC3, C3B: sceneC3B, C3C: sceneC3C, C3D: sceneC3D, B4: sceneB4, B4B: sceneB4B, B4C: sceneB4C, B4D: sceneB4D, B4E: sceneB4E, B4F: sceneB4F, B3: sceneB3, B2: sceneB2, B1: sceneB1, B1B: sceneB1B, B1C: sceneB1C, B1D: sceneB1D, B1E: sceneB1E };
 
 async function boot() {
   // Preload assets for EVERY registered scene up front — scene switches are
@@ -605,6 +609,9 @@ async function boot() {
   let dessaMet = false;
   // Hagen Ironshale (B4C, 2026-11-20) runs over to warn the player once. Persisted.
   let hagenMet = false;
+  // Lady Maelis Graymantle (B1, 2026-11-30) took Osric's locket and went down
+  // into the mausoleum, which opens the Land of the Dead (B1B-B1E). Persisted.
+  let maelisGone = false;
   let orlaFedThisVisit = false;
   // Soraya Dawnveil's blessing at the High Temple (B1, 2026-11-15) is once per
   // visit, like Elowen's. Not persisted; reset on every scene entry.
@@ -699,6 +706,7 @@ async function boot() {
     if (id === 'B3' && arjunMet) { const a = world.npcs.find((n) => n.id === 'arjun_talwar'); if (a) { a.chaseTalk = false; a._chasing = false; } }
     if (id === 'B4B') applyB4BState();
     if (id === 'B4C' && hagenMet) { const h = world.npcs.find((n) => n.id === 'hagen_ironshale'); if (h) { h.chaseTalk = false; h._chasing = false; } }
+    if (id === 'B1') applyMaelisState();
     if (id === 'B1' && adeMet) { const a = world.npcs.find((n) => n.id === 'ade_thornwick'); if (a) { a.chaseTalk = false; a._chasing = false; } }
     // Mara Hollowmast doesn't appear in town until rescued from C1D (2026-09-12)
     // - reuses `.defeated` purely as a presence gate (world.js: a defeated npc
@@ -1014,7 +1022,7 @@ async function boot() {
         inventory: inventory.map((e) => ({ ...e })),
         equipment: { ...equipment },
         quests: quests.map((q) => ({ ...q })),
-        flags: { campQuestDone, campHostile, campTollTier, gafferHappy, thrumhornFed, clucksworthFed, eggathaFed, orrisRescued, orrisDeparted, wellDrinks, cornPicked, vegetableDeliveredToTavern, mirelleStage, mirelleOutcome, calderToldStory, calderToldDangers, maraMet, maraToldTruth, lilyGullThanked, magicRevealed, maraHollowmastRescued, maraCutlassGiven, lockboxAcceptedFrom, lockboxGivenTo , ferrySide, lakewardenPaid, arjunMet, adeMet, b4bBridgeFixed, dessaMet, hagenMet, nkemiStone, nkemiStaff, horsesFed: [...horsesFed], visitedTowns: [...visitedTowns] },
+        flags: { campQuestDone, campHostile, campTollTier, gafferHappy, thrumhornFed, clucksworthFed, eggathaFed, orrisRescued, orrisDeparted, wellDrinks, cornPicked, vegetableDeliveredToTavern, mirelleStage, mirelleOutcome, calderToldStory, calderToldDangers, maraMet, maraToldTruth, lilyGullThanked, magicRevealed, maraHollowmastRescued, maraCutlassGiven, lockboxAcceptedFrom, lockboxGivenTo , ferrySide, lakewardenPaid, arjunMet, adeMet, b4bBridgeFixed, dessaMet, hagenMet, maelisGone, nkemiStone, nkemiStaff, horsesFed: [...horsesFed], visitedTowns: [...visitedTowns] },
         caveReturn, // where to exit to if saved inside a cave/dungeon
         // Per-visit gates (reset on every scene entry): saved so a reload in
         // the temple can't hand out a second blessing.
@@ -1058,7 +1066,7 @@ async function boot() {
     maraCutlassGiven = false;
     arjunMet = false;
     adeMet = false;
-    b4bBridgeFixed = false; dessaMet = false; hagenMet = false;
+    b4bBridgeFixed = false; dessaMet = false; hagenMet = false; maelisGone = false;
     nkemiStone = 'none'; nkemiStaff = 'none'; horsesFed = [];
     lockboxAcceptedFrom = null; lockboxGivenTo = null;
     caveReturn = null;
@@ -1111,6 +1119,7 @@ async function boot() {
     b4bBridgeFixed = !!f.b4bBridgeFixed;
     dessaMet = !!f.dessaMet;
     hagenMet = !!f.hagenMet;
+    maelisGone = !!f.maelisGone;
     nkemiStone = f.nkemiStone || 'none';
     nkemiStaff = f.nkemiStaff || 'none';
     horsesFed = Array.isArray(f.horsesFed) ? f.horsesFed.filter((h) => HORSES[h]) : [];
@@ -1583,6 +1592,16 @@ async function boot() {
         line: 'You’ve a good heart, or a greedy one — either way, bless you for it. It’s in the aft cabin, or what the sea left of it. Come back the moment you have it.',
         responses: ['Leave.'],
       });
+      return true;
+    }
+    if (effect.maelisLocket) {
+      if (!inventory.some((e) => e.id === 'osric_locket')) return;
+      removeItem('osric_locket', 1, true);
+      ui.showGaveItem(ITEMS.osric_locket);
+      if (questStatus('osric_locket') !== 'active') startQuest('osric_locket');
+      completeQuest('osric_locket');
+      maelisGone = true; // she goes when this window closes (openNpcDialog's onClose)
+      ui.updateDialogContent({ line: MAELIS_TAKES, responses: ['Follow her.'] });
       return true;
     }
     if (effect.giveCalderPainting) {
@@ -2964,6 +2983,48 @@ async function boot() {
   const ADE_COAST = 'Because of what’s been coming up from the coast. A ship drifted into Tidewrack a while back with its crew gone and miremen in the hold. I’d rather ask a hundred honest travellers their business than wave through one thing that walked up out of the sea.';
   const ADE_SUMMONS = 'The king’s seal. Well. That’s not something I see every day at this gate. The castle’s east of here, through the castle town. Keep that paper close and show it to the guard at the keep, nobody else.';
   const ADE_PASS = 'Then go on through. West Kingsreach is quiet, mostly. Stables to the west, the forge up north, and the temple’s the blue dome. Stay out of the graveyard after dark. Ask anyone why.';
+  // ---- Lady Maelis Graymantle and the way into the Land of the Dead (2026-11-30, Danny) ----
+  // Maelis stands in the west mausoleum's doorway (B1). While the player carries
+  // Osric's silver locket she asks if they are a friend of the dead; giving her
+  // the locket completes osric_locket, she says "Come with me." and fades into
+  // the mausoleum when the window closes (by any route). After that she is gone
+  // for good (maelisGone, persisted) and the mausoleum's door interactable
+  // (b1_mausoleum, `inactive` until then) leads down to B1B.
+  const MAELIS_ASK = 'The skeleton’s head turns, slow as a door on a rusted hinge. The cold light in her eyes settles on you, then drops to your pack, as if something in it is calling to her. Her jaw works, and a voice like wind through a crack in a tomb says: ...You carry something of his. ...Are you a friend of the dead?';
+  const MAELIS_TAKES = 'You hold out the silver locket. Her finger bones close around it, and the cold light in her eyes flares bright. ...Osric. ...He kept it. All this time, he kept it. She holds it to the place where her heart was. ...A friend of the dead, then. ...The way below is mine to keep, and the dead down there do not rest. ...Come with me.';
+  function applyMaelisState() {
+    const m = world.npcs.find((n) => n.id === 'maelis_graymantle');
+    if (m && maelisGone) { m.defeated = true; m.proximityTalk = false; }
+    const door = world.interactables.find((it) => it.id === 'b1_mausoleum');
+    if (door) door.inactive = !maelisGone;
+  }
+  function vanishMaelis() {
+    const m = world.npcs.find((n) => n.id === 'maelis_graymantle');
+    if (m && !m.defeated && !m.atHome) {
+      m.proximityTalk = false;
+      m.alpha = 1;
+      m.fading = 'out'; // world.js fades her out (FADE_S) and stops drawing her
+    }
+    const door = world.interactables.find((it) => it.id === 'b1_mausoleum');
+    if (door) door.inactive = false;
+    audio.sfx(audio.SFX.door);
+    ui.toast('Maelis drifts back into the mausoleum. The door stands open behind her.');
+  }
+  function buildMaelisDialog(npc) {
+    if (inventory.some((e) => e.id === 'osric_locket')) {
+      return {
+        line: MAELIS_ASK,
+        responses: ['Give her the silver locket.', 'Who are you?', 'Back away slowly.'],
+        responseEffects: [
+          { maelisLocket: true },
+          { followUp: 'The jaw grinds. Dust sifts from the empty sockets. ...Maelis. ...Maelis Graymantle. The finger does not waver from you for a moment.' },
+          null,
+        ],
+      };
+    }
+    return npc.dialog;
+  }
+
   function buildAdeDialog(npc) {
     const first = !adeMet;
     if (first) {
@@ -5120,6 +5181,8 @@ async function boot() {
   // dialog is state-built (fed / holding corn) rather than quest-driven.
   function openNpcDialog(npc, onClose) {
     if (npc.demonRoyal) onClose = () => fightDemonRoyal(npc.id); // any exit = a fight
+    // Once she has the locket, closing her window (any route) sends her into the mausoleum.
+    if (npc.id === 'maelis_graymantle') onClose = () => { if (maelisGone) vanishMaelis(); };
     if (npc.isPlace) {
       ui.openDialog(buildPlaceView(npc), onClose, (npcView, index) => applyPlaceResponse(npc, npcView, index));
       return;
@@ -5139,6 +5202,7 @@ async function boot() {
     else if (npc.id === 'edmund_fairlock') dialog = buildEdmundDialog(npc);
     else if (npc.id === 'arjun_talwar') dialog = buildArjunDialog(npc);
     else if (npc.id === 'ade_thornwick') dialog = buildAdeDialog(npc);
+    else if (npc.id === 'maelis_graymantle') dialog = buildMaelisDialog(npc);
     else if (npc.id === 'ketta_slatebrook') dialog = buildKettaDialog();
     else if (npc.id === 'dessa_flintmere') dialog = buildDessaDialog(npc);
     else if (npc.id === 'hagen_ironshale') dialog = buildHagenDialog(npc);
@@ -6050,8 +6114,13 @@ async function boot() {
   const OSRIC_SHE = 'She’s... she is... The name. The name is gone, it went with the rest of me. But she’ll know the locket. She’ll know. Promise me!';
   const OSRIC_FADE = 'His outline wavers like heat over a summer road. “Her... only her...” And then there is nothing but the headstone. OSRIC GRAYMANTLE. Beloved husband. Below his name the stone has been left smooth and blank, as if waiting for a second one.';
   const OSRIC_AGAIN = 'He’s there again the moment you lean in, frantic, flickering. You came back. Is she, did you... no. No, you still have it. I can feel it, cold. Her. Give it to her. Hurry. She’s waiting. She’s always waiting.';
+  const OSRIC_REST = 'The air turns cold, but only for a moment. Osric is there, fainter than before, and for the first time he is not frantic. ...She has it. I felt her take it. ...She is not beside me yet. But she knows I wait. ...Thank you. Then he is only a shape in the frost on the stone, and then not even that.';
   function openOsricGhost() {
     audio.sfx(audio.DIALOGUE_SFX.osric_graymantle);
+    if (questStatus('osric_locket') === 'completed') {
+      ui.openDialog({ ...OSRIC_VIEW, dialog: { line: OSRIC_REST, responses: ['Step back.'] } }, null, () => {});
+      return;
+    }
     const met = questStatus('osric_locket') !== 'none';
     let beat = met ? 'again' : 'open';
     const giveLocket = () => {

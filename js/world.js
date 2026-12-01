@@ -375,6 +375,7 @@ export class World {
     let best = null;
     let bestDist = Infinity;
     for (const it of this.interactables) {
+      if (it.inactive) continue; // switched off by main.js until a story beat opens it
       if (it.collected && !it.emptyMessage) continue;
       const range = it.range ?? INTERACT_RANGE;
       const d = Math.hypot(it.x - this.player.x, it.y - this.player.y);
@@ -1786,7 +1787,7 @@ export class World {
     // keeps its 'Silo' label after the corn's gone). So a visible label always
     // means "press space here" (2026-07-20, Danny). Label-less ones draw nothing.
     for (const it of this.interactables) {
-      if (!it.label || (it.collected && !it.emptyMessage)) continue;
+      if (!it.label || it.inactive || (it.collected && !it.emptyMessage)) continue;
       const range = it.range ?? INTERACT_RANGE;
       if (Math.hypot(it.x - p.x, it.y - p.y) < range) this.drawLabel(it.label, it.x, it.y);
     }

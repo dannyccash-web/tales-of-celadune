@@ -504,6 +504,10 @@ export default {
   // read from the path beside its row. Rose Lacey is Ambrose's wife; he stands
   // at her stone on his daily walk. Two funny, two sad, two plain.
   interactables: [
+    // The west mausoleum's door (2026-11-30): the way down into the Land of the
+    // Dead (B1B). `inactive` (no label, can't be used) until Lady Maelis has
+    // taken Osric's locket and gone inside; main.js's applyMaelisState sets it.
+    { id: 'b1_mausoleum', x: 862, y: 690, range: 110, label: 'Mausoleum', cave: 'B1B', inactive: true },
     { id: 'b1_grave_rose', x: 1432, y: 935, range: 105, label: 'Headstone', headstone: true,
       inscription: 'ROSE LACEY. Wife of Ambrose for forty-one years. “Gone on ahead to put the kettle on.” A small bunch of wildflowers lies at the foot of the stone, still fresh.' },
     { id: 'b1_grave_pike', x: 630, y: 1125, range: 105, label: 'Headstone', headstone: true,
