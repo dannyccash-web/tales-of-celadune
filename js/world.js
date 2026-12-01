@@ -351,6 +351,7 @@ export class World {
       speed: s.speed ?? 0.16,   // life-cycles per second (lower = slower)
       maxAlpha: s.alpha ?? 0.26,
       seed: s.seed ?? 0,
+      color: s.color || [202, 202, 194], // [r,g,b] of the plume's core (2026-12-01: green gas in B1B)
     }));
     // Torch/campfire flames from scene data ({x, y}) — small flickering fire
     // rising from the base point, drawn additively in drawFire(). Tunable per
@@ -1531,9 +1532,10 @@ export class World {
       const r = s.baseR + f * s.growR;
 
       const grad = ctx.createRadialGradient(px, gy, 0, px, gy, r);
-      grad.addColorStop(0, `rgba(202,202,194,${a})`);
-      grad.addColorStop(0.6, `rgba(182,182,174,${a * 0.5})`);
-      grad.addColorStop(1, 'rgba(172,172,164,0)');
+      const [cr, cg, cb] = s.color;
+      grad.addColorStop(0, `rgba(${cr},${cg},${cb},${a})`);
+      grad.addColorStop(0.6, `rgba(${cr - 20},${cg - 20},${cb - 20},${a * 0.5})`);
+      grad.addColorStop(1, `rgba(${cr - 30},${cg - 30},${cb - 30},0)`);
       ctx.fillStyle = grad;
       ctx.beginPath();
       ctx.arc(px, gy, r, 0, Math.PI * 2);
