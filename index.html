@@ -38,6 +38,11 @@
     <!-- Layer 3: vignette, multiply blend, fixed to viewport -->
     <img id="vignette" src="assets/images/Vignette.jpg" alt="">
 
+    <!-- Layer 3.1: red pulse round the screen edge while a demon-royal weapon
+         is equipped (2026-12-02). Under the labels and UI, so the HUD stays
+         crisp. Toggled .active by main.js updateBloodDrain. -->
+    <div id="curse-vignette"></div>
+
     <!-- Layer 3.2: cave darkening (2026-07-26) — a 50% black multiply layer ABOVE
          the vignette but BELOW labels + UI, so the world (map/player/enemies)
          goes dark while the HUD and labels stay bright. Toggled .active by

@@ -1898,6 +1898,22 @@ html, body {
    2s before the Game Over screen fades in on top. Removing `.hidden` shows it
    at opacity 0; adding `.show` runs the 2s transition (JS forces a reflow
    between so it animates from 0). Sits just under #game-over. */
+/* Demon-royal weapon curse (2026-12-02): a red glow round the screen edge
+   that pulses while one is equipped. Sits over the vignette, under the UI. */
+#curse-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(ellipse at center, rgba(160, 0, 0, 0) 52%, rgba(150, 8, 8, 0.45) 78%, rgba(120, 0, 0, 0.85) 100%);
+  transition: opacity 0.6s ease;
+}
+#curse-vignette.active { animation: curse-pulse 1.6s ease-in-out infinite; }
+@keyframes curse-pulse {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 1; }
+}
+
 #death-fade {
   position: absolute;
   inset: 0;

@@ -155,6 +155,8 @@ function equipItem(id) {
   refreshItemsUi();
   refreshStatsPanel(); // gear changed -> Stats tab reflects the new bonuses
   audio.sfx(audio.SFX.item);
+  // The demon-royal weapons (2026-12-02): the frame loop drains 1 HP every 5s.
+  if (def.bloodDrain) ui.toast(`The ${def.name} burns in your grip. Every moment you hold it, it takes a little more.`);
   requestAutosave();
 }
 
@@ -259,6 +261,9 @@ function weaponEffectSummary(def) {
   if (def.burn) fx.push(`Ignites flammable foes — ${def.burn} burn damage/turn until defeated`);
   if (def.magicCost) fx.push(`Costs ${def.magicCost} magic per swing`);
   if (def.bonusDamageVs) fx.push(`+${def.bonusDamageVs.amount} damage vs ${def.bonusDamageVs.label || 'certain foes'}`);
+  if (def.strikes > 1) fx.push(`Strikes ${def.strikes} times per attack`);
+  if (def.ignite) fx.push(`${Math.round(def.ignite.chance * 100)}% chance on a hit to set any foe alight (${def.ignite.damage}/turn)`);
+  if (def.bloodDrain) fx.push('Drains 1 health every 5 seconds while equipped');
   return fx;
 }
 function damageSlotSummary(slot) {
@@ -621,6 +626,30 @@ async function boot() {
   // 'none' | 'broken' (gem freed, not yet paid for) | 'learned'.
   let nkemiStone = 'none';
   let nkemiStaff = 'none';
+  // ---- Crafting takes time (2026-12-02, Danny) ----
+  // Anything an NPC makes for the player is measured in AREAS: the player has to
+  // visit `need` other scenes before it's ready. crafts[key] = { scene, need,
+  // away, ...extra }; `away` counts every scene entry other than `scene` (the
+  // place the item is picked up) since the order. Persisted. A finished craft
+  // stays in the table until its pickup code calls craftDone (stock unlocks,
+  // like Durgan's gauntlets, never do: they just stay ready).
+  //   Kwame's pastry, Perrin's stew: 1 area. Orris's enchantments, Nkemi's
+  //   Ithrel, Sorcha's longsword, Durgan's Coldforge pieces: 3. The Infernal Glave: 5.
+  let crafts = {};
+  let craftCountPaused = false; // loadGame's own enterScene isn't a trip
+  // Orris's first enchantment is free; every one after costs gold (2026-12-02).
+  let orrisEnchants = 0;
+  // Rodrigo and the three royal weapons: 'none' | 'asked' (he's seen one and
+  // wants all three) | 'forging' (he has them; craft 'infernal_glave') | 'shown'
+  // (he's told the player it's on the rack).
+  let glaveStage = 'none';
+  function craftStart(key, scene, need, extra = {}) { crafts[key] = { scene, need, away: 0, ...extra }; }
+  function craftOrdered(key) { return !!crafts[key]; }
+  function craftIsReady(key) { const c = crafts[key]; return !!c && c.away >= c.need; }
+  function craftBusy(key) { return craftOrdered(key) && !craftIsReady(key); }
+  function craftDone(key) { delete crafts[key]; }
+  // How many more areas: "one more place", "two more places"...
+  function craftLeft(key) { const c = crafts[key]; return c ? Math.max(0, c.need - c.away) : 0; }
   let fastTraveling = false; // true for the whole fade-out / swap / fade-in
   function refreshTravelPanel() {
     ui.updateTravelPanel(Object.keys(SCENES)
@@ -677,6 +706,10 @@ async function boot() {
     }
   }
   function enterScene(id) {
+    // Count this trip toward every pending craft picked up somewhere else.
+    if (!craftCountPaused && id !== currentSceneId) {
+      for (const c of Object.values(crafts)) if (c.scene !== id && c.away < c.need) c.away += 1;
+    }
     const fresh = !worlds[id];
     if (fresh) worlds[id] = new World(canvas, SCENES[id], images);
     world = worlds[id];
@@ -701,8 +734,8 @@ async function boot() {
     // Lily's gull is gone from Ysra's cave if the player gave up on it (2026-10-10).
     if (id === 'C1B') applyGullSacrifice();
     // Arjun only intercepts once; after that he just stands guard.
-    // Nkemi has had time with Lily's stone once the player leaves and comes back.
-    if (id === 'B3' && nkemiStone === 'given') nkemiStone = 'ready';
+    // (Nkemi's stone used to be ready on the next B3 entry; since 2026-12-02 it's
+    // the craft 'nkemi_stone', three areas.)
     if (id === 'B3' && arjunMet) { const a = world.npcs.find((n) => n.id === 'arjun_talwar'); if (a) { a.chaseTalk = false; a._chasing = false; } }
     if (id === 'B4B') applyB4BState();
     if (id === 'B4C' && hagenMet) { const h = world.npcs.find((n) => n.id === 'hagen_ironshale'); if (h) { h.chaseTalk = false; h._chasing = false; } }
@@ -1022,7 +1055,7 @@ async function boot() {
         inventory: inventory.map((e) => ({ ...e })),
         equipment: { ...equipment },
         quests: quests.map((q) => ({ ...q })),
-        flags: { campQuestDone, campHostile, campTollTier, gafferHappy, thrumhornFed, clucksworthFed, eggathaFed, orrisRescued, orrisDeparted, wellDrinks, cornPicked, vegetableDeliveredToTavern, mirelleStage, mirelleOutcome, calderToldStory, calderToldDangers, maraMet, maraToldTruth, lilyGullThanked, magicRevealed, maraHollowmastRescued, maraCutlassGiven, lockboxAcceptedFrom, lockboxGivenTo , ferrySide, lakewardenPaid, arjunMet, adeMet, b4bBridgeFixed, dessaMet, hagenMet, maelisGone, nkemiStone, nkemiStaff, horsesFed: [...horsesFed], visitedTowns: [...visitedTowns] },
+        flags: { campQuestDone, campHostile, campTollTier, gafferHappy, thrumhornFed, clucksworthFed, eggathaFed, orrisRescued, orrisDeparted, wellDrinks, cornPicked, vegetableDeliveredToTavern, mirelleStage, mirelleOutcome, calderToldStory, calderToldDangers, maraMet, maraToldTruth, lilyGullThanked, magicRevealed, maraHollowmastRescued, maraCutlassGiven, lockboxAcceptedFrom, lockboxGivenTo , ferrySide, lakewardenPaid, arjunMet, adeMet, b4bBridgeFixed, dessaMet, hagenMet, maelisGone, nkemiStone, nkemiStaff, crafts: JSON.parse(JSON.stringify(crafts)), orrisEnchants, glaveStage, horsesFed: [...horsesFed], visitedTowns: [...visitedTowns] },
         caveReturn, // where to exit to if saved inside a cave/dungeon
         // Per-visit gates (reset on every scene entry): saved so a reload in
         // the temple can't hand out a second blessing.
@@ -1068,6 +1101,7 @@ async function boot() {
     adeMet = false;
     b4bBridgeFixed = false; dessaMet = false; hagenMet = false; maelisGone = false;
     nkemiStone = 'none'; nkemiStaff = 'none'; horsesFed = [];
+    crafts = {}; orrisEnchants = 0; glaveStage = 'none';
     lockboxAcceptedFrom = null; lockboxGivenTo = null;
     caveReturn = null;
     visitedTowns.clear();
@@ -1122,6 +1156,10 @@ async function boot() {
     maelisGone = !!f.maelisGone;
     nkemiStone = f.nkemiStone || 'none';
     nkemiStaff = f.nkemiStaff || 'none';
+    crafts = (f.crafts && typeof f.crafts === 'object') ? JSON.parse(JSON.stringify(f.crafts)) : {};
+    // Saves from before Orris charged had his one free enchant if he'd left C2.
+    orrisEnchants = f.orrisEnchants ?? (orrisDeparted ? 1 : 0);
+    glaveStage = ['asked', 'forging', 'shown'].includes(f.glaveStage) ? f.glaveStage : 'none';
     horsesFed = Array.isArray(f.horsesFed) ? f.horsesFed.filter((h) => HORSES[h]) : [];
     lockboxAcceptedFrom = f.lockboxAcceptedFrom || null;
     lockboxGivenTo = f.lockboxGivenTo || null;
@@ -1159,7 +1197,9 @@ async function boot() {
     campTollPaid = false; campEntered = false; campEntryGate = null;
     for (const k of Object.keys(worlds)) delete worlds[k];
     pendingWorldFlags = data.worlds || {};
+    craftCountPaused = true; // restoring where the player stood isn't a trip
     enterScene(data.scene && SCENES[data.scene] ? data.scene : 'D3');
+    craftCountPaused = false;
     const p = data.player || {};
     world.player.x = p.x ?? world.scene.spawn.x;
     world.player.y = p.y ?? world.scene.spawn.y;
@@ -1643,6 +1683,18 @@ async function boot() {
     }
     if (effect.kwameTurnIn) {
       removeItem('egg', 1, true);
+      ui.showGaveItem(ITEMS.egg);
+      craftStart('kwame_pastry', 'D2', 1); // baked while the player is away (2026-12-02)
+      requestAutosave();
+      ui.updateDialogContent({ line: KWAME_BAKING, responses: ['Leave.'] });
+      return true;
+    }
+    if (effect.kwamePickup) {
+      if (!craftIsReady('kwame_pastry')) {
+        ui.updateDialogContent({ line: KWAME_NOT_YET, responses: ['Leave.'] });
+        return true;
+      }
+      craftDone('kwame_pastry');
       addItem('kwame_pastry', 1, true);
       ui.showReceivedItem(ITEMS.kwame_pastry); // the reveal shows what you're now carrying
       requestAutosave();
@@ -1655,6 +1707,42 @@ async function boot() {
       completeQuest('kwame_pastry');
       requestAutosave();
       ui.updateDialogContent({ line: ADALINE_DELIGHTED, responses: ['Leave.'] });
+      return true;
+    }
+    // ---- Rodrigo and the Infernal Glave (2026-12-02) ----
+    if (effect.rodrigoMenu) { ui.updateDialogContent(buildVendorDialog(npc)); return true; }
+    if (effect.rodrigoWhat) {
+      ui.updateDialogContent({ line: RODRIGO_SHOCK, responses: ['They cause pain when I use them.'], responseEffects: [{ rodrigoPain: true }] });
+      return true;
+    }
+    if (effect.rodrigoPain) {
+      glaveStage = 'asked';
+      const all = ROYAL_WEAPONS.every((id) => inventory.some((it) => it.id === id));
+      ui.updateDialogContent(all
+        ? { line: RODRIGO_CONFIDENT, responses: ['Take all three.', 'Not yet.'], responseEffects: [{ rodrigoGive: true }, { rodrigoMenu: true }] }
+        : { line: RODRIGO_CONFIDENT, responses: ['I’ll find the rest.'], responseEffects: [{ rodrigoMenu: true }] });
+      return true;
+    }
+    if (effect.rodrigoGive) {
+      if (!ROYAL_WEAPONS.every((id) => inventory.some((it) => it.id === id))) { ui.updateDialogContent(buildVendorDialog(npc)); return true; }
+      for (const id of ROYAL_WEAPONS) removeItem(id, 1, true); // auto-unequips each
+      ui.showGaveItem(ITEMS.scythe_of_kazharoth);
+      glaveStage = 'forging';
+      craftStart('infernal_glave', 'B1', 5);
+      refreshStatsPanel();
+      requestAutosave();
+      ui.updateDialogContent({ line: RODRIGO_TAKEN, responses: ['Leave.'] });
+      return true;
+    }
+    if (effect.rodrigoGlave) {
+      if (!craftIsReady('infernal_glave')) { ui.updateDialogContent({ line: RODRIGO_NOT_YET, responses: ['Leave.'] }); return true; }
+      glaveStage = 'shown';
+      requestAutosave();
+      ui.updateDialogContent({
+        line: `Finished. Come and look. I call it the Infernal Glave. The hunger’s gone, I hammered every scrap of it out, but the fire stayed, and it will set anything alight, even things that are made of fire. Nothing in Aldermoor hits harder. Nothing in Aldermoor ever will. It’s on the rack. ${ITEMS.infernal_glave.price} gold, and before you say a word: you could not pay anyone else to make it at any price.`,
+        responses: ['Go back.', 'Leave.'],
+        responseEffects: [{ rodrigoMenu: true }, null],
+      });
       return true;
     }
     // ---- Durgan Coldforge (2026-11-06) ----
@@ -1673,7 +1761,8 @@ async function boot() {
       const id = effect.durganTurnIn;
       removeItem('metallic_ore', DURGAN_ORE, true);
       ui.showGaveItem(ITEMS.metallic_ore);
-      completeQuest(id); // unlocks the piece in his Buy stock (questStock)
+      completeQuest(id); // unlocks the piece in his Buy stock (questStock) once forged
+      craftStart(`durgan_${id}`, 'B3', 3); // three areas (2026-12-02)
       requestAutosave();
       ui.updateDialogContent({ line: DURGAN_PIECES[id].done, responses: ['Leave.'] });
       return true;
@@ -1690,6 +1779,7 @@ async function boot() {
       removeItem('mysterious_rock', 1, true);
       ui.showGaveItem(ITEMS.mysterious_rock);
       nkemiStone = 'given';
+      craftStart('nkemi_stone', 'B3', 3); // three areas (2026-12-02)
       // The rock has reached someone in Kingsreach who can read it.
       if (questStatus('kingsreach_rock') === 'none') startQuest('kingsreach_rock');
       completeQuest('kingsreach_rock');
@@ -1698,6 +1788,10 @@ async function boot() {
       return true;
     }
     if (effect.nkemiStoneReady) {
+      // A 'given' stone with no craft record is from an older save: ready.
+      if (craftBusy('nkemi_stone')) { ui.updateDialogContent({ line: NKEMI_STONE_WAIT, ...nkemiBack }); return true; }
+      craftDone('nkemi_stone');
+      nkemiStone = 'ready';
       ui.updateDialogContent({ line: NKEMI_STONE_READY, responses: [`Pay ${VAELWARD_PRICE} gold.`, 'Not yet.'], responseEffects: [{ nkemiBuy: 'vaelward' }, { nkemiMenu: true }] });
       return true;
     }
@@ -1711,11 +1805,14 @@ async function boot() {
       ui.showGaveItem(ITEMS.staff);
       audio.sfx(audio.SFX.punch);
       nkemiStaff = 'broken';
+      craftStart('nkemi_staff', 'B3', 3); // three areas to draw the stone clean (2026-12-02)
       requestAutosave();
-      ui.updateDialogContent({ line: NKEMI_STAFF_BROKEN, responses: [`Pay ${NYTHSURGE_PRICE} gold.`, 'Not yet.'], responseEffects: [{ nkemiBuy: 'nythsurge' }, { nkemiMenu: true }] });
+      ui.updateDialogContent({ line: NKEMI_STAFF_BROKEN, responses: ['Leave.'] });
       return true;
     }
     if (effect.nkemiStaffOffer) {
+      if (craftBusy('nkemi_staff')) { ui.updateDialogContent({ line: NKEMI_STAFF_WAIT, ...nkemiBack }); return true; }
+      craftDone('nkemi_staff');
       ui.updateDialogContent({ line: NKEMI_STAFF_OFFER, responses: [`Pay ${NYTHSURGE_PRICE} gold.`, 'Not yet.'], responseEffects: [{ nkemiBuy: 'nythsurge' }, { nkemiMenu: true }] });
       return true;
     }
@@ -1746,9 +1843,10 @@ async function boot() {
       removeItem('metallic_ore', 1, true);
       ui.showGaveItem(ITEMS.metallic_ore);
       completeQuest('sorcha_ore');
+      craftStart('sorcha_longsword', 'D2', 3); // forged over three areas (2026-12-02)
       requestAutosave(); // persist the completion (the longsword unlocks off it)
       ui.updateDialogContent({
-        line: 'Now THAT’S proper iron. Come back in the morning… there. A longsword, keen as a winter wind — and it’s on the rack, yours for a fair price. What, you didn’t think I was going to give it away, did you? Steel like that pays for the coal, and then some.',
+        line: 'Now THAT’S proper iron. A longsword takes days, mind: the forging, the folding, the quench, the grind. Go on about your business and come back in a while. When it’s on the rack it’s yours, for a fair price. What, you didn’t think I was going to give it away, did you? Steel like that pays for the coal, and then some.',
         responses: ['Leave.'],
       });
       return true;
@@ -1826,13 +1924,25 @@ async function boot() {
     if (effect.perrinTurnIn) {
       removeItem('queen_cragclaw_eggs', 1, true);
       removeItem('crimson_sailback', 1, true);
+      ui.showGaveItem(ITEMS.crimson_sailback);
+      craftStart('perrin_stew', 'C1', 1); // it simmers while the player's away (2026-12-02)
+      requestAutosave();
+      ui.updateDialogContent({ line: 'Look at the colour on that sailback. Into the pot it goes, eggs and all. Now, a proper stew wants time. It has to simmer down slow until the whole harbour can smell it. Go on about your business and come back once it’s done.', responses: ['Leave.'] });
+      return true;
+    }
+    if (effect.perrinPickup) {
+      if (!craftIsReady('perrin_stew')) {
+        ui.updateDialogContent({ line: 'Not yet. Smell that? That’s nearly. Nearly isn’t done. Give it a while longer.', responses: ['Leave.'] });
+        return true;
+      }
+      craftDone('perrin_stew');
       // Reward reworked 2026-10-11 (Danny): a crock of the stew itself plus a
       // Vitality Potion, instead of the old 15 gold.
       addItem('seafood_stew', 1, true);
       addItem('vitality_potion', 1);
       ui.showReceivedItem(ITEMS.seafood_stew);
       completeQuest('perrin_feast');
-      ui.updateDialogContent({ line: 'Look at the colour on that sailback. Into the pot it goes, eggs and all. By sundown this whole harbour’ll be crowded round my door with bowls in hand, and for one night nobody’ll be talking about that ship. Here, the first crock’s yours. Don’t mind the smell, everyone says it smells like low tide in a boot. One bowl and you’ll be right as rain. And take this Vitality Potion too. A traveller paid for a winter of suppers with it, and you’ve earned it more than I have. (Received a Vitality Potion.)', responses: ['Leave.'] });
+      ui.updateDialogContent({ line: 'There you are! It’s done. By sundown this whole harbour’ll be crowded round my door with bowls in hand, and for one night nobody’ll be talking about that ship. Here, the first crock’s yours. Don’t mind the smell, everyone says it smells like low tide in a boot. One bowl and you’ll be right as rain. And take this Vitality Potion too. A traveller paid for a winter of suppers with it, and you’ve earned it more than I have. (Received a Vitality Potion.)', responses: ['Leave.'] });
       return true;
     }
     // ---- The Maiden's Grace lockbox: two separate quests (2026-11-23) ----
@@ -2407,6 +2517,21 @@ async function boot() {
     }
     if (effect.orrisEnchant) {
       applyEnchant(effect.orrisEnchant.weaponId, effect.orrisEnchant.reagentId);
+      return true;
+    }
+    if (effect.orrisPickup) {
+      if (!craftIsReady('orris_enchant')) { ui.updateDialogContent({ line: ORRIS_NOT_YET, responses: ['Leave.'] }); return true; }
+      const id = crafts.orris_enchant.item;
+      craftDone('orris_enchant');
+      if (ITEMS[id]) {
+        addItem(id, 1, true);
+        audio.sfx(audio.SFX.magic);
+        ui.showReceivedItem(ITEMS[id]);
+      }
+      refreshItemsUi();
+      refreshStatsPanel();
+      requestAutosave();
+      ui.updateDialogContent({ line: ORRIS_CITY_DONE, responses: ['Leave.'] });
       return true;
     }
     // The rock is a LEAD, not a reagent: his marvelling line is unchanged, and
@@ -3163,6 +3288,18 @@ async function boot() {
   // Kingsreach. Every menu is rebuilt from live inventory when it opens.
   function buildOrrisDialog() {
     if (!orrisRescued) return buildOrrisAmbushDialog();
+    // One blade on the bench at a time (2026-12-02): while he's working, the
+    // only business is asking after it.
+    if (craftOrdered('orris_enchant')) {
+      const name = ITEMS[crafts.orris_enchant.item]?.name || 'blade';
+      return {
+        line: craftIsReady('orris_enchant')
+          ? `There you are! Your ${name} has been sitting on my bench looking pleased with itself for days.`
+          : `Ah! Your ${name} is on the bench. One blade at a time, I\u2019m afraid \u2014 bindings sulk if you crowd them.`,
+        responses: ['Is my weapon ready?', 'Leave.'],
+        responseEffects: [{ orrisPickup: true }, null],
+      };
+    }
     const weapons = enchantableWeaponsHeld();
     const responses = [];
     const effects = [];
@@ -3180,9 +3317,12 @@ async function boot() {
     responses.push('Leave.');
     effects.push(null);
     if (currentSceneId === 'B3') {
+      const free = orrisEnchants === 0;
       const cityLine = weapons.length
-        ? 'You found me! Welcome to the workshop. Still not a coin to my name, but the bench is set up and the work is free for you, always. So: what would you like enchanted?'
-        : 'You found me! The bench is set up and the work is free for you, always. Bring me something plain and honest that only knows how to be sharp, and we\u2019ll see what it can learn.';
+        ? (free
+          ? 'You found me! Welcome to the workshop. I still owe you, so the first one is free. So: what would you like enchanted?'
+          : 'Welcome back to the workshop! I have to charge now, I\u2019m afraid \u2014 reagents, candles, rent \u2014 but only for my time. So: what would you like enchanted?')
+        : 'You found me! The bench is set up. Bring me something plain and honest that only knows how to be sharp, and we\u2019ll see what it can learn.';
       return { line: cityLine, responses, responseEffects: effects };
     }
     const line = weapons.length
@@ -3208,7 +3348,7 @@ async function boot() {
     const rockFx = rock ? [{ orrisRock: weaponId }] : [];
     if (!reagents.length) {
       return {
-        line: `The ${wName}. Good, honest steel. But I need something to bind INTO it \u2014 a thing with a nature strong enough to lend. A rootweaver\u2019s heart. A spider\u2019s fang. Bring me one of those and come back.`,
+        line: `The ${wName}. Good, honest steel. But I need something to bind INTO it \u2014 a thing with a nature strong enough to lend. A rootweaver\u2019s heart. A spider\u2019s fang. An embercore. Bring me one of those and come back.`,
         responses: [...rockResp, 'Go back.', 'Leave.'],
         responseEffects: [...rockFx, { orrisMenu: true }, null],
       };
@@ -3223,14 +3363,35 @@ async function boot() {
   // Step 3 — what it will do, in his words (no numbers), and a yes/no. Both the
   // weapon and the reagent are spent by applyEnchant.
   const ORRIS_EXPLAIN = {
-    rootweaver_heart: (w) => `A rootweaver’s heart — oh, you absolute menace. That thing grew by taking hold, and it will teach the habit to your ${w}. Now and then, when you land a blow, roots will burst out of the ground and snare whatever you hit, and it will lose its next move fighting them off. The heart is spent in the binding. Shall I?`,
-    embercore: (w) => `An embercore! Feel that, it’s still burning in there. Bind it into your ${w} and now and then a blow will set whatever you hit on fire, and it keeps burning every turn until it drops. Wood goes up faster. Anything that’s already made of fire just laughs at it, mind. The core is spent in the binding. Shall I?`,
-    spider_fang: (w) => `A spider’s fang, and still charged — see the bead on the tip? Bind it into your ${w} and every so often a cut will leave poison in the wound, and it keeps eating at the creature, turn after turn, until it drops. Some things will not take poison at all — wood and root just shrug it off. The fang is spent in the binding. Shall I?`,
+    rootweaver_heart: (w) => `A rootweaver’s heart — oh, you absolute menace. That thing grew by taking hold, and it will teach the habit to your ${w}. Now and then, when you land a blow, roots will burst out of the ground and snare whatever you hit, and it will lose its next move fighting them off.`,
+    embercore: (w) => `An embercore! Feel that, it’s still burning in there. Bind it into your ${w} and now and then a blow will set whatever you hit on fire, and it keeps burning every turn until it drops. Wood goes up faster. Anything that’s already made of fire just laughs at it, mind.`,
+    spider_fang: (w) => `A spider’s fang, and still charged — see the bead on the tip? Bind it into your ${w} and every so often a cut will leave poison in the wound, and it keeps eating at the creature, turn after turn, until it drops. Some things will not take poison at all — wood and root just shrug it off.`,
   };
 
+  // Materials and fee scale together (2026-12-02, Danny): one rootweaver heart
+  // and the smallest fee, two spider fangs, three embercores and the biggest.
+  // The first enchantment is free (the reagents are still needed).
+  const COUNT_WORD = ['none', 'one', 'two', 'three', 'four'];
+  const REAGENT_PLURAL = { rootweaver_heart: 'rootweaver hearts', spider_fang: 'spider fangs', embercore: 'embercores' };
+  function orrisCostLine(reagentId) {
+    const ench = ENCHANTS[reagentId];
+    const mats = ench.need > 1 ? `${COUNT_WORD[ench.need]} ${REAGENT_PLURAL[reagentId]}` : `one ${ITEMS[reagentId].name.toLowerCase()}`;
+    const fee = orrisEnchants === 0 ? 'and since I still owe you, no fee' : `and ${ench.price} gold for my time`;
+    return `It takes ${mats}, all spent in the binding, ${fee}. And binding is slow: you\u2019ll have to go a few places before it\u2019s ready.`;
+  }
   function orrisExplainMenu(weaponId, reagentId) {
+    const ench = ENCHANTS[reagentId];
+    const have = inventory.find((it) => it.id === reagentId)?.qty || 0;
+    const base = `${ORRIS_EXPLAIN[reagentId](ITEMS[weaponId].name)} ${orrisCostLine(reagentId)}`;
+    if (have < ench.need) {
+      return {
+        line: `${base} You have ${COUNT_WORD[have] || have}. Bring me the rest.`,
+        responses: ['Not yet.'],
+        responseEffects: [{ orrisWeapon: weaponId }],
+      };
+    }
     return {
-      line: ORRIS_EXPLAIN[reagentId](ITEMS[weaponId].name),
+      line: `${base} Shall I?`,
       responses: ['Do it.', 'Not yet.'],
       responseEffects: [{ orrisEnchant: { weaponId, reagentId } }, { orrisWeapon: weaponId }],
     };
@@ -3245,26 +3406,39 @@ async function boot() {
   // street instead of up the road — this re-homes the `kingsreach_rock` hook.
   const ORRIS_ROCK_LINE_CITY = 'He goes quiet, which he does not do. He holds it up, turns it, and holds it up again. \u201cWhere did you \u2014 no. Don\u2019t tell me.\u201d He gives it back with both hands, the way you hand back something that is not yours. \u201cI have bound hearts and fangs and ore and once, memorably, a tooth. I cannot read this at all. It is very rare indeed, and those two facts sitting together are going to keep me up tonight. There are people in this city who read things for a living. Start with old Quillfeather, along the high street. Do not sell it to the first one who offers.\u201d';
   const ORRIS_CITY_DONE = 'There. Mind the edge \u2014 it remembers now. The bench is here whenever you have something worth binding.';
+  const ORRIS_CITY_TAKEN = 'Leave it with me. Go on, off you go \u2014 bindings sulk if you watch them. Come back after you\u2019ve been a few places.';
+  const ORRIS_NOT_YET = 'Not yet! It\u2019s still taking. You can hear it if you put your ear to the bench, a sort of slow grumble. Come back after you\u2019ve been a few more places.';
 
   // His brief send-off once the work is done (2026-11-04): he leaves C2 for
   // Kingsreach the moment this dialog closes.
-  const ORRIS_FAREWELL = 'There. Mind the edge \u2014 it remembers now. That is my bench work done for this road: I am off to Kingsreach. Come find me there if you want anything else enchanted.';
+  const ORRIS_FAREWELL = 'A binding like this wants a proper bench and a quiet room, and I have neither out here. I\u2019m off to Kingsreach \u2014 I\u2019ll set up my workshop there and do the work. Give me a while, then come find me. Your blade will be waiting.';
 
+  // Hands the weapon and reagents over (and the fee, after the first); the
+  // enchanted weapon is ready three areas later at his Kingsreach workshop
+  // (craft 'orris_enchant', 2026-12-02).
   function applyEnchant(weaponId, reagentId) {
     const ench = ENCHANTS[reagentId];
     const enchantedId = `${weaponId}_${ench.id}`;
     const def = ITEMS[enchantedId];
     if (!def) { ui.toast('Nothing happens.'); return; }
-    const wasEquipped = equipment.mainhand === weaponId;
-    removeItem(weaponId, 1, true);
-    removeItem(reagentId, 1, true);
-    addItem(enchantedId, 1, true);
-    if (wasEquipped) equipItem(enchantedId);
-    audio.sfx(audio.SFX.magic);
-    ui.showReceivedItem(def); // the standard received-item reveal
+    if (craftOrdered('orris_enchant')) { ui.updateDialogContent(buildOrrisDialog()); return; } // one blade at a time
+    const have = inventory.find((it) => it.id === reagentId)?.qty || 0;
+    if (have < ench.need || !inventory.some((it) => it.id === weaponId)) { ui.updateDialogContent(buildOrrisDialog()); return; }
+    const fee = orrisEnchants === 0 ? 0 : ench.price;
+    if (stats.gold < fee) {
+      audio.sfx(audio.SFX.denied);
+      ui.updateDialogContent({ line: `I wish I could do it for nothing, I truly do. ${fee} gold. (You\u2019re ${fee - stats.gold} gold short.)`, responses: ['Go back.', 'Leave.'], responseEffects: [{ orrisWeapon: weaponId }, null] });
+      return;
+    }
+    if (fee) spendGold(fee);
+    removeItem(weaponId, 1, true); // auto-unequips it
+    removeItem(reagentId, ench.need, true);
+    ui.showGaveItem(ITEMS[weaponId]);
+    orrisEnchants += 1;
+    craftStart('orris_enchant', 'B3', 3, { item: enchantedId });
     if (currentSceneId === 'B3') {
       // Already moved to Kingsreach: he stays at his bench (2026-11-05).
-      ui.updateDialogContent({ line: ORRIS_CITY_DONE, responses: ['Leave.'] });
+      ui.updateDialogContent({ line: ORRIS_CITY_TAKEN, responses: ['Leave.'] });
     } else {
       ui.updateDialogContent({ line: ORRIS_FAREWELL, responses: ['Leave.'] });
       // He leaves C2 the moment this dialog closes (frame loop) — once per game.
@@ -3912,6 +4086,14 @@ async function boot() {
   // reveal used everywhere else in dialog (Buy = received, Sell = gave).
   // `sellPrice` overrides the usual half price (the Bag of Crowns sells for exactly 100).
   function sellValue(def) { return def?.sellPrice ?? Math.max(1, Math.floor((def?.price || 0) / 2)); }
+  // A vendor's own price for an item (2026-12-02): `markup: { rate, items }`
+  // raises the listed items (Rodrigo's and Durgan's basic stock cost a quarter
+  // more). Sell-back value is unaffected.
+  function buyPrice(npc, def) {
+    const m = npc?.markup;
+    if (m && (!m.items || m.items.includes(def.id))) return Math.round(def.price * m.rate);
+    return def.price;
+  }
 
   // ---- Durgan Coldforge's ore quests (2026-11-06) ----
   // He stocks the Coldforge helm and boots; each other piece takes 3 metallic
@@ -3922,17 +4104,18 @@ async function boot() {
     coldforge_gauntlets: {
       ask: 'Could you make more Coldforge armor?',
       offer: 'Helm and boots are on the rack. The rest of the set needs iron I don’t have. Mountain ore, the good stuff, from the deep places. Bring me three chunks and I’ll forge the gauntlets.',
-      done: 'Good iron. There. Gauntlets, on the rack. You still pay for them. Ore is not labour.',
+      done: 'Good iron. Gauntlets take time. Go away. Come back when you have been somewhere else a while, and they will be on the rack. You still pay for them. Ore is not labour.',
     },
     coldforge_brigandine: {
       ask: 'Could you forge the brigandine?',
       offer: 'Gauntlets held up? Good. The brigandine takes more steel than both. Three more chunks of ore. Same as before.',
-      done: 'Heavy. Good. The brigandine is on the rack. That is the whole set. Wear it well.',
+      done: 'Heavy. Good. The brigandine takes longer than anything. Go. Come back in a while and it will be on the rack. That is the whole set.',
     },
   };
   function durganOreOption(ore) {
     for (const id of ['coldforge_gauntlets', 'coldforge_brigandine']) {
       const st = questStatus(id);
+      if (st === 'completed' && craftBusy(`durgan_${id}`)) return [id === 'coldforge_gauntlets' ? 'Are the gauntlets ready?' : 'Is the brigandine ready?', { followUp: 'No. Steel does not hurry because you are standing there. Come back later.' }];
       if (st === 'completed') continue;
       if (st === 'none') return [DURGAN_PIECES[id].ask, { durganOffer: id }];
       if (ore >= DURGAN_ORE) return [`Here’s the ore. (${DURGAN_ORE} Metallic Ore)`, { durganTurnIn: id }];
@@ -3956,8 +4139,9 @@ async function boot() {
   const NKEMI_STONE_READY = `It’s an Ithrel. Old Aelunic for heart-seed. Before Aldermoor had a king, the priests of Aeluna learned to set a working into crystal, the way you’d press a flower in a book. When their temple fell, the Ithrel scattered. A few were set into staffs and rings by people who never understood them. Most are simply lost, in the ground and under the water. This one holds a ward. Vael, in the old tongue: turn back. Take it into yourself and any blow that lands on you lands on whoever threw it. Opening it for you will cost ${VAELWARD_PRICE} gold. The books weren’t cheap, and neither am I.`;
   const NKEMI_STAFF_SHOW = 'Put that down. Slowly. On the counter, not near the lantern. That’s Drownweft work, and whoever has been carrying it knows it bites. See the sea-glass at the top? That isn’t glass. It’s an Ithrel, a heart-seed, and she bound her own working around it like a hook through a lip. The curse is in the binding, not the stone. Free it and the stone is clean. But there’s only one way to free it. The staff has to break.';
   const NKEMI_STAFF_KEEP = 'Your choice, and your arm. Every swing of that thing takes a little more out of you than it gives back. Come and see me when you’ve had enough of it.';
-  const NKEMI_STAFF_BROKEN = `There. Hear that? The hum has stopped. That was the curse, and it’s gone. What’s left is Nyth, the deep tide: a surge of freezing brine that strikes everything in front of you at once. It’s yours if you want it, but setting it in you is slow, careful work. ${NYTHSURGE_PRICE} gold.`;
-  const NKEMI_STAFF_OFFER = `The Nyth-stone is still on my shelf, humming to itself like a kettle. ${NYTHSURGE_PRICE} gold and it’s yours.`;
+  const NKEMI_STAFF_BROKEN = 'There. Hear that? The hum has stopped. That was the curse, and it’s gone. What’s left is Nyth, the deep tide: a surge of freezing brine that strikes everything in front of you at once. But the binding left its teeth in the stone, and drawing them out clean is slow, careful work. Go away for a while. Come back when you’ve been a few places, and I’ll tell you what it costs.';
+  const NKEMI_STAFF_WAIT = 'Not yet. There are still splinters of her working in it, and I am taking them out one at a time. Go and be somewhere else for a while.';
+  const NKEMI_STAFF_OFFER = `It’s clean. The Nyth-stone is sitting on my shelf, humming to itself like a kettle. Setting it in you is the last of the work. ${NYTHSURGE_PRICE} gold and it’s yours.`;
   const NKEMI_LEARNED = {
     vaelward: 'Hold still. There. Feel that, like cold water under the skin? That’s the ward, and it’s yours now. It draws on the same well as any other magic, so mind your strength. A ward you can’t raise is just a nice idea. (Vaelward is ready in your Magic slot.)',
     nythsurge: 'Breathe out. All the way. Good. The cold you feel is the deep tide settling in. It takes more out of you than a ward does, so don’t throw it at every rat in a cellar. (Nythsurge is ready in your Magic slot.)',
@@ -3976,6 +4160,14 @@ async function boot() {
     audio.sfx(audio.SFX.magic);
   }
 
+  // ---- Rodrigo Valdane's Infernal Glave (B1, 2026-12-02, Danny) ----
+  // Show him any of the three demon-royal weapons and he wants all three; hand
+  // them over and five areas later the Glave is on his rack (craftStock).
+  const ROYAL_WEAPONS = ['vargoth_sword', 'sythra_spear', 'scythe_of_kazharoth'];
+  const RODRIGO_SHOCK = 'Put that down. On the anvil. Slowly. Where in the name of every forge-saint did you get that? I have worked steel for forty years and I have never seen anything like it. That isn’t forged. It’s grown, or poured, or… listen to it. It’s humming. Steel doesn’t hum.';
+  const RODRIGO_CONFIDENT = 'Pain. Of course it does. Whatever made these made them to take as much as they give. But I am the best weaponsmith in Aldermoor, and I can fix that. Bring me all three, the sword, the spear and that scythe, and I will melt them down and hammer the hunger out of them. What comes out will be extraordinary. And it will cost you an extraordinary price.';
+  const RODRIGO_TAKEN = 'All three. Look at them, sulking in a row. Right. This is not a job for an afternoon. I need the forge hotter than it has ever been and a week of nights to work in. Go away. Go a long way away, five places at least, and come back. Then we’ll talk price.';
+  const RODRIGO_NOT_YET = 'Finished? I have barely started arguing with it. Every time I quench it, it boils the barrel dry. Go somewhere else. Several somewheres. Come back.';
   function buildVendorDialog(npc) {
     // A vendor with a SHOP is only open behind their counter. A vendor with no
     // `home` at all (2026-09-16, the Reedwalkers) is a travelling trader who
@@ -4000,6 +4192,10 @@ async function boot() {
       } else if (st === 'active' && hasOre) {
         responses.unshift('Here’s some metallic ore for you.');
         responseEffects.unshift({ sorchaTurnIn: true });
+      } else if (st === 'completed' && craftOrdered('sorcha_longsword') && !(npc.stockLeft?.longsword === 0)) {
+        // Asking after it (2026-12-02). Once she's sold it the option drops.
+        responses.unshift('Is the longsword ready?');
+        responseEffects.unshift({ followUp: craftIsReady('sorcha_longsword') ? 'It is. On the rack, keen as a winter wind. Have a look under Buy.' : 'Not yet. It’s still in the quench barrel half the day and on the grindstone the other half. Come back in a while.' });
       } else if (st === 'active') {
         responses.unshift('About that ore…');
         responseEffects.unshift({ followUp: 'Still empty-handed? A longsword won’t forge itself out of good intentions. Bring me some metallic ore — you’ll find it in the deep places, if you’ve the nerve.' });
@@ -4013,6 +4209,7 @@ async function boot() {
       let opt = null;
       if (st === 'none') opt = ['You seem distracted.', { kwameOffer: true }];
       else if (st === 'active' && has('kwame_pastry')) opt = ['About the pastry…', { followUp: KWAME_GO_ON }];
+      else if (st === 'active' && craftOrdered('kwame_pastry')) opt = ['Is the pastry ready?', { kwamePickup: true }];
       else if (st === 'active' && has('egg')) opt = ['I’ve brought you an egg.', { kwameTurnIn: true }];
       else if (st === 'active') opt = ['About that egg…', { followUp: KWAME_WAITING }];
       if (opt) { responses.unshift(opt[0]); responseEffects.unshift(opt[1]); }
@@ -4023,14 +4220,23 @@ async function boot() {
       const has = (id) => inventory.some((it) => it.id === id);
       const opts = [];
       if (nkemiStone === 'none' && has('mysterious_rock')) opts.push(['Show her the strange stone.', { nkemiStoneShow: true }]);
-      if (nkemiStone === 'given') opts.push(['About the stone…', { followUp: NKEMI_STONE_WAIT }]);
-      if (nkemiStone === 'ready') opts.push(['Is the stone ready?', { nkemiStoneReady: true }]);
+      if (nkemiStone === 'given' || nkemiStone === 'ready') opts.push(['Is the stone ready?', { nkemiStoneReady: true }]);
       if (nkemiStaff === 'none' && has('staff')) opts.push(['Show her Ysra’s staff.', { nkemiStaffShow: true }]);
       if (nkemiStaff === 'broken') opts.push(['About the gem from the staff…', { nkemiStaffOffer: true }]);
       opts.push(['Ask about the court wizard.', { followUp: NKEMI_WIZARD }]);
       // Buy, Sell, (stone), (staff), wizard, Leave (2026-11-06, Danny).
       responses.splice(2, 0, ...opts.map((o) => o[0]));
       responseEffects.splice(2, 0, ...opts.map((o) => o[1]));
+    }
+    // Rodrigo Valdane and the three demon-royal weapons (2026-12-02).
+    if (npc.id === 'rodrigo_valdane') {
+      const held = ROYAL_WEAPONS.filter((id) => inventory.some((it) => it.id === id));
+      let opt = null;
+      if (glaveStage === 'none' && held.length) opt = ['What are these?', { rodrigoWhat: true }];
+      else if (glaveStage === 'asked' && held.length === 3) opt = ['Here are all three weapons.', { rodrigoGive: true }];
+      else if (glaveStage === 'asked') opt = ['About those royal weapons…', { followUp: `All three, I said. You have ${held.length}. I am not forging two-thirds of a miracle.` }];
+      else if (glaveStage === 'forging') opt = ['Is it finished?', { rodrigoGlave: true }];
+      if (opt) { responses.splice(2, 0, opt[0]); responseEffects.splice(2, 0, opt[1]); }
     }
     // Durgan Coldforge: the rest of his armor needs ore (2026-11-06).
     if (npc.id === 'durgan_coldforge') {
@@ -4154,7 +4360,14 @@ async function boot() {
     // persisted quest status, so it survives a reload; the remaining count still
     // lives in stockLeft (so buying the forged longsword empties it for good).
     for (const q of (npc.questStock || [])) {
-      if (questStatus(q.questId) === 'completed') stockList.push({ id: q.id, qty: q.qty ?? Infinity });
+      // `craft` (2026-12-02): the smith still has to forge it. No craft record
+      // (a save from before crafting took time) counts as already made.
+      if (questStatus(q.questId) === 'completed' && (!q.craft || !craftBusy(q.craft))) stockList.push({ id: q.id, qty: q.qty ?? Infinity });
+    }
+    // Craft-gated stock (2026-12-02, Rodrigo's Infernal Glave): on the rack once
+    // the craft is finished.
+    for (const c of (npc.craftStock || [])) {
+      if (craftIsReady(c.craft)) stockList.push({ id: c.id, qty: c.qty ?? Infinity });
     }
     npc.stockLeft = npc.stockLeft || {};
     // stockBase (2026-10-11) remembers the stock size each count was seeded
@@ -4196,7 +4409,7 @@ async function boot() {
         .map((id) => ITEMS[id]).filter((d) => d && d.price != null)
         // qty = the vendor's remaining stock, so the buy tile can show a count
         // (the grid only renders it for 2+; Infinity = unbounded, no count).
-        .map((d) => ({ id: d.id, name: d.name, image: d.image, glow: d.glow, price: d.price, qty: avail[d.id] }));
+        .map((d) => ({ id: d.id, name: d.name, image: d.image, glow: d.glow, price: buyPrice(npc, d), qty: avail[d.id] }));
     };
     const buildSell = () => inventory
       .map((e) => ({ e, d: ITEMS[e.id] }))
@@ -4219,9 +4432,10 @@ async function boot() {
       onSelect: (id) => {
         const d = ITEMS[id];
         if (mode === 'buy') {
-          if (!d || stats.gold < d.price) { audio.sfx(audio.SFX.denied); ui.toast('You can’t afford that.'); return; }
-          spendGold(d.price);
-          npc.gold = (npc.gold || 0) + d.price;
+          const price = d ? buyPrice(npc, d) : 0;
+          if (!d || stats.gold < price) { audio.sfx(audio.SFX.denied); ui.toast('You can’t afford that.'); return; }
+          spendGold(price);
+          npc.gold = (npc.gold || 0) + price;
           // Deplete resold stock first, then any limited base stock (infinite
           // base stock has no counter to touch).
           if ((npc.resale[id] ?? 0) > 0) npc.resale[id] -= 1;
@@ -4781,7 +4995,9 @@ async function boot() {
   const KWAME_OFFER = 'Distracted? Me? No. Well. Yes. It’s Adaline — Adaline Beaumont, the seamstress. She walks past the bakery every morning, and every morning I mean to say something and every morning I say “good bread today” like a fool. I had it all planned. My honey-cream pastry, the one folk come from Tidewrack for. I’d hand it to her and the pastry would say what I can’t. Only I’m out of eggs. Not one in the village. Can’t make it without an egg, and I can’t make it with a substitute, not for her.';
   const KWAME_ACCEPT = 'You would? Bless you. One egg, that’s all it needs. I’ll keep the oven hot.';
   const KWAME_WAITING = 'No egg yet? I keep telling myself it’s for the best, that she’d only laugh. Then she walks past the window and I’m back to wishing I had one.';
-  const KWAME_BAKED = 'An egg! A real one! Give me a moment. Don’t go anywhere. … There. Honey-cream, still warm, the best I’ve ever made. I can’t give it to her myself, my hands are shaking just thinking about it. Would you take it to her? Don’t tell her I said any of this. Actually, do. No, don’t. Just give it to her.';
+  const KWAME_BAKING = 'An egg! A real one! Right. The dough has to prove, then the oven, then it has to cool or the cream runs, and I am not rushing it, not for her. Go on about your business and come back after I’ve baked it.';
+  const KWAME_NOT_YET = 'Not yet! It’s still in the oven. You can’t hurry honey-cream. Go and do something else and come back.';
+  const KWAME_BAKED = 'There you are! Look at it. Honey-cream, still warm, the best I’ve ever made. I can’t give it to her myself, my hands are shaking just thinking about it. Would you take it to her? Don’t tell her I said any of this. Actually, do. No, don’t. Just give it to her.';
   const KWAME_GO_ON = 'Go on, take it to her before it cools! She’ll be at home or out walking past the bakery. Mostly walking past the bakery.';
   const KWAME_AFTER = 'She came by this morning. Didn’t buy a thing. Just stood at the counter and talked for an hour while the second batch burned. Best morning of my life.';
   const ADALINE_DELIGHTED = 'For me? From Kwame? Oh. Oh, it’s his honey-cream, he never makes this for anyone, the whole village begs and he never… It’s still warm. He made it this morning. For me. I have to sit down. No, I have to stand up, I have to go to the bakery, I have to — is my hair all right? Don’t answer that. Thank you. Thank you a thousand times. Now get out of my way, I’ve somewhere to be.';
@@ -4824,6 +5040,13 @@ async function boot() {
     const status = questStatus('perrin_feast');
     if (status === 'completed') {
       return { line: 'They’re still talking about that stew down on the docks. First night since the Maiden’s Grace came in that I heard laughing in the street. Come by any time. There’s always a bowl for you.', responses: ['Leave.'] };
+    }
+    if (status === 'active' && craftOrdered('perrin_stew')) {
+      return {
+        line: craftIsReady('perrin_stew') ? 'There you are! Come in, come in. The pot’s off the fire.' : 'Back already? The pot’s still on. Have a smell, but no spoons.',
+        responses: ['Is the stew ready?', 'Leave.'],
+        responseEffects: [{ perrinPickup: true }, null],
+      };
     }
     if (status === 'active' && perrinHasIngredients()) {
       return {
@@ -5617,6 +5840,9 @@ async function boot() {
     if (def.speedBonus) stats.push({ label: 'Spd', value: fmtBonus(def.speedBonus), tone: def.speedBonus > 0 ? 'pos' : 'neg' });
     if (def.burn) stats.push({ label: 'Burn', value: `${def.burn}`, tone: 'pos' });
     if (def.bonusDamageVs) stats.push({ label: `vs ${def.bonusDamageVs.label}`, value: `+${def.bonusDamageVs.amount}`, tone: 'pos' });
+    if (def.strikes > 1) stats.push({ label: 'Hits', value: `${def.strikes}`, tone: 'pos' });
+    if (def.ignite) stats.push({ label: 'Ignite', value: `${Math.round(def.ignite.chance * 100)}%`, tone: 'pos' });
+    if (def.bloodDrain) stats.push({ label: 'Drain', value: '1 HP / 5s', tone: 'neg' });
     // Magic cost (2026-09-10, Ysra's Staff) is shown plainly like any other
     // stat — only the curse itself stays hidden (see items.js's schema note).
     if (def.magicCost) stats.push({ label: 'Magic Cost', value: `${def.magicCost}`, tone: 'neg' });
@@ -5771,70 +5997,100 @@ async function boot() {
       advanceTurnAfter(ENEMY_TURN_DELAY_MS);
       return;
     }
-    const hit = battle.resolveAttack(effectiveAttack(), target.defense);
-    let landed = false;
-    if (hit) {
-      const dmg = battle.rollDamage(weaponDamage(slot, target.id));
-      // ---- Orris Fenwick's enchantments (2026-09-18; trimmed 2026-09-19) ----
-      // Every enchanted weapon is its own catalog id carrying an `enchant`
-      // block (see items.js's generator), so this is the ONE place either of
-      // them resolves: roll the chance, apply the effect. `procLine` is
-      // appended to the hit message so a proc always announces itself — an
-      // invisible 20% effect may as well not exist. Both surviving enchantments
-      // are status effects that only matter on a LIVING target, so both are
-      // applied after the damage, gated on `target.health > 0`.
-      const ench = weapon?.enchant;
-      const procced = ench && Math.random() < ench.chance;
-      let procLine = '';
-      target.health = Math.max(0, target.health - dmg);
-      if (procced && ench.kind === 'ensnare' && target.health > 0) {
-        target.skipTurn = true;
-        target.ensnareGlow = weapon.glow; // glows until its lost turn passes
-        procLine = ` Roots burst from the earth and bind the ${target.name} fast!`;
-      } else if (procced && ench.kind === 'poison' && target.health > 0) {
-        // Respects `poisonable` exactly like the thrown Spider Fang does — you
-        // can't envenom a rootweaver or anything else that isn't flesh.
-        if (ENEMIES[target.id]?.poisonable && !target.poisoned) {
-          target.poisoned = true;
-          target.poisonDamage = ench.poison;
-          target.venomGlow = weapon.glow; // glows for as long as the venom runs (to the death)
-          procLine = ` The venom takes — the ${target.name} is envenomed!`;
-        } else if (!ENEMIES[target.id]?.poisonable) {
-          procLine = ` The venom hisses away on the ${target.name} — it can’t be poisoned.`;
+    // One swing (2026-12-02: pulled out so the Sword of Swiftness can swing twice).
+    const swingAt = (target, prefix = '') => {
+      const hit = battle.resolveAttack(effectiveAttack(), target.defense);
+      let landed = false;
+      const pre = prefix ? `${prefix} ` : '';
+      if (hit) {
+        const dmg = battle.rollDamage(weaponDamage(slot, target.id));
+        // ---- Orris Fenwick's enchantments (2026-09-18; trimmed 2026-09-19) ----
+        // Every enchanted weapon is its own catalog id carrying an `enchant`
+        // block (see items.js's generator), so this is the ONE place either of
+        // them resolves: roll the chance, apply the effect. `procLine` is
+        // appended to the hit message so a proc always announces itself — an
+        // invisible 20% effect may as well not exist. Both surviving enchantments
+        // are status effects that only matter on a LIVING target, so both are
+        // applied after the damage, gated on `target.health > 0`.
+        const ench = weapon?.enchant;
+        const procced = ench && Math.random() < ench.chance;
+        let procLine = '';
+        target.health = Math.max(0, target.health - dmg);
+        if (procced && ench.kind === 'ensnare' && target.health > 0) {
+          target.skipTurn = true;
+          target.ensnareGlow = weapon.glow; // glows until its lost turn passes
+          procLine = ` Roots burst from the earth and bind the ${target.name} fast!`;
+        } else if (procced && ench.kind === 'poison' && target.health > 0) {
+          // Respects `poisonable` exactly like the thrown Spider Fang does — you
+          // can't envenom a rootweaver or anything else that isn't flesh.
+          if (ENEMIES[target.id]?.poisonable && !target.poisoned) {
+            target.poisoned = true;
+            target.poisonDamage = ench.poison;
+            target.venomGlow = weapon.glow; // glows for as long as the venom runs (to the death)
+            procLine = ` The venom takes — the ${target.name} is envenomed!`;
+          } else if (!ENEMIES[target.id]?.poisonable) {
+            procLine = ` The venom hisses away on the ${target.name} — it can’t be poisoned.`;
+          }
+        } else if (procced && ench.kind === 'burn' && target.health > 0) {
+          // Blazing (embercore, 2026-11-23): sets any non-fire foe alight; it
+          // burns at the start of each player turn (tickBurns) until it dies.
+          if (ENEMIES[target.id]?.fire) {
+            procLine = ` Flames wash over the ${target.name} — it’s made of fire, it won’t burn.`;
+          } else if (!target.burning) {
+            target.burning = true;
+            target.burnDamage = ENEMIES[target.id]?.wood ? ench.burn * 2 : ench.burn;
+            procLine = ` Flames catch — the ${target.name} is set alight!`;
+          }
         }
-      } else if (procced && ench.kind === 'burn' && target.health > 0) {
-        // Blazing (embercore, 2026-11-23): sets any non-fire foe alight; it
-        // burns at the start of each player turn (tickBurns) until it dies.
-        if (ENEMIES[target.id]?.fire) {
-          procLine = ` Flames wash over the ${target.name} — it’s made of fire, it won’t burn.`;
-        } else if (!target.burning) {
+        refreshEnemyGlow(target);
+        // Fire weapon (the torch, `burn`): a flammable (`wood`) foe — rootweaver,
+        // bramblekin — catches alight and burns for `burn` at the start of every
+        // player turn (tickBurns) until it dies (2026-07-26). (`weapon` is the
+        // same equipped-item lookup hoisted above for the magic-cost/curse check.)
+        const ignites = weapon?.burn != null && !!ENEMIES[target.id]?.wood && !target.burning && target.health > 0;
+        if (ignites) { target.burning = true; target.burnDamage = weapon.burn; refreshEnemyGlow(target); }
+        // The Infernal Glave (`ignite`, 2026-12-02): a chance to set ANY foe
+        // alight, fire creatures included.
+        if (weapon?.ignite && target.health > 0 && !target.burning && Math.random() < weapon.ignite.chance) {
           target.burning = true;
-          target.burnDamage = ENEMIES[target.id]?.wood ? ench.burn * 2 : ench.burn;
-          procLine = ` Flames catch — the ${target.name} is set alight!`;
+          target.burnDamage = weapon.ignite.damage;
+          procLine += ` Hellfire catches — the ${target.name} is set alight!`;
+          refreshEnemyGlow(target);
         }
+        ui.setBattleMessage(pre + (target.health <= 0
+          ? `The ${target.name} falls! +${dmg} damage done.`
+          : ignites
+            ? `You hit the ${target.name} — the flames catch! +${dmg} damage done.`
+            : `You hit the ${target.name}. +${dmg} damage done.${procLine}`));
+        audio.sfx(ignites || procced || procLine ? audio.SFX.magic : audio.SFX.punch);
+        landed = true;
+      } else {
+        audio.sfx(audio.SFX.miss);
+        ui.setBattleMessage(`${pre}You attack the ${target.name} but miss.`);
       }
-      refreshEnemyGlow(target);
-      // Fire weapon (the torch, `burn`): a flammable (`wood`) foe — rootweaver,
-      // bramblekin — catches alight and burns for `burn` at the start of every
-      // player turn (tickBurns) until it dies (2026-07-26). (`weapon` is the
-      // same equipped-item lookup hoisted above for the magic-cost/curse check.)
-      const ignites = weapon?.burn != null && !!ENEMIES[target.id]?.wood && !target.burning && target.health > 0;
-      if (ignites) { target.burning = true; target.burnDamage = weapon.burn; refreshEnemyGlow(target); }
-      ui.setBattleMessage(target.health <= 0
-        ? `The ${target.name} falls! +${dmg} damage done.`
-        : ignites
-          ? `You hit the ${target.name} — the flames catch! +${dmg} damage done.`
-          : `You hit the ${target.name}. +${dmg} damage done.${procLine}`);
-      audio.sfx(ignites || procced ? audio.SFX.magic : audio.SFX.punch);
-      landed = true;
-    } else {
-      audio.sfx(audio.SFX.miss);
-      ui.setBattleMessage(`You attack the ${target.name} but miss.`);
+      return landed;
+    };
+    const strikes = weapon?.strikes || 1;
+    const after = (t, landed) => {
+      ui.renderBattleEnemies(battleState.enemies);
+      if (landed && t.health > 0) ui.reactEnemyHit(t); // shake a survivor; a kill dissolves instead
+      return handleEnemyDeaths();
+    };
+    const died = after(target, swingAt(target, strikes > 1 ? 'First blow:' : ''));
+    const hold = died ? Math.max(DEATH_ANIM_MS, ENEMY_TURN_DELAY_MS) : ENEMY_TURN_DELAY_MS;
+    if (strikes > 1 && aliveEnemies().length) {
+      // The second blow follows the first after the usual pause; if the first
+      // foe fell, it goes to the next one still standing.
+      setTimeout(() => {
+        if (!battleState.active) return;
+        const t2 = target.health > 0 ? target : aliveEnemies()[0];
+        if (!t2) { advanceTurnAfter(0); return; }
+        const died2 = after(t2, swingAt(t2, 'Second blow:'));
+        advanceTurnAfter(died2 ? Math.max(DEATH_ANIM_MS, ENEMY_TURN_DELAY_MS) : ENEMY_TURN_DELAY_MS);
+      }, hold);
+      return;
     }
-    ui.renderBattleEnemies(battleState.enemies);
-    if (landed && target.health > 0) ui.reactEnemyHit(target); // shake a survivor; a kill dissolves instead
-    const died = handleEnemyDeaths();
-    advanceTurnAfter(died ? Math.max(DEATH_ANIM_MS, ENEMY_TURN_DELAY_MS) : ENEMY_TURN_DELAY_MS);
+    advanceTurnAfter(hold);
   }
 
   // Consumes the item equipped to the Use slot (equipment.item, set from
@@ -6645,6 +6901,29 @@ async function boot() {
     }
   }
 
+  // ---- The demon-royal weapons' curse (2026-12-02, Danny) ----
+  // While Vargoth's sword, Sythra's spear or Kazharoth's scythe is equipped,
+  // the screen edge pulses red (#curse-vignette) and the player loses 1 HP
+  // every BLOOD_DRAIN_SECONDS until dead. The clock runs in the overworld and
+  // in battle, and pauses for menus, dialogs, the save box and the victory /
+  // death screens (so the player can always unequip it in time).
+  const BLOOD_DRAIN_SECONDS = 5;
+  let bloodDrainClock = 0;
+  const curseEl = document.getElementById('curse-vignette');
+  function updateBloodDrain(dt) {
+    const cursed = state.started && Object.values(equipment).some((id) => id && ITEMS[id]?.bloodDrain);
+    if (curseEl) curseEl.classList.toggle('active', cursed && !deathFading && !ui.isGameOverOpen());
+    if (!cursed) { bloodDrainClock = 0; return; }
+    const paused = deathFading || fastTraveling || stats.health <= 0 || ui.isSaveOpen() || ui.isDialogOpen()
+      || ui.isAnyPanelOpen() || ui.isVictoryOpen() || ui.isGameOverOpen();
+    if (paused) return;
+    bloodDrainClock += dt;
+    if (bloodDrainClock < BLOOD_DRAIN_SECONDS) return;
+    bloodDrainClock -= BLOOD_DRAIN_SECONDS;
+    damagePlayer(1); // out of battle, deathHook takes over at 0
+    if (battleState.active && stats.health <= 0) checkBattleEnd();
+  }
+
   function frame(now) {
     const dt = Math.min((now - last) / 1000, 0.05);
     last = now;
@@ -6690,6 +6969,7 @@ async function boot() {
     if (!modalLock && !liveSong) animalCalls(dt);
     updatePerformance(dt);
     if (orrisLeaving && !ui.isDialogOpen()) { orrisLeaving = false; hideOrris(); requestAutosave(); }
+    updateBloodDrain(dt);
     if (!(ferry?.empty && modalLock)) updateFerry(dt); // a fetch pauses with the world; a ride never has a modal open
     world.render();
 

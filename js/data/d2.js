@@ -1470,7 +1470,7 @@ export default {
       // The longsword unlocks in her Buy stock only once her ore quest is done
       // (2026-08-03) — see openVendorGrid's questStock handling. Limited to the
       // one she forges from the player's ore.
-      questStock: [{ questId: 'sorcha_ore', id: 'longsword', qty: 1 }],
+      questStock: [{ questId: 'sorcha_ore', id: 'longsword', qty: 1, craft: 'sorcha_longsword' }], // forged over three areas (2026-12-02)
       awayLine: 'If it’s steel you’re after, catch me at the forge. I don’t lug the anvil about with me.',
       sprite: 'assets/images/Sorcha Emberfell_overhead.png',
       portrait: 'assets/images/Sorcha Emberfell.png',

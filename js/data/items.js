@@ -33,6 +33,13 @@
 //   main.js's playerAttack, which skips the normal hit roll entirely and
 //   costs the player 1 HP instead of damaging the enemy. Intentionally never
 //   disclosed in-game.
+// - bloodDrain (2026-12-02, the three demon-royal weapons): while equipped the
+//   screen edge pulses red and the player loses 1 HP every 5 seconds until
+//   dead (main.js frame loop, BLOOD_DRAIN_SECONDS).
+// - strikes (2026-12-02, Sword of Swiftness): attacks this many times per turn
+//   (main.js playerAttack). Not enchantable (not on the allow-list).
+// - ignite { chance, damage } (2026-12-02, the Infernal Glave): chance on a hit
+//   to set ANY foe alight, fire creatures included; burns `damage` a turn.
 //
 // Inventory categories (2026-07-09, per Danny's spec): every item belongs to
 // exactly one of four top-level categories — Equipment, Weapons, Magic, or
@@ -109,15 +116,17 @@ export function isEnchantable(item) {
 // else, and the rock is now a LEAD rather than a reagent — Orris marvels at it,
 // admits he can't read it, and points the player at Kingsreach. That drops the
 // generated variants from 12 to 6.
+// `need` = how many of the reagent Orris uses, `price` = his fee in gold (both
+// scale 1/2/3, 2026-12-02, Danny). His first enchantment is free (main.js).
 export const ENCHANTS = {
   rootweaver_heart: {
-    id: 'ensnare', kind: 'ensnare', reagentId: 'rootweaver_heart',
+    id: 'ensnare', kind: 'ensnare', reagentId: 'rootweaver_heart', need: 1, price: 30,
     prefix: 'Ensnaring', chance: 0.50, glow: '#d08b2c',
     blurb: 'Roots answer the blade: a 50% chance on any hit to bind a foe fast, costing it its next turn.',
     procMessage: (t) => `Roots burst from the earth and bind the ${t} fast!`,
   },
   spider_fang: {
-    id: 'venomous', kind: 'poison', reagentId: 'spider_fang', poison: 1,
+    id: 'venomous', kind: 'poison', reagentId: 'spider_fang', need: 2, price: 60, poison: 1,
     prefix: 'Venomous', chance: 0.50, glow: '#5fd35f',
     blurb: 'Fang-bitten steel: a 50% chance on any hit to envenom a living foe, festering for 1 damage at the start of each of its turns.',
     procMessage: (t) => `The venom takes — the ${t} is envenomed!`,
@@ -127,7 +136,7 @@ export const ENCHANTS = {
   // foe dies; fire creatures (`fire: true`) can't be set alight, and wood
   // (`wood: true`) burns hotter (2 a tick).
   embercore: {
-    id: 'blazing', kind: 'burn', reagentId: 'embercore', burn: 1,
+    id: 'blazing', kind: 'burn', reagentId: 'embercore', need: 3, price: 90, burn: 1,
     prefix: 'Blazing', chance: 0.50, glow: '#ff7a2a',
     blurb: 'Embercore-forged steel: a 50% chance on any hit to set a foe alight, burning for 1 damage (2 against wood) at the start of each of your turns until it dies. Fire creatures won’t burn.',
     procMessage: (t) => `Flames catch — the ${t} is set alight!`,
@@ -152,6 +161,8 @@ export function statLineFor(item) {
     if (item.attackBonus) extra.push(`+${item.attackBonus} ATK`);
     if (item.defenseBonus) extra.push(`+${item.defenseBonus} DEF`);
     if (item.speedBonus) extra.push(`+${item.speedBonus} SPD`);
+    if (item.strikes > 1) extra.push(`${item.strikes} HITS`);
+    if (item.ignite) extra.push(`${Math.round(item.ignite.chance * 100)}% IGNITE`);
     return `${dmg} DMG${bonus}${extra.length ? ' · ' + extra.join(' · ') : ''}`;
   }
   const parts = [];
@@ -189,7 +200,7 @@ const ITEMS = {
     description: 'A worn but serviceable blade, etched with faint runes.',
     questItem: false,
     slot: 'mainhand',
-    damage: 2,
+    damage: { min: 1, max: 3 }, // 2 -> 1-3 (2026-12-02: dagger 1-3 / short 3-5 / long 5-7 / broad 7-9)
     price: 12,
   },
   corn: {
@@ -365,7 +376,7 @@ const ITEMS = {
     description: 'A well-balanced blade — longer reach and more bite than a dagger.',
     questItem: false,
     slot: 'mainhand',
-    damage: { min: 2, max: 4 },
+    damage: { min: 3, max: 5 }, // 2-4 -> 3-5 (2026-12-02, even weapon scaling)
     price: 20,
   },
   leather_armor: {
@@ -607,7 +618,7 @@ const ITEMS = {
   // Longsword (2026-08-03) — the tier above the short sword: a heavier, longer
   // blade with more bite. Sold by Sorcha the blacksmith only AFTER the player
   // brings her ore for it (her `sorcha_ore` quest). Dagger 2 / Short Sword 2-4 /
-  // Longsword 4-7; priced above both (dagger 12, short sword 22, longsword 40).
+  // Longsword 5-7 since 2026-12-02 (dagger 1-3, short sword 3-5, broadsword 7-9).
   longsword: {
     id: 'longsword',
     name: 'Longsword',
@@ -615,8 +626,46 @@ const ITEMS = {
     description: 'A long, well-forged blade — real reach and real weight behind every swing. The finest steel in the village.',
     questItem: false,
     slot: 'mainhand',
-    damage: { min: 4, max: 7 },
+    damage: { min: 5, max: 7 }, // 4-7 -> 5-7 (2026-12-02, even weapon scaling)
     price: 46,
+  },
+  // ---- Rodrigo Valdane's forge (B1, 2026-12-02) ----
+  // The broadsword tops the basic line (dagger 1-3, short sword 3-5, longsword
+  // 5-7, broadsword 7-9). Only Rodrigo sells it, and the Sword of Swiftness.
+  broadsword: {
+    id: 'broadsword',
+    name: 'Broadsword',
+    image: 'assets/images/broadsword.png',
+    description: 'A wide, heavy blade that wants both hands and gets them. Nothing on an ordinary rack hits harder.',
+    questItem: false,
+    slot: 'mainhand',
+    damage: { min: 7, max: 9 },
+    price: 75,
+  },
+  sword_of_swiftness: {
+    id: 'sword_of_swiftness',
+    name: 'Sword of Swiftness',
+    image: 'assets/images/sword_of_swiftness.png',
+    description: 'A slender, impossibly light blade of Rodrigo’s own design. It moves so quickly that every attack lands two blows. It cannot be enchanted.',
+    questItem: false,
+    slot: 'mainhand',
+    damage: { min: 6, max: 8 },
+    strikes: 2,
+    price: 260,
+  },
+  // The Infernal Glave: Rodrigo forges it from the three demon-royal weapons
+  // (main.js, his dialog). The most damage of any weapon, and a 50% chance on a
+  // hit to set any foe alight, fire creatures included. No bloodDrain.
+  infernal_glave: {
+    id: 'infernal_glave',
+    name: 'The Infernal Glave',
+    image: 'assets/images/the_infernal_glave.png',
+    description: 'Three demon-royal weapons, melted down and forged into one. The blade never stops burning, and half the time whatever it strikes catches fire too, even creatures of fire. The pain is gone; Rodrigo hammered it out.',
+    questItem: false,
+    slot: 'mainhand',
+    damage: { min: 11, max: 14 },
+    ignite: { chance: 0.5, damage: 2 },
+    price: 600,
   },
   // Mara's Cutlass (C1D, 2026-09-12; renamed + bonus surfaced 2026-09-12
   // round 4) — Mara Hollowmast's reward for driving the miremen off the
@@ -633,7 +682,7 @@ const ITEMS = {
     description: 'Captain Mara Hollowmast’s old cutlass, the one she left at home with Garrick for luck. Balanced for close, ugly work, and it bites harder against the things that lurk in the wreck.',
     questItem: false,
     slot: 'mainhand',
-    damage: { min: 4, max: 7 },
+    damage: { min: 5, max: 7 }, // longsword tier (2026-12-02)
     bonusDamageVs: { ids: ['cragclaw', 'mireman', 'cragclaw_queen', 'mireman_king'], amount: 2, label: 'sea creatures' },
     price: 55,
   },
@@ -655,7 +704,7 @@ const ITEMS = {
     description: 'A gold trident pried from the Mireman King’s webbed grip, still slick with bilge-water and threaded with weed. The sea clings to it, and anything made of flame will shrink from its tines.',
     questItem: false,
     slot: 'mainhand',
-    damage: { min: 4, max: 7 },
+    damage: { min: 5, max: 7 }, // longsword tier (2026-12-02)
     bonusDamageVs: { tags: ['fire'], amount: 3, label: 'fire creatures' },
     price: 70,
   },
@@ -671,8 +720,9 @@ const ITEMS = {
     description: 'Vargoth Ashcleaver’s jagged greatsword, still warm from the deep. Its heat runs hungry for anything made of frost.',
     questItem: false,
     slot: 'mainhand',
-    damage: { min: 6, max: 9 },
+    damage: { min: 7, max: 10 }, // 6-9 -> 7-10 (2026-12-02: above the broadsword)
     bonusDamageVs: { tags: ['ice'], amount: 2, label: 'ice creatures' },
+    bloodDrain: true,
     price: 120,
   },
   sythra_spear: {
@@ -682,9 +732,24 @@ const ITEMS = {
     description: 'Sythra Embercoil’s slender spear, its head a sliver of banked flame. Lighter than it looks, and frost recoils from it.',
     questItem: false,
     slot: 'mainhand',
-    damage: { min: 4, max: 7 },
+    damage: { min: 5, max: 8 }, // 4-7 -> 5-8 (2026-12-02)
     bonusDamageVs: { tags: ['ice'], amount: 4, label: 'ice creatures' },
+    bloodDrain: true,
     price: 100,
+  },
+  // Kazharoth's drop (2026-12-02, Danny): the strongest of the three regalia
+  // weapons. Like the other two it carries `bloodDrain` (see the schema note).
+  scythe_of_kazharoth: {
+    id: 'scythe_of_kazharoth',
+    name: 'Scythe of Kazharoth',
+    image: 'assets/images/scythe_of_kazharoth.png',
+    description: 'The King of the Molten Deep’s own scythe, its black blade lit from within like a cooling flow. It is the finest of the three royal weapons, and it hungers the worst.',
+    questItem: false,
+    slot: 'mainhand',
+    damage: { min: 9, max: 12 },
+    bonusDamageVs: { tags: ['ice'], amount: 3, label: 'ice creatures' },
+    bloodDrain: true,
+    price: 160,
   },
   // Roderick Vane's bag of crowns for the counting house (2026-11-23). NOT a
   // quest item: it can be sold (for exactly 100, `sellPrice`), but selling or
@@ -727,6 +792,39 @@ const ITEMS = {
     defenseBonus: 1,
     price: 15,
   },
+  // ---- STEEL ARMOR (2026-12-02, Danny) ----
+  // Durgan Coldforge's plain steel: a step up from leather (+2 where leather is
+  // +1), well below his Coldforge in price. No fire resistance.
+  steel_helm: {
+    id: 'steel_helm',
+    name: 'Steel Helm',
+    image: 'assets/images/steel_helm.png',
+    description: 'A plain, solid steel helm with a nasal guard. Heavier than leather and a good deal harder to dent.',
+    questItem: false,
+    slot: 'head',
+    defenseBonus: 2,
+    price: 45,
+  },
+  steel_armor: {
+    id: 'steel_armor',
+    name: 'Steel Armor',
+    image: 'assets/images/steel_armor.png',
+    description: 'A steel breastplate over a padded coat. It takes a blow that would go straight through leather.',
+    questItem: false,
+    slot: 'clothing',
+    defenseBonus: 2,
+    price: 60,
+  },
+  steel_gauntlets: {
+    id: 'steel_gauntlets',
+    name: 'Steel Gauntlets',
+    image: 'assets/images/steel_gauntlets.png',
+    description: 'Riveted steel gauntlets over leather gloves. Your grip stays firm and your swing lands harder.',
+    questItem: false,
+    slot: 'hands',
+    attackBonus: 2,
+    price: 50,
+  },
   // ---- COLDFORGE ARMOR (2026-11-06) -------------------------------------------
   // Durgan Coldforge's own make, sold at the Anvil & Aegis in Kingsreach (B3).
   // A step up from leather, short of heavy plate: each piece doubles its
@@ -742,7 +840,7 @@ const ITEMS = {
     description: 'An open-faced half-helm of blued steel, frost-etched across the brow, with an oxblood nape guard. Durgan’s anvil-and-snowflake mark sits above the eyes.',
     questItem: false,
     slot: 'head',
-    defenseBonus: 2,
+    defenseBonus: 3, // 2 -> 3 (2026-12-02: above steel)
     fireReduction: 1,
     price: 90, // 2026-11-12 economy pass
   },
@@ -753,7 +851,7 @@ const ITEMS = {
     description: 'Oxblood leather riveted over small steel plates, with frost-etched shoulder guards. Far lighter than plate, and far more than leather.',
     questItem: false,
     slot: 'clothing',
-    defenseBonus: 2,
+    defenseBonus: 3, // 2 -> 3 (2026-12-02: above steel)
     fireReduction: 1,
     price: 130, // 2026-11-12 economy pass
   },
@@ -764,7 +862,7 @@ const ITEMS = {
     description: 'Oxblood gloves under articulated steel, with flared, frost-etched cuffs. A blade sits in them like it was forged for your hand.',
     questItem: false,
     slot: 'hands',
-    attackBonus: 2,
+    attackBonus: 3, // 2 -> 3 (2026-12-02: above steel)
     fireReduction: 1,
     price: 110, // 2026-11-12 economy pass
   },

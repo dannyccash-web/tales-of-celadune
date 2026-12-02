@@ -924,11 +924,15 @@ export default {
     },
     {
       id: 'durgan_coldforge', name: 'Durgan Coldforge', role: 'ARMORER',
-      vendor: true, stock: [{ id: 'leather_hood', qty: 1 }, { id: 'leather_gloves', qty: 1 }, { id: 'leather_boots', qty: 1 }, { id: 'leather_armor', qty: 1 }, { id: 'small_shield', qty: 1 }, { id: 'coldforge_helm', qty: 1 }, { id: 'coldforge_boots', qty: 1 }], gold: 70,
+      // 2026-12-02 (Danny): leather gloves/armor and the small shield are gone,
+      // plain steel is in, and his leather costs a quarter more than elsewhere.
+      vendor: true, stock: [{ id: 'leather_hood', qty: 1 }, { id: 'leather_boots', qty: 1 }, { id: 'steel_helm', qty: 1 }, { id: 'steel_armor', qty: 1 }, { id: 'steel_gauntlets', qty: 1 }, { id: 'coldforge_helm', qty: 1 }, { id: 'coldforge_boots', qty: 1 }], gold: 90,
+      markup: { rate: 1.25, items: ['leather_hood', 'leather_boots'] },
       // The other two Coldforge pieces need ore first (2026-11-06, Danny): bring
       // Durgan 3 metallic ore per piece (quests coldforge_gauntlets, then
       // coldforge_brigandine) and the piece joins his Buy stock.
-      questStock: [{ questId: 'coldforge_gauntlets', id: 'coldforge_gauntlets', qty: 1 }, { questId: 'coldforge_brigandine', id: 'coldforge_brigandine', qty: 1 }],
+      // Each piece also takes three areas to forge (craft, 2026-12-02).
+      questStock: [{ questId: 'coldforge_gauntlets', id: 'coldforge_gauntlets', qty: 1, craft: 'durgan_coldforge_gauntlets' }, { questId: 'coldforge_brigandine', id: 'coldforge_brigandine', qty: 1, craft: 'durgan_coldforge_brigandine' }],
       awayLine: 'Forge is by the east gate. I’m out. Come back.',
       sprite: 'assets/images/durgan_coldforge_overhead.png',
       portrait: 'assets/images/durgan_coldforge.png',
@@ -952,6 +956,7 @@ export default {
       dialog: { line: 'Hm. Dented, scuffed, patched with string. Your gear says you fight more than you think. Look around. Nothing here fails.', responses: ['Leave.'] },
       chatter: [
         { q: 'Is your armor any good?', a: 'Better than yours. Coldforge steel is quenched in meltwater off the high passes, the way my clan always did it. It stays cool. Walk into a furnace in it and you will be glad of that.', more: [
+          { q: 'Why does leather cost more here?', a: 'Because I stitch it properly. Theirs falls apart. Mine falls apart later. Or buy steel, if you want something that doesn’t fall apart at all.' },
           { q: 'Where are you from?', a: 'The peaks. North, past where the maps stop being honest. My clan worked the deep seams there for nine hundred years.', more: [
             { q: 'Why did you leave?', a: 'The passes froze. Not the way they freeze in winter. Different. Wrong. We came down. That is all I will say.' },
           ] },

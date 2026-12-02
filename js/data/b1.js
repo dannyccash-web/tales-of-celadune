@@ -477,7 +477,7 @@ export default {
   // interactable when content arrives, and delete the entry here).
   buildings: [
     { label: 'Graveyard', x: 1262, y: 882, r: 320 },
-    { label: 'The Forge', x: 2369, y: 552, r: 240 },
+    { label: 'Rodrigo’s Forge', x: 2369, y: 552, r: 240 },
     { label: 'Stables', x: 665, y: 1775, r: 300 },
     { label: 'High Temple of Aeluna', x: 2585, y: 1400, r: 260 },
     { label: 'Pennyfold’s Curios', x: 1860, y: 2297, r: 220 },
@@ -664,8 +664,14 @@ export default {
     },
     {
       id: 'rodrigo_valdane', name: 'Rodrigo Valdane', role: 'WEAPONSMITH',
-      vendor: true, stock: [{ id: 'dagger', qty: 2 }, { id: 'short_sword', qty: 2 }, { id: 'longsword', qty: 1 }], gold: 80,
-      awayLine: 'I’m stretching my legs while the forge heats. Come by the forge in a bit if you want to buy something sharp.',
+      // 2026-12-02 (Danny): the basic blades cost a quarter more here (markup),
+      // and he's the only one who sells the broadsword and the Sword of
+      // Swiftness. The Infernal Glave joins the rack once he's forged it
+      // (craftStock, main.js).
+      vendor: true, stock: [{ id: 'dagger', qty: 2 }, { id: 'short_sword', qty: 2 }, { id: 'longsword', qty: 1 }, { id: 'broadsword', qty: 1 }, { id: 'sword_of_swiftness', qty: 1 }], gold: 120,
+      markup: { rate: 1.25, items: ['dagger', 'short_sword', 'longsword'] },
+      craftStock: [{ craft: 'infernal_glave', id: 'infernal_glave', qty: 1 }],
+      awayLine: 'Even the best weaponsmith in Aldermoor has to stretch his legs while the forge heats. Come by Rodrigo’s Forge in a bit if you want something sharp.',
       sprite: 'assets/images/rodrigo_valdane_overhead.png',
       portrait: 'assets/images/rodrigo_valdane.png',
       speed: 45, startsHome: true,
@@ -680,10 +686,14 @@ export default {
         { do: 'goto', x: 2370, y: 660 },
         { do: 'goHome' },
       ],
-      dialog: { line: 'Rodrigo Valdane. If it has an edge and it’s worth carrying, I made it. Have a look, don’t touch the ones still cooling.', responses: ['Leave.'] },
+      dialog: { line: 'Rodrigo Valdane, finest weaponsmith in all of Aldermoor. Don’t take my word for it, take the blade’s. If it has an edge and it’s worth carrying, I made it. Have a look. Don’t touch the ones still cooling.', responses: ['Leave.'] },
       chatter: [
-        { q: 'Have you heard of Sorcha Emberfell?', a: 'Sorcha? I trained her! Down in Millmere, years back, when she couldn’t lift a hammer without falling over. She tells everyone she’s better than me now. She’s better at horseshoes. I’ll give her horseshoes.' },
+        { q: 'Why are your prices so high?', a: 'Because they’re mine. You can buy a dagger anywhere. You can buy a dagger from me here. Those are different things, and the difference is about three gold.', more: [
+          { q: 'What’s special about the broadsword?', a: 'Nobody else in Aldermoor will forge one. Too much steel, too much patience. It’s the hardest-hitting blade you can buy off a rack, and you can only buy it off mine.' },
+          { q: 'And the Sword of Swiftness?', a: 'My masterpiece. Light enough that you strike twice before the other fellow has finished blinking. Don’t ask me to let anyone enchant it. Perfect things don’t need improving.' },
+        ] },
         { q: 'What makes a good blade?', a: 'Balance first, edge second, looks a distant third. Any fool can make a sword that shines. Make one that doesn’t twist in your hand on the third swing, and then we’ll talk.', more: [
+          { q: 'Have you heard of Sorcha Emberfell?', a: 'Sorcha? I trained her! Down in Millmere, years back, when she couldn’t lift a hammer without falling over. She tells everyone she’s better than me now. She’s better at horseshoes. I’ll give her horseshoes.' },
           { q: 'Do you make armor too?', a: 'No. Durgan Coldforge does armor, over in the market quarter, and he’s welcome to it. I make the thing that goes through armor. We get along fine as long as nobody asks which of us is more useful.' },
         ] },
       ],

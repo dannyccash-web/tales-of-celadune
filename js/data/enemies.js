@@ -510,6 +510,6 @@ export default {
     damage: { min: 5, max: 10 },
     fire: true,
     summon: { chance: 0.5, pool: ['emberwisp', 'cinderwing'], line: 'Kazharoth raises a lazy hand — a {name} answers from the flames!' },
-    drops: { gold: { min: 100, max: 130 }, loot: [{ id: 'kazharoth_crown', chance: 1 }, { oneOf: ['health_potion', 'magic_potion'], chance: 1 }] },
+    drops: { gold: { min: 100, max: 130 }, loot: [{ id: 'kazharoth_crown', chance: 1 }, { id: 'scythe_of_kazharoth', chance: 1 }, { oneOf: ['health_potion', 'magic_potion'], chance: 1 }] },
   },
 };
