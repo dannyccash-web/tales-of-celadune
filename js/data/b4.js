@@ -674,21 +674,25 @@ export default {
   ambushes: [],
 
   // ---- NPCs (2026-10-16) ----
-  // Ten characters (Arjun Talwar and Vikram Ashvale moved to Kingsreach, B3,
-  // 2026-11-05): the barricade garrison, the stranded camp, and Dame
+  // Eight characters (Arjun Talwar and Vikram Ashvale moved to Kingsreach, B3,
+  // 2026-11-05; Anjali Brookstead to her inn and Brigid Fallow to the north
+  // gate, both B2, 2026-12-02): the barricade garrison, the stranded camp, and
   // the woodsman Ewan Hartwood at the camp by the river (2026-11-17; Dame
   // Elspeth Varrick was there until then, her entry is kept in
   // js/data/reserve.js for the King's castle).
   // Voices are in audio.js's DIALOGUE_SFX. Every position was checked against
   // the real collision: standable with the 36px collider and reachable from
   // spawn. Guards face west (rotation PI/2), toward anyone coming up the road.
+  // Since 2026-12-02 (Danny) everyone walks a short patrol instead of standing
+  // still; each loop was checked clear with the 36px collider (_t/pick.mjs).
   npcs: [
     // ---- The barricade garrison ----
     {
       id: 'abena_stoneward', name: 'Captain Abena Stoneward', role: 'CAPTAIN OF THE EASTERN BARRICADE',
       sprite: 'assets/images/captain_abena_stoneward_overhead.png',
       portrait: 'assets/images/captain_abena_stoneward.png',
-      x: 2531, y: 1453, speed: 0, startsHome: false, rotation: Math.PI / 2,
+      x: 2531, y: 1453, speed: 25, startsHome: false, rotation: Math.PI / 2,
+      patrol: [{ x: 2531, y: 1453 }, { x: 2460, y: 1420 }],
       // main.js's buildAbenaDialog adds a "Show her the royal summons" option
       // while the player is carrying it.
       dialog: {
@@ -705,7 +709,8 @@ export default {
       id: 'dae_hyun_kestrel', name: 'Sergeant Dae-hyun Kestrel', role: 'GATE SERGEANT',
       sprite: 'assets/images/sergeant_dae_hyun_kestrel_overhead.png',
       portrait: 'assets/images/sergeant_dae_hyun_kestrel.png',
-      x: 2547, y: 1539, speed: 0, startsHome: false, rotation: Math.PI / 2,
+      x: 2547, y: 1539, speed: 25, startsHome: false, rotation: Math.PI / 2,
+      patrol: [{ x: 2547, y: 1539 }, { x: 2480, y: 1580 }],
       dialog: {
         line: 'Turn around, traveler. There is nothing past this gate but the border, and the king says it stays shut.',
         responses: ['Leave.'],
@@ -715,51 +720,14 @@ export default {
         { q: 'Has anyone tried to get past?', a: 'One fool tried to drive a cart through the stakes after dark. The stakes won. What is left of the cart is still out there, if you want firewood.' },
       ],
     },
-    {
-      id: 'brigid_fallow', name: 'Brigid Fallow', role: 'LOOKOUT',
-      sprite: 'assets/images/brigid_fallow_overhead.png',
-      portrait: 'assets/images/brigid_fallow.png',
-      x: 2442, y: 1343, speed: 0, startsHome: false, rotation: Math.PI / 2,
-      dialog: {
-        line: 'Hands where I can see them, feet on the road. Nothing personal. I’d say the same to my own mother.',
-        responses: ['Leave.'],
-      },
-      chatter: [
-        { q: 'What are you watching for?', a: 'Anything coming down out of the north that isn’t weather. So far it has only been weather. Colder every night, too. There was frost on the stakes this morning, and it isn’t the season for it.' },
-        { q: 'Have you seen anything strange?', a: 'A light up on the cliffs, three nights back. Blue, not firelight. The captain says it was the moon on the ice. The captain was asleep.' },
-      ],
-    },
 
     // ---- The stranded travellers ----
-    {
-      id: 'anjali_brookstead', name: 'Anjali Brookstead', role: 'INNKEEPER',
-      sprite: 'assets/images/anjali_brookstead_overhead.png',
-      portrait: 'assets/images/anjali_brookstead.png',
-      // A travelling vendor with no shop to stand behind (no `home`), so she
-      // trades wherever she’s, like Nera Reedwalker in C2.
-      x: 2062, y: 1232, speed: 25, startsHome: false,
-      patrol: [
-        { x: 2062, y: 1232 },
-        { x: 2102, y: 1315 },
-        { x: 2034, y: 1294 },
-      ],
-      vendor: true,
-      stock: [{ id: 'bread', qty: 4 }, { id: 'apple', qty: 2 }, { id: 'health_potion', qty: 2 }],
-      gold: 30,
-      dialog: {
-        line: 'If you’re hungry, I’m selling. If you’re not hungry, sit down anyway. You look like you’ve walked a long way.',
-        responses: ['Leave.'],
-      },
-      chatter: [
-        { q: 'What brings an innkeeper out here?', a: 'My inn is in Kingsreach, and since the road closed, nobody is coming through to sleep in it. So I loaded a cart and came to where the people are. Twelve days of feeding a camp that can’t go home, and I’ve not sat down once.' },
-        { q: 'Any news from the castle?', a: 'Only what everyone has heard. The princess is gone, the king isn’t sleeping, and the guard has been doubled on every gate in the city. You’ll see it for yourself if you’re headed west.' },
-      ],
-    },
     {
       id: 'kaveh_sandoran', name: 'Kaveh Sandoran', role: 'SPICE MERCHANT',
       sprite: 'assets/images/kaveh_sandoran_overhead.png',
       portrait: 'assets/images/kaveh_sandoran.png',
-      x: 1913, y: 1326, speed: 0, startsHome: false,
+      x: 1908, y: 1326, speed: 25, startsHome: false,
+      patrol: [{ x: 1908, y: 1326 }, { x: 1800, y: 1326 }],
       dialog: {
         line: 'Eleven days. Eleven days of saffron and cardamom sitting in that wagon. Do you know what damp does to saffron? Nothing good. Nothing good at all.',
         responses: ['Leave.'],
@@ -773,7 +741,8 @@ export default {
       id: 'lupe_carreno', name: 'Lupe Carreño', role: 'TEAMSTER',
       sprite: 'assets/images/lupe_carreno_overhead.png',
       portrait: 'assets/images/lupe_carreno.png',
-      x: 1643, y: 1052, speed: 0, startsHome: false, rotation: -Math.PI / 2,
+      x: 1643, y: 1052, speed: 30, startsHome: false, rotation: -Math.PI / 2,
+      patrol: [{ x: 1643, y: 1052 }, { x: 1720, y: 1100 }, { x: 1600, y: 990 }],
       dialog: {
         line: 'Don’t ask me when we’re moving. I don’t know. Nobody knows. I’m paid by the day to drive, and for six days I’ve driven exactly nowhere.',
         responses: ['Leave.'],
@@ -806,7 +775,8 @@ export default {
       id: 'mei_huang', name: 'Mei Huang', role: 'PEDDLER',
       sprite: 'assets/images/mei_huang_overhead.png',
       portrait: 'assets/images/mei_huang.png',
-      x: 2301, y: 1163, speed: 0, startsHome: false,
+      x: 2301, y: 1168, speed: 25, startsHome: false,
+      patrol: [{ x: 2301, y: 1168 }, { x: 2210, y: 1225 }],
       dialog: {
         line: 'Thread, needles, buttons, ribbons. All of it for sale, none of it going anywhere. Neither am I, apparently.',
         responses: ['Leave.'],
@@ -820,7 +790,8 @@ export default {
       id: 'tesfaye_lark', name: 'Tesfaye Lark', role: 'MINSTREL',
       sprite: 'assets/images/tesfaye_lark_overhead.png',
       portrait: 'assets/images/tesfaye_lark.png',
-      x: 1999, y: 1183, speed: 0, startsHome: false, rotation: Math.PI / 2,
+      x: 2009, y: 1183, speed: 25, startsHome: false, rotation: Math.PI / 2,
+      patrol: [{ x: 2009, y: 1183 }, { x: 2080, y: 1140 }],
       dialog: {
         line: 'Requests are three gold. Silence is five. You’d be surprised how many people in this camp pay for the silence.',
         responses: ['Leave.'],

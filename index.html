@@ -435,6 +435,13 @@
            system exists yet, so this is the whole "penalty" for now). -->
       <!-- On death the screen fades to black over 2s (ui.startDeathFade) before
            the Game Over screen fades in on top (2026-07-31, Danny). -->
+      <!-- Map viewer (2026-12-02): the Map of Celadune, blown up over
+           everything when it's used or inspected from the Inventory. Escape
+           (or a click) closes it. ui.openMapView / closeMapView. -->
+      <div id="map-view" class="hidden">
+        <div class="map-view-frame"><img id="map-view-img" alt="Map of Celadune"></div>
+        <div class="map-view-hint">Esc to close</div>
+      </div>
       <div id="death-fade" class="hidden"></div>
       <!-- Fast travel fade (2026-10-10): to black, swap scenes, back from
            black. Its own element (not #death-fade) so hideGameOver can't

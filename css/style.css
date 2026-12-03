@@ -1898,6 +1898,29 @@ html, body {
    2s before the Game Over screen fades in on top. Removing `.hidden` shows it
    at opacity 0; adding `.show` runs the 2s transition (JS forces a reflow
    between so it animates from 0). Sits just under #game-over. */
+/* Map viewer (2026-12-02): the Map of Celadune, full screen over the inventory. */
+#map-view {
+  position: absolute;
+  inset: 0;
+  z-index: 17;
+  background: rgba(0, 0, 0, 0.82);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+}
+#map-view.hidden { display: none; }
+.map-view-frame {
+  padding: 6px;
+  background: linear-gradient(180deg, var(--frame-light), var(--frame-dark));
+  box-shadow: 0 0 40px rgba(0, 0, 0, 0.8);
+  animation: map-open 0.35s ease-out;
+}
+#map-view-img { display: block; width: 1600px; height: 900px; object-fit: contain; background: var(--panel-bg); }
+.map-view-hint { font-family: 'Lato', sans-serif; font-size: 18px; letter-spacing: 2px; text-transform: uppercase; color: var(--role-gold); }
+@keyframes map-open { from { opacity: 0; transform: scale(0.92); } to { opacity: 1; transform: scale(1); } }
+
 /* Demon-royal weapon curse (2026-12-02): a red glow round the screen edge
    that pulses while one is equipped. Sits over the vignette, under the UI. */
 #curse-vignette {

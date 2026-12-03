@@ -457,7 +457,8 @@ export default {
   buildings: [
     { label: 'Hester Marlowe’s House', x: 2850, y: 2060, r: 160 },
     { label: 'Haneul Seo’s House', x: 2575, y: 695, r: 160 },
-    { label: 'Silas Wexley’s House', x: 205, y: 1375, r: 160 },
+    { label: 'Brookstead Inn', x: 205, y: 1375, r: 160 },
+    { label: 'Silas Wexley’s House', x: 215, y: 1500, r: 160 },
     { label: 'Pilar Ocampo’s House', x: 425, y: 725, r: 160 },
   ],
 
@@ -504,7 +505,71 @@ export default {
   // Hester tending the queen's statue, Nettle's herb cart, the bard Maro, and
   // three townsfolk with homes (the king's physician, the royal librarian, the
   // castle laundress). Routines were planned with A* on the 10px collision.
+  // 2026-12-02: Anjali Brookstead's inn (the long building on the west side,
+  // which was Silas's house; he moved across the road) and Brigid Fallow at
+  // the north gate, both moved from B4.
   npcs: [
+    // ---- Anjali Brookstead (moved from B4, 2026-12-02, Danny) ----
+    // The long building on the west side is her inn, the Brookstead Inn. With
+    // the King's Road east barricaded, nobody comes to stay. Vendor (only
+    // behind her counter); out on errands round the west and north roads.
+    {
+      id: 'anjali_brookstead', name: 'Anjali Brookstead', role: 'INNKEEPER',
+      sprite: 'assets/images/anjali_brookstead_overhead.png',
+      portrait: 'assets/images/anjali_brookstead.png',
+      vendor: true,
+      stock: [{ id: 'bread', qty: 4 }, { id: 'apple', qty: 2 }, { id: 'health_potion', qty: 2 }],
+      gold: 30,
+      awayLine: 'Looking for a room? Bless you. The inn’s the long house on the west road. Go on in and wait, I won’t be a moment. There’s nobody else to serve.',
+      speed: 45, startsHome: true,
+      home: { door: { x: 205, y: 1420 }, approach: { x: 214, y: 1466 }, interior: 'assets/images/tavern_interior.jpg' },
+      routine: [
+        { do: 'wait', s: 80 },
+        { do: 'leaveHome' },
+        { do: 'goto', x: 325, y: 1485 },
+        { do: 'goto', x: 365, y: 1245 },
+        { do: 'goto', x: 365, y: 995 },
+        { do: 'goto', x: 485, y: 825 },
+        { do: 'goto', x: 705, y: 725 },
+        { do: 'wait', s: 10, long: true },
+        { do: 'goto', x: 575, y: 795 },
+        { do: 'goto', x: 385, y: 915 },
+        { do: 'goto', x: 355, y: 1155 },
+        { do: 'goto', x: 345, y: 1395 },
+        { do: 'goto', x: 295, y: 1485 },
+        { do: 'goto', x: 214, y: 1466 },
+        { do: 'goHome' },
+      ],
+      dialog: {
+        line: 'Welcome to the Brookstead Inn. Sit anywhere you like. Truly, anywhere. Every bed’s empty and so is every table. You’re the first face through that door in nine days.',
+        responses: ['Leave.'],
+      },
+      chatter: [
+        { q: 'Why is it so quiet?', a: 'The King’s Road east is closed. Barricaded, by the king’s own order, until the princess is found. Half my trade was merchants coming in from the east and the other half was folk heading out that way. Now nobody comes and nobody goes. I air the rooms every morning for guests who never arrive.', more: [
+          { q: 'Will the road open soon?', a: 'When she’s found, they say. I pray for that poor girl every night, and I’ll admit not all of it is for her. I’ve a cellar of ale going flat, a roof that needs mending, and not a coin coming in to mend it.' },
+        ] },
+        { q: 'Any news from the castle?', a: 'Only what everyone has heard. The princess is gone, the king isn’t sleeping, and the guard has been doubled on every gate. I can see the keep from my back step. Its doors haven’t opened in weeks.' },
+      ],
+    },
+    // ---- Brigid Fallow (moved from B4, 2026-12-02, Danny) ----
+    // Guards the north gate road. The first time the player heads up it
+    // (aggroZone over the road north of the gatehouses), she runs over and
+    // warns them (main.js buildBrigidDialog sets brigidMet and turns chaseTalk
+    // off); after that she just paces her post.
+    {
+      id: 'brigid_fallow', name: 'Brigid Fallow', role: 'NORTH GATE GUARD',
+      sprite: 'assets/images/brigid_fallow_overhead.png',
+      portrait: 'assets/images/brigid_fallow.png',
+      x: 1430, y: 470, speed: 30, startsHome: false, rotation: Math.PI,
+      patrol: [{ x: 1430, y: 470 }, { x: 1500, y: 470 }],
+      chaseTalk: true, aggroRange: 1, aggroZone: { x: 1395, y: 0, w: 160, h: 370 },
+      chaseSpeed: 200, giveUpRange: 900,
+      dialog: { line: 'Hands where I can see them, feet on the road. Nothing personal. I’d say the same to my own mother.', responses: ['Leave.'] },
+      chatter: [
+        { q: 'What’s up the north road?', a: 'The mountains, and whatever lives up in them. The princess was taken that way, they say. The king sent riders after her, twenty of the best we had. One came back. One.' },
+        { q: 'Have you seen anything strange?', a: 'A light up in the peaks, three nights back. Blue, not firelight. And frost on the gate this morning. It isn’t the season for frost.' },
+      ],
+    },
     {
       id: 'bastian_crowe', name: 'Sir Bastian Crowe', role: 'KINGSGUARD CAPTAIN',
       sprite: 'assets/images/bastian_crowe_overhead.png',
@@ -515,7 +580,7 @@ export default {
       dialog: { line: 'Halt there. Sir Bastian Crowe, captain of the Kingsguard. The keep is closed by the king’s own order. State your business, and keep your hands where I can see them.', responses: ['Leave.'] },
       chatter: [
         { q: 'Why is the keep closed?', a: 'Because the last time we kept an open door, a man the king trusted walked out of it with his daughter. The court wizard. Thirty years at the king’s side, and he took her in the night. Nobody comes through these doors now unless I know their name and their mother’s.' },
-        { q: 'Has anyone gone after her?', a: 'Twenty riders, the best we had. Not one has come back, and not one word with them. I have asked the king a dozen times to let me take the Kingsguard north myself. He says no. He says he will not lose anyone else. I understand him. I still ask.' },
+        { q: 'Has anyone gone after her?', a: 'Twenty riders, the best we had, up the north road into the mountains. Only one came back, and she will not say what she saw. I have asked the king a dozen times to let me take the Kingsguard north myself. He says no. He says he will not lose anyone else. I understand him. I still ask.' },
         { q: 'How is the king?', a: 'That is not mine to say, and not yours to hear. He stands. He stood when we buried the queen, and he will stand through this. And when she comes home, I mean to be the one who brings her.' },
       ],
     },
@@ -653,7 +718,9 @@ export default {
       sprite: 'assets/images/silas_wexley_overhead.png',
       portrait: 'assets/images/silas_wexley.png',
       speed: 45, startsHome: true,
-      home: { door: { x: 205, y: 1420 }, approach: { x: 214, y: 1466 }, interior: 'assets/images/home_interior.jpg' },
+      // Moved across the road into the house south of the inn (2026-12-02),
+      // when Anjali Brookstead took the long building for her inn.
+      home: { door: { x: 215, y: 1548 }, approach: { x: 240, y: 1490 }, interior: 'assets/images/home_interior.jpg' },
       routine: [
         { do: 'wait', s: 45 },
         { do: 'leaveHome' },
@@ -695,7 +762,7 @@ export default {
         { do: 'goto', x: 355, y: 1155 },
         { do: 'goto', x: 345, y: 1395 },
         { do: 'goto', x: 295, y: 1485 },
-        { do: 'goto', x: 214, y: 1466 },
+        { do: 'goto', x: 240, y: 1490 },
         { do: 'goHome' },
       ],
       dialog: { line: 'Hm? Oh. Silas Wexley, Keeper of the Royal Library. If this is about an overdue book, I assure you it wasn’t me.', responses: ['Leave.'] },

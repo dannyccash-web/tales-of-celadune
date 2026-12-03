@@ -848,7 +848,7 @@ export default {
     },
     {
       id: 'wendell_quillfeather', name: 'Wendell Quillfeather', role: 'BOOKSELLER',
-      vendor: true, stock: [{ id: 'feather', qty: 4 }, { id: 'lockpicks', qty: 1 }], gold: 35,
+      vendor: true, stock: [{ id: 'map_of_celadune', qty: 1 }, { id: 'feather', qty: 4 }, { id: 'lockpicks', qty: 1 }], gold: 35,
       awayLine: 'My shop? On the high street, toward the east gate. The gray one with the crooked sign. I’ll be back once I remember why I came out.',
       sprite: 'assets/images/wendell_quillfeather_overhead.png',
       portrait: 'assets/images/wendell_quillfeather.png',

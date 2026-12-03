@@ -479,6 +479,15 @@ export function toast(message, ms = 2500) {
 // combat colors +N/−N damage. `statLine` is items.js's statLineFor() output
 // (e.g. "2 DMG", "+1 DEF", "+1 ATK / +2 DEF", "-1 DEF"); null/omitted = just
 // the description (non-gear items).
+// ---- Map viewer (2026-12-02) ----
+export function openMapView(src) {
+  $('map-view-img').src = src;
+  $('map-view').classList.remove('hidden');
+  $('map-view').onclick = closeMapView; // a click closes it too
+}
+export function closeMapView() { $('map-view').classList.add('hidden'); }
+export function isMapViewOpen() { return !$('map-view').classList.contains('hidden'); }
+
 export function showItemInspect(description, statLine) {
   const txt = $('toast-text');
   txt.classList.remove('banner-gold');

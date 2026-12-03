@@ -792,6 +792,18 @@ const ITEMS = {
     defenseBonus: 1,
     price: 15,
   },
+  // Map of Celadune (2026-12-02, Danny): sold by Wendell Quillfeather in
+  // Kingsreach. `viewMap`: Use or Inspect shows it full screen (main.js
+  // onItemAction, ui.openMapView); Escape closes it.
+  map_of_celadune: {
+    id: 'map_of_celadune',
+    name: 'Map of Celadune',
+    image: 'assets/images/map_of_celadune.png',
+    description: 'A finely inked map of all Celadune, drawn by Wendell Quillfeather of Kingsreach. Use it to unfold it.',
+    questItem: false,
+    viewMap: true,
+    price: 25,
+  },
   // ---- STEEL ARMOR (2026-12-02, Danny) ----
   // Durgan Coldforge's plain steel: a step up from leather (+2 where leather is
   // +1), well below his Coldforge in price. No fire resistance.

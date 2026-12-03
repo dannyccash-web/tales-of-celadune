@@ -614,6 +614,8 @@ async function boot() {
   let dessaMet = false;
   // Hagen Ironshale (B4C, 2026-11-20) runs over to warn the player once. Persisted.
   let hagenMet = false;
+  // Brigid Fallow (B2's north gate, 2026-12-02) stops the player once. Persisted.
+  let brigidMet = false;
   // Lady Maelis Graymantle (B1, 2026-11-30) took Osric's locket and went down
   // into the mausoleum, which opens the Land of the Dead (B1B-B1E). Persisted.
   let maelisGone = false;
@@ -740,6 +742,7 @@ async function boot() {
     // the craft 'nkemi_stone', three areas.)
     if (id === 'B3' && arjunMet) { const a = world.npcs.find((n) => n.id === 'arjun_talwar'); if (a) { a.chaseTalk = false; a._chasing = false; } }
     if (id === 'B4B') applyB4BState();
+    if (id === 'B2' && brigidMet) { const b = world.npcs.find((n) => n.id === 'brigid_fallow'); if (b) { b.chaseTalk = false; b._chasing = false; } }
     if (id === 'B4C' && hagenMet) { const h = world.npcs.find((n) => n.id === 'hagen_ironshale'); if (h) { h.chaseTalk = false; h._chasing = false; } }
     if (id === 'B1') applyMaelisState();
     if (id === 'B1' && adeMet) { const a = world.npcs.find((n) => n.id === 'ade_thornwick'); if (a) { a.chaseTalk = false; a._chasing = false; } }
@@ -1057,7 +1060,7 @@ async function boot() {
         inventory: inventory.map((e) => ({ ...e })),
         equipment: { ...equipment },
         quests: quests.map((q) => ({ ...q })),
-        flags: { campQuestDone, campHostile, campTollTier, gafferHappy, thrumhornFed, clucksworthFed, eggathaFed, orrisRescued, orrisDeparted, wellDrinks, cornPicked, vegetableDeliveredToTavern, mirelleStage, mirelleOutcome, calderToldStory, calderToldDangers, maraMet, maraToldTruth, lilyGullThanked, magicRevealed, maraHollowmastRescued, maraCutlassGiven, lockboxAcceptedFrom, lockboxGivenTo , ferrySide, lakewardenPaid, arjunMet, adeMet, b4bBridgeFixed, dessaMet, hagenMet, maelisGone, nkemiStone, nkemiStaff, crafts: JSON.parse(JSON.stringify(crafts)), orrisEnchants, glaveStage, rodrigoWeaponsGiven: [...rodrigoWeaponsGiven], horsesFed: [...horsesFed], visitedTowns: [...visitedTowns] },
+        flags: { campQuestDone, campHostile, campTollTier, gafferHappy, thrumhornFed, clucksworthFed, eggathaFed, orrisRescued, orrisDeparted, wellDrinks, cornPicked, vegetableDeliveredToTavern, mirelleStage, mirelleOutcome, calderToldStory, calderToldDangers, maraMet, maraToldTruth, lilyGullThanked, magicRevealed, maraHollowmastRescued, maraCutlassGiven, lockboxAcceptedFrom, lockboxGivenTo , ferrySide, lakewardenPaid, arjunMet, adeMet, b4bBridgeFixed, dessaMet, hagenMet, brigidMet, maelisGone, nkemiStone, nkemiStaff, crafts: JSON.parse(JSON.stringify(crafts)), orrisEnchants, glaveStage, rodrigoWeaponsGiven: [...rodrigoWeaponsGiven], horsesFed: [...horsesFed], visitedTowns: [...visitedTowns] },
         caveReturn, // where to exit to if saved inside a cave/dungeon
         // Per-visit gates (reset on every scene entry): saved so a reload in
         // the temple can't hand out a second blessing.
@@ -1101,7 +1104,7 @@ async function boot() {
     maraCutlassGiven = false;
     arjunMet = false;
     adeMet = false;
-    b4bBridgeFixed = false; dessaMet = false; hagenMet = false; maelisGone = false;
+    b4bBridgeFixed = false; dessaMet = false; hagenMet = false; brigidMet = false; maelisGone = false;
     nkemiStone = 'none'; nkemiStaff = 'none'; horsesFed = [];
     crafts = {}; orrisEnchants = 0; glaveStage = 'none'; rodrigoWeaponsGiven = [];
     lockboxAcceptedFrom = null; lockboxGivenTo = null;
@@ -1155,6 +1158,7 @@ async function boot() {
     b4bBridgeFixed = !!f.b4bBridgeFixed;
     dessaMet = !!f.dessaMet;
     hagenMet = !!f.hagenMet;
+    brigidMet = !!f.brigidMet;
     maelisGone = !!f.maelisGone;
     nkemiStone = f.nkemiStone || 'none';
     nkemiStaff = f.nkemiStaff || 'none';
@@ -3076,6 +3080,21 @@ async function boot() {
     }
     return withChatter({ line: first ? HAGEN_FIRST : HAGEN_AGAIN, responses: ['Leave.'] }, npc);
   }
+  // ---- Brigid Fallow, B2's north gate (2026-12-02, Danny) ----
+  // The first time the player heads up the north road she runs over and warns
+  // them off (chaseTalk + aggroZone in b2.js); then she just paces her post.
+  const BRIGID_FIRST = 'Hold it! Not that way. That road runs north into the mountains, and nobody goes up it now. When the princess was taken, the king sent his guards up that road to search for her. Twenty of them, the best we had. Only one came back, and she won’t say what she saw up there. I can’t stop you. But I’m telling you it’s dangerous, and I’d rather not be the one who watched you go.';
+  const BRIGID_AGAIN = 'Hands where I can see them, feet on the road. You know what I think of that north road. I won’t say it twice.';
+  function buildBrigidDialog(npc) {
+    const first = !brigidMet;
+    if (first) {
+      brigidMet = true;
+      const live = world.npcs.find((n) => n.id === 'brigid_fallow');
+      if (live) { live.chaseTalk = false; live._chasing = false; }
+      requestAutosave();
+    }
+    return withChatter({ line: first ? BRIGID_FIRST : BRIGID_AGAIN, responses: ['Leave.'] }, npc);
+  }
   // Orla Gravelmoot's broth: a full heal, once per visit.
   const ORLA_BROTH = 'Here, love. Mushroom broth, hot, with a bit of root in it for the strength. Drink it all. (You feel warm right through, and your wounds stop aching.)';
   const ORLA_BROTH_FULL = 'You’re hale enough already, but nobody leaves my table hungry. Drink up. (It’s good broth. It tastes like nice dirt.)';
@@ -3094,7 +3113,7 @@ async function boot() {
   // chaseTalk contact in world.js opens this). Opening it once sets arjunMet
   // and switches chaseTalk off, so after that he only stands guard and talks
   // when spoken to. The royal summons adds its own line.
-  const ARJUN_KING = 'His daughter is gone. The court wizard took the princess out of the castle and vanished with her, and nobody has seen either of them since. The king sent twenty riders after them. Not one has come back. He hasn\u2019t left the keep since, and he hasn\u2019t opened its doors to anyone.';
+  const ARJUN_KING = 'His daughter is gone. The court wizard took the princess out of the castle and vanished with her, and nobody has seen either of them since. The king sent twenty riders after them. Only one came back. He hasn\u2019t left the keep since, and he hasn\u2019t opened its doors to anyone.';
   const ARJUN_ALERT = 'Because nobody knows what the wizard will do next. If he could walk out of the castle with the princess, he could walk back in. So the roads are sealed, the gates are watched, and every stranger gets a long look. No offense meant. You\u2019re a stranger.';
   const ARJUN_SUMMONS = 'That\u2019s the king\u2019s own seal. So you\u2019re expected, or somebody is. The castle\u2019s at the west end of the high street. Show that at the gate, and keep it out of sight until you do. There are people in this city who\u2019d trade a great deal for a paper that opens doors.';
   const ARJUN_PASS = 'Then pass, and welcome to Kingsreach. Keep your blade sheathed inside the walls and we\u2019ll get along fine.';
@@ -3125,7 +3144,7 @@ async function boot() {
   // he steps up and stops them (chaseTalk); opening it once sets adeMet and
   // switches chaseTalk off. He watches the coast road, since the Maiden's Grace
   // came into Tidewrack crawling with miremen.
-  const ADE_CITY = 'The princess is gone. The court wizard took her out of the castle and vanished, and twenty riders the king sent after them never came back. Since then every gate in Kingsreach is doubled and every stranger gets a long look. Today, that’s you.';
+  const ADE_CITY = 'The princess is gone. The court wizard took her out of the castle and vanished, and of the twenty riders the king sent after them, only one came back. Since then every gate in Kingsreach is doubled and every stranger gets a long look. Today, that’s you.';
   const ADE_COAST = 'Because of what’s been coming up from the coast. A ship drifted into Tidewrack a while back with its crew gone and miremen in the hold. I’d rather ask a hundred honest travellers their business than wave through one thing that walked up out of the sea.';
   const ADE_SUMMONS = 'The king’s seal. Well. That’s not something I see every day at this gate. The castle’s east of here, through the castle town. Keep that paper close and show it to the guard at the keep, nobody else.';
   const ADE_PASS = 'Then go on through. West Kingsreach is quiet, mostly. Stables to the west, the forge up north, and the temple’s the blue dome. Stay out of the graveyard after dark. Ask anyone why.';
@@ -3573,6 +3592,8 @@ async function boot() {
   function onItemAction(itemId, action) {
     const def = ITEMS[itemId];
     if (!def) return;
+    // The Map of Celadune (2026-12-02): Use or Inspect opens it full screen.
+    if (def.viewMap && (action === 'use' || action === 'inspect')) { ui.openMapView(def.image); audio.sfx(audio.SFX.item); return; }
     if (action === 'inspect') { ui.showItemInspect(def.description, statLineFor(def)); return; }
     if (action === 'remove') {
       removeItem(itemId);
@@ -5460,6 +5481,7 @@ async function boot() {
     else if (npc.id === 'ketta_slatebrook') dialog = buildKettaDialog();
     else if (npc.id === 'dessa_flintmere') dialog = buildDessaDialog(npc);
     else if (npc.id === 'hagen_ironshale') dialog = buildHagenDialog(npc);
+    else if (npc.id === 'brigid_fallow') dialog = buildBrigidDialog(npc);
     else if (npc.id === 'orla_gravelmoot') dialog = buildOrlaDialog(npc);
     else if (HORSES[npc.id]) dialog = buildHorseDialog(npc.id);
     else if (npc.id === 'tamsin_brackenhorn') dialog = buildTamsinDialog();
@@ -6718,6 +6740,8 @@ async function boot() {
       if (['Enter', ' '].includes(e.key)) { e.preventDefault(); continueFromDeath(); }
       return;
     }
+    // The map viewer takes every key; Escape closes it (2026-12-02).
+    if (ui.isMapViewOpen()) { e.preventDefault(); if (e.key === 'Escape') ui.closeMapView(); return; }
     // Fast travel in progress: swallow everything until the fade-in finishes.
     if (fastTraveling) { e.preventDefault(); return; }
     // Save modal open: it takes every key (arrows pick, Space/Enter confirm, Esc = No).
