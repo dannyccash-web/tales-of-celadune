@@ -639,10 +639,12 @@ async function boot() {
   let craftCountPaused = false; // loadGame's own enterScene isn't a trip
   // Orris's first enchantment is free; every one after costs gold (2026-12-02).
   let orrisEnchants = 0;
-  // Rodrigo and the three royal weapons: 'none' | 'asked' (he's seen one and
-  // wants all three) | 'forging' (he has them; craft 'infernal_glave') | 'shown'
-  // (he's told the player it's on the rack).
+  // Rodrigo and the three royal weapons (reworked 2026-12-02): the player shows
+  // him one at a time and lets him keep it (rodrigoWeaponsGiven). glaveStage:
+  // 'none' | 'forging' (he has all three; craft 'infernal_glave') | 'shown'
+  // (he's said it's on the rack) | 'bought'.
   let glaveStage = 'none';
+  let rodrigoWeaponsGiven = [];
   function craftStart(key, scene, need, extra = {}) { crafts[key] = { scene, need, away: 0, ...extra }; }
   function craftOrdered(key) { return !!crafts[key]; }
   function craftIsReady(key) { const c = crafts[key]; return !!c && c.away >= c.need; }
@@ -1055,7 +1057,7 @@ async function boot() {
         inventory: inventory.map((e) => ({ ...e })),
         equipment: { ...equipment },
         quests: quests.map((q) => ({ ...q })),
-        flags: { campQuestDone, campHostile, campTollTier, gafferHappy, thrumhornFed, clucksworthFed, eggathaFed, orrisRescued, orrisDeparted, wellDrinks, cornPicked, vegetableDeliveredToTavern, mirelleStage, mirelleOutcome, calderToldStory, calderToldDangers, maraMet, maraToldTruth, lilyGullThanked, magicRevealed, maraHollowmastRescued, maraCutlassGiven, lockboxAcceptedFrom, lockboxGivenTo , ferrySide, lakewardenPaid, arjunMet, adeMet, b4bBridgeFixed, dessaMet, hagenMet, maelisGone, nkemiStone, nkemiStaff, crafts: JSON.parse(JSON.stringify(crafts)), orrisEnchants, glaveStage, horsesFed: [...horsesFed], visitedTowns: [...visitedTowns] },
+        flags: { campQuestDone, campHostile, campTollTier, gafferHappy, thrumhornFed, clucksworthFed, eggathaFed, orrisRescued, orrisDeparted, wellDrinks, cornPicked, vegetableDeliveredToTavern, mirelleStage, mirelleOutcome, calderToldStory, calderToldDangers, maraMet, maraToldTruth, lilyGullThanked, magicRevealed, maraHollowmastRescued, maraCutlassGiven, lockboxAcceptedFrom, lockboxGivenTo , ferrySide, lakewardenPaid, arjunMet, adeMet, b4bBridgeFixed, dessaMet, hagenMet, maelisGone, nkemiStone, nkemiStaff, crafts: JSON.parse(JSON.stringify(crafts)), orrisEnchants, glaveStage, rodrigoWeaponsGiven: [...rodrigoWeaponsGiven], horsesFed: [...horsesFed], visitedTowns: [...visitedTowns] },
         caveReturn, // where to exit to if saved inside a cave/dungeon
         // Per-visit gates (reset on every scene entry): saved so a reload in
         // the temple can't hand out a second blessing.
@@ -1101,7 +1103,7 @@ async function boot() {
     adeMet = false;
     b4bBridgeFixed = false; dessaMet = false; hagenMet = false; maelisGone = false;
     nkemiStone = 'none'; nkemiStaff = 'none'; horsesFed = [];
-    crafts = {}; orrisEnchants = 0; glaveStage = 'none';
+    crafts = {}; orrisEnchants = 0; glaveStage = 'none'; rodrigoWeaponsGiven = [];
     lockboxAcceptedFrom = null; lockboxGivenTo = null;
     caveReturn = null;
     visitedTowns.clear();
@@ -1159,7 +1161,8 @@ async function boot() {
     crafts = (f.crafts && typeof f.crafts === 'object') ? JSON.parse(JSON.stringify(f.crafts)) : {};
     // Saves from before Orris charged had his one free enchant if he'd left C2.
     orrisEnchants = f.orrisEnchants ?? (orrisDeparted ? 1 : 0);
-    glaveStage = ['asked', 'forging', 'shown'].includes(f.glaveStage) ? f.glaveStage : 'none';
+    glaveStage = ['forging', 'shown', 'bought'].includes(f.glaveStage) ? f.glaveStage : 'none';
+    rodrigoWeaponsGiven = Array.isArray(f.rodrigoWeaponsGiven) ? f.rodrigoWeaponsGiven.filter((id) => ITEMS[id]) : [];
     horsesFed = Array.isArray(f.horsesFed) ? f.horsesFed.filter((h) => HORSES[h]) : [];
     lockboxAcceptedFrom = f.lockboxAcceptedFrom || null;
     lockboxGivenTo = f.lockboxGivenTo || null;
@@ -1711,27 +1714,45 @@ async function boot() {
     }
     // ---- Rodrigo and the Infernal Glave (2026-12-02) ----
     if (effect.rodrigoMenu) { ui.updateDialogContent(buildVendorDialog(npc)); return true; }
-    if (effect.rodrigoWhat) {
-      ui.updateDialogContent({ line: RODRIGO_SHOCK, responses: ['They cause pain when I use them.'], responseEffects: [{ rodrigoPain: true }] });
+    // "Can you tell me anything about this weapon?" -> "Sure. Which one?" ->
+    // the royal weapons actually in the bag. Same reaction to each.
+    if (effect.rodrigoAsk) {
+      const held = ROYAL_WEAPONS.filter((id) => inventory.some((it) => it.id === id));
+      ui.updateDialogContent({
+        line: 'Sure. Which one?',
+        responses: [...held.map((id) => ITEMS[id].name), 'Never mind.'],
+        responseEffects: [...held.map((id) => ({ rodrigoShow: id })), { rodrigoMenu: true }],
+      });
       return true;
     }
-    if (effect.rodrigoPain) {
-      glaveStage = 'asked';
-      const all = ROYAL_WEAPONS.every((id) => inventory.some((it) => it.id === id));
-      ui.updateDialogContent(all
-        ? { line: RODRIGO_CONFIDENT, responses: ['Take all three.', 'Not yet.'], responseEffects: [{ rodrigoGive: true }, { rodrigoMenu: true }] }
-        : { line: RODRIGO_CONFIDENT, responses: ['I’ll find the rest.'], responseEffects: [{ rodrigoMenu: true }] });
+    if (effect.rodrigoShow) {
+      const id = effect.rodrigoShow;
+      ui.updateDialogContent({
+        line: rodrigoWeaponsGiven.length ? RODRIGO_SHOCK_AGAIN : RODRIGO_SHOCK,
+        responses: ['Keep it.', 'I’d rather hold on to it.'],
+        responseEffects: [{ rodrigoKeep: id }, { followUp: RODRIGO_KEEP_NO, noBack: true }],
+      });
       return true;
     }
-    if (effect.rodrigoGive) {
-      if (!ROYAL_WEAPONS.every((id) => inventory.some((it) => it.id === id))) { ui.updateDialogContent(buildVendorDialog(npc)); return true; }
-      for (const id of ROYAL_WEAPONS) removeItem(id, 1, true); // auto-unequips each
-      ui.showGaveItem(ITEMS.scythe_of_kazharoth);
-      glaveStage = 'forging';
-      craftStart('infernal_glave', 'B1', 5);
+    if (effect.rodrigoKeep) {
+      const id = effect.rodrigoKeep;
+      if (!inventory.some((it) => it.id === id) || rodrigoWeaponsGiven.includes(id)) { ui.updateDialogContent(buildVendorDialog(npc)); return true; }
+      removeItem(id, 1, true); // auto-unequips it
+      ui.showGaveItem(ITEMS[id]);
+      rodrigoWeaponsGiven.push(id);
       refreshStatsPanel();
+      if (questStatus('rodrigo_strange_weapons') === 'none') startQuest('rodrigo_strange_weapons');
+      let line;
+      if (ROYAL_WEAPONS.every((w) => rodrigoWeaponsGiven.includes(w))) {
+        completeQuest('rodrigo_strange_weapons');
+        glaveStage = 'forging';
+        craftStart('infernal_glave', 'B1', 5);
+        line = RODRIGO_HAVE_ALL;
+      } else {
+        line = rodrigoWeaponsGiven.length === 1 ? RODRIGO_BRING_MORE : RODRIGO_BRING_MORE_AGAIN;
+      }
       requestAutosave();
-      ui.updateDialogContent({ line: RODRIGO_TAKEN, responses: ['Leave.'] });
+      ui.updateDialogContent({ line, responses: ['Leave.'] });
       return true;
     }
     if (effect.rodrigoGlave) {
@@ -4164,9 +4185,13 @@ async function boot() {
   // Show him any of the three demon-royal weapons and he wants all three; hand
   // them over and five areas later the Glave is on his rack (craftStock).
   const ROYAL_WEAPONS = ['vargoth_sword', 'sythra_spear', 'scythe_of_kazharoth'];
-  const RODRIGO_SHOCK = 'Put that down. On the anvil. Slowly. Where in the name of every forge-saint did you get that? I have worked steel for forty years and I have never seen anything like it. That isn’t forged. It’s grown, or poured, or… listen to it. It’s humming. Steel doesn’t hum.';
-  const RODRIGO_CONFIDENT = 'Pain. Of course it does. Whatever made these made them to take as much as they give. But I am the best weaponsmith in Aldermoor, and I can fix that. Bring me all three, the sword, the spear and that scythe, and I will melt them down and hammer the hunger out of them. What comes out will be extraordinary. And it will cost you an extraordinary price.';
-  const RODRIGO_TAKEN = 'All three. Look at them, sulking in a row. Right. This is not a job for an afternoon. I need the forge hotter than it has ever been and a week of nights to work in. Go away. Go a long way away, five places at least, and come back. Then we’ll talk price.';
+  const RODRIGO_SHOCK = 'Put that down. On the anvil. Slowly. Where in the name of every forge-saint did you get that? I have worked steel for forty years and I have never seen anything like it. That isn’t forged. It’s grown, or poured, or… listen to it. It’s humming. Steel doesn’t hum. And it’s angry. Anything you carry long enough to bring here, it has been chewing on you the whole way, hasn’t it? Dangerous thing. Beautiful, but dangerous. Still. I am the best weaponsmith in Aldermoor, and I think I could make something out of this. Something useful. Would you let me keep it?';
+  const RODRIGO_SHOCK_AGAIN = 'Another one? Put it down, put it down. Look at that. Forty years at the anvil and now twice in my life I’ve seen something I can’t name. Same heat, same hum, same temper. Whatever made the first one made this. Dangerous. But I could do something with it, I know I could. Would you let me keep this one too?';
+  const RODRIGO_KEEP_NO = 'Suit yourself. But it’s eating you a little every time you hold it, and I can see it on your face. When you’re tired of bleeding for it, you know where the forge is.';
+  const RODRIGO_BRING_MORE = 'Thank you. I won’t sleep tonight. Listen: if there is one of these, there are others. If you come across anything like it, anything strange, anything that hums and bites the hand that holds it, bring it to me. I’ll make it worth your while.';
+  const RODRIGO_BRING_MORE_AGAIN = 'Two of them. They’re humming at each other. I swear they are. If there’s another, bring it. I don’t think I can stop now.';
+  const RODRIGO_HAVE_ALL = 'Three. That’s it. That’s all of them, I can feel it. They’ve stopped humming at each other and started humming together. I have what I need. This is not a job for an afternoon. I need the forge hotter than it has ever been and a week of nights to work in. Go away. Go a long way away, and come back later. Then we’ll talk price.';
+  const RODRIGO_SOLD = 'It’s yours. Hold it. Go on. Feel that? No bite. I hammered every last scrap of the hunger out of those three and left the fire in. Forty years, and that is the best thing I have ever made, and the best thing anyone in Aldermoor ever will. Take it somewhere that deserves it. And when people ask who forged it, you tell them Rodrigo Valdane.';
   const RODRIGO_NOT_YET = 'Finished? I have barely started arguing with it. Every time I quench it, it boils the barrel dry. Go somewhere else. Several somewheres. Come back.';
   function buildVendorDialog(npc) {
     // A vendor with a SHOP is only open behind their counter. A vendor with no
@@ -4232,9 +4257,7 @@ async function boot() {
     if (npc.id === 'rodrigo_valdane') {
       const held = ROYAL_WEAPONS.filter((id) => inventory.some((it) => it.id === id));
       let opt = null;
-      if (glaveStage === 'none' && held.length) opt = ['What are these?', { rodrigoWhat: true }];
-      else if (glaveStage === 'asked' && held.length === 3) opt = ['Here are all three weapons.', { rodrigoGive: true }];
-      else if (glaveStage === 'asked') opt = ['About those royal weapons…', { followUp: `All three, I said. You have ${held.length}. I am not forging two-thirds of a miracle.` }];
+      if (glaveStage === 'none' && held.length) opt = ['Can you tell me anything about this weapon?', { rodrigoAsk: true }];
       else if (glaveStage === 'forging') opt = ['Is it finished?', { rodrigoGlave: true }];
       if (opt) { responses.splice(2, 0, opt[0]); responseEffects.splice(2, 0, opt[1]); }
     }
@@ -4442,6 +4465,14 @@ async function boot() {
           else if (npc.stockLeft[id] !== undefined) npc.stockLeft[id] -= 1;
           addItem(id, 1, true);
           ui.showReceivedItem(d);
+          // Rodrigo hands the Infernal Glave over himself (2026-12-02).
+          if (id === 'infernal_glave' && npc.id === 'rodrigo_valdane') {
+            glaveStage = 'bought';
+            requestAutosave();
+            refresh(); // update both purses before the grid closes
+            ui.leaveDialogGrid({ line: RODRIGO_SOLD, responses: ['Leave.'] });
+            return;
+          }
         } else {
           if (!d || !inventory.find((e) => e.id === id)) return;
           const value = sellValue(d);

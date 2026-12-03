@@ -827,6 +827,14 @@ export function initVendorGrid() {
   });
 }
 
+// Leave the shop grid and show `content` in the same window instead of the
+// usual Buy/Sell menu (2026-12-02: Rodrigo's line when the Glave is bought).
+export function leaveDialogGrid(content) {
+  if (!dialogGridState.open) { updateDialogContent(content); return; }
+  dialogGridState.onBack = () => updateDialogContent(content);
+  hideDialogGrid();
+}
+
 // Leaves grid mode and returns keyboard focus to the response list — used by
 // Escape (dialogGridKey) and defensively by closeDialog(). onBack restores the
 // Buy/Sell/Leave response content in the same window.

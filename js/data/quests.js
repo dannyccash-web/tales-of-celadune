@@ -177,4 +177,11 @@ export default {
     name: 'A Locket for “Her”',
     description: 'In Millmere’s graveyard, the restless spirit of Osric Graymantle pressed a cold silver locket into your hands and begged you to give it to “her.” Only “her.” He could not say who “she” is, only that neither of them can rest apart.',
   },
+  // Rodrigo Valdane (B1, 2026-12-02). Starts when the player lets him keep the
+  // first demon-royal weapon; completes when he has all three. He doesn't know
+  // what they are, so the text never names them.
+  rodrigo_strange_weapons: {
+    name: 'Strange Weapons',
+    description: 'Rodrigo Valdane has never seen anything like the cursed weapon you showed him, and he’s sure he can forge something remarkable out of it. Bring him any more strange, cursed weapons you find.',
+  },
 };
