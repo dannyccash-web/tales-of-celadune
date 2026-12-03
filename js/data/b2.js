@@ -515,8 +515,8 @@ export default {
     // behind her counter); out on errands round the west and north roads.
     {
       id: 'anjali_brookstead', name: 'Annis Brookstead', role: 'INNKEEPER',
-      sprite: 'assets/images/anjali_brookstead_overhead.png',
-      portrait: 'assets/images/anjali_brookstead.png',
+      sprite: 'assets/images/annis_brookstead_overhead.png',
+      portrait: 'assets/images/annis_brookstead.png',
       vendor: true,
       stock: [{ id: 'bread', qty: 4 }, { id: 'apple', qty: 2 }, { id: 'health_potion', qty: 2 }],
       gold: 30,
@@ -586,8 +586,8 @@ export default {
     },
     {
       id: 'folasade_okoro', name: 'Dame Rosalind Oakhart', role: 'KINGSGUARD',
-      sprite: 'assets/images/folasade_okoro_overhead.png',
-      portrait: 'assets/images/folasade_okoro.png',
+      sprite: 'assets/images/rosalind_oakhart_overhead.png',
+      portrait: 'assets/images/rosalind_oakhart.png',
       x: 2530, y: 1460, speed: 0, startsHome: false, rotation: -Math.PI / 2,
       dialog: { line: 'Dame Rosalind Oakhart, Kingsguard. Move along, traveller, unless you have business at the castle.', responses: ['Leave.'] },
       chatter: [
@@ -598,8 +598,8 @@ export default {
     },
     {
       id: 'tariq_al_mansur', name: 'Sir Tristan Almark', role: 'KINGSGUARD',
-      sprite: 'assets/images/tariq_al_mansur_overhead.png',
-      portrait: 'assets/images/tariq_al_mansur.png',
+      sprite: 'assets/images/tristan_almark_overhead.png',
+      portrait: 'assets/images/tristan_almark.png',
       x: 2620, y: 820, speed: 42, startsHome: false,
       // Walks the east ring road between the north bend and the fountain.
       patrol: [{ x: 2620, y: 820 }, { x: 2620, y: 1250 }, { x: 2610, y: 1650 }, { x: 2620, y: 2030 }],
@@ -680,8 +680,8 @@ export default {
     },
     {
       id: 'haneul_seo', name: 'Helewise Searle', role: 'ROYAL PHYSICIAN',
-      sprite: 'assets/images/haneul_seo_overhead.png',
-      portrait: 'assets/images/haneul_seo.png',
+      sprite: 'assets/images/helewise_searle_overhead.png',
+      portrait: 'assets/images/helewise_searle.png',
       speed: 45, startsHome: true,
       home: { door: { x: 2575, y: 740 }, approach: { x: 2575, y: 789 }, interior: 'assets/images/home_interior.jpg' },
       routine: [
@@ -774,8 +774,8 @@ export default {
     },
     {
       id: 'pilar_ocampo', name: 'Philippa Ockley', role: 'LAUNDRESS',
-      sprite: 'assets/images/pilar_ocampo_overhead.png',
-      portrait: 'assets/images/pilar_ocampo.png',
+      sprite: 'assets/images/philippa_ockley_overhead.png',
+      portrait: 'assets/images/philippa_ockley.png',
       speed: 45, startsHome: true,
       home: { door: { x: 425, y: 770 }, approach: { x: 432, y: 820 }, interior: 'assets/images/home_interior.jpg' },
       routine: [

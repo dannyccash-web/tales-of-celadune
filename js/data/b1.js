@@ -666,11 +666,11 @@ export default {
       id: 'rodrigo_valdane', name: 'Rodrigo Valdane', role: 'WEAPONSMITH',
       // 2026-12-02 (Danny): the basic blades cost a quarter more here (markup),
       // and he's the only one who sells the broadsword and the Sword of
-      // Swiftness. The Infernal Glave joins the rack once he's forged it
+      // Swiftness. The Infernal Glaive joins the rack once he's forged it
       // (craftStock, main.js).
       vendor: true, stock: [{ id: 'dagger', qty: 2 }, { id: 'short_sword', qty: 2 }, { id: 'broadsword', qty: 1 }, { id: 'sword_of_swiftness', qty: 1 }], gold: 120,
       markup: { rate: 1.25, items: ['dagger', 'short_sword'] }, // no longsword since 2026-12-03 (Danny)
-      craftStock: [{ craft: 'infernal_glave', id: 'infernal_glave', qty: 1 }],
+      craftStock: [{ craft: 'infernal_glaive', id: 'infernal_glaive', qty: 1 }],
       awayLine: 'Even the best weaponsmith in Aldermoor has to stretch his legs while the forge heats. Come by Rodrigo’s Forge in a bit if you want something sharp.',
       sprite: 'assets/images/rodrigo_valdane_overhead.png',
       portrait: 'assets/images/rodrigo_valdane.png',
@@ -700,8 +700,8 @@ export default {
     },
     {
       id: 'soraya_dawnveil', name: 'Sabine Dawnveil', role: 'HIGH PRIESTESS',
-      sprite: 'assets/images/soraya_dawnveil_overhead.png',
-      portrait: 'assets/images/soraya_dawnveil.png',
+      sprite: 'assets/images/sabine_dawnveil_overhead.png',
+      portrait: 'assets/images/sabine_dawnveil.png',
       speed: 45, startsHome: true,
       home: { door: { x: 2620, y: 1432 }, approach: { x: 2672, y: 1432 }, interior: 'assets/images/temple_interior.jpg' },
       routine: [
@@ -889,8 +889,8 @@ export default {
       // facing it (rotation 0 = south). Stops the player once, like Arlen at
       // B3's east gate (buildAdeDialog in main.js; adeMet in the save).
       id: 'ade_thornwick', name: 'Adwin Thornwick', role: 'CORPORAL OF THE GUARD',
-      sprite: 'assets/images/ade_thornwick_overhead.png',
-      portrait: 'assets/images/ade_thornwick.png',
+      sprite: 'assets/images/adwin_thornwick_overhead.png',
+      portrait: 'assets/images/adwin_thornwick.png',
       x: 1260, y: 2520, speed: 45, startsHome: false, rotation: 0,
       patrol: [{ x: 1260, y: 2520 }, { x: 1260, y: 2520 }],
       chaseTalk: true, aggroRange: 320, chaseSpeed: 140, giveUpRange: 700, strikeRange: 60,

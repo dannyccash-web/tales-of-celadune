@@ -1492,8 +1492,8 @@ export default {
       id: 'nadira', name: 'Odile Thornwell', role: 'APOTHECARY',
       vendor: true, stock: [{ id: 'health_potion', qty: 3 }, { id: 'magic_potion', qty: 2 }, { id: 'vitality_potion', qty: 1 }], gold: 26,
       awayLine: 'My remedies are all back at the apothecary. Stop in when I’m behind the counter.',
-      sprite: 'assets/images/Nadira Thornwell_overhead.png',
-      portrait: 'assets/images/Nadira Thornwell.png',
+      sprite: 'assets/images/Odile Thornwell_overhead.png',
+      portrait: 'assets/images/Odile Thornwell.png',
       x: 1329, y: 1581, speed: 45, startsHome: false,
       home: { door: { x: 1375, y: 1741 }, approach: { x: 1316, y: 1904 }, interior: 'assets/images/apothecary_interior.jpg' },
       routine: [
@@ -1534,8 +1534,8 @@ export default {
       id: 'kwame', name: 'Kenric Hearthstone', role: 'BAKER',
       vendor: true, stock: [{ id: 'bread', qty: 3 }], gold: 48,
       awayLine: 'The bread’s at the bakery, not out here. Swing by while the oven’s still hot.',
-      sprite: 'assets/images/Kwame Hearthstone_overhead.png',
-      portrait: 'assets/images/Kwame Hearthstone.png',
+      sprite: 'assets/images/Kenric Hearthstone_overhead.png',
+      portrait: 'assets/images/Kenric Hearthstone.png',
       x: 1288, y: 425, speed: 45, startsHome: false,
       home: { door: { x: 1243, y: 633 }, approach: { x: 1313, y: 633 }, interior: 'assets/images/home_interior.jpg' },
       routine: [
@@ -1674,8 +1674,8 @@ export default {
     },
     {
       id: 'faris', name: 'Fergus Kell', role: 'VILLAGER',
-      sprite: 'assets/images/Faris Kell_overhead.png',
-      portrait: 'assets/images/Faris Kell.png',
+      sprite: 'assets/images/Fergus Kell_overhead.png',
+      portrait: 'assets/images/Fergus Kell.png',
       speed: 45, startsHome: true,
       home: { door: { x: 1656, y: 1399 }, approach: { x: 1656, y: 1483 }, interior: 'assets/images/home_interior.jpg' },
       routine: [
@@ -1693,8 +1693,8 @@ export default {
     },
     {
       id: 'marisol', name: 'Margery Reyne', role: 'VILLAGER',
-      sprite: 'assets/images/Marisol Reyne_overhead.png',
-      portrait: 'assets/images/Marisol Reyne.png',
+      sprite: 'assets/images/Margery Reyne_overhead.png',
+      portrait: 'assets/images/Margery Reyne.png',
       x: 2170, y: 748, speed: 45, startsHome: false,
       home: { door: { x: 2394, y: 795 }, approach: { x: 2451, y: 748 }, interior: 'assets/images/home_interior.jpg' },
       routine: [
@@ -1883,8 +1883,8 @@ export default {
     },
     {
       id: 'priya', name: 'Prisca Sarn', role: 'VILLAGER',
-      sprite: 'assets/images/Priya Sarn_overhead.png',
-      portrait: 'assets/images/Priya Sarn.png',
+      sprite: 'assets/images/Prisca Sarn_overhead.png',
+      portrait: 'assets/images/Prisca Sarn.png',
       x: 2113, y: 1516, speed: 45, startsHome: false,
       home: { door: { x: 1993, y: 1444 }, approach: { x: 2044, y: 1533 }, interior: 'assets/images/home_interior.jpg' },
       routine: [
@@ -1903,8 +1903,8 @@ export default {
     },
     {
       id: 'malik', name: 'Malcolm Duskweather', role: 'VILLAGER',
-      sprite: 'assets/images/Malik Duskweather_overhead.png',
-      portrait: 'assets/images/Malik Duskweather.png',
+      sprite: 'assets/images/Malcolm Duskweather_overhead.png',
+      portrait: 'assets/images/Malcolm Duskweather.png',
       speed: 45, startsHome: true,
       home: { door: { x: 2420, y: 1475 }, approach: { x: 2433, y: 1544 }, interior: 'assets/images/home_interior.jpg' },
       routine: [

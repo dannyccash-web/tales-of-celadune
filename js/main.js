@@ -484,7 +484,7 @@ async function boot() {
     'assets/images/boat_background.jpg', // Maiden's Grace deck fights, C1 (2026-10-10)
     'assets/images/boat_background_2.jpg', // Maiden's Grace below-deck fights, C1C/C1D (2026-10-10)
     'assets/images/C2_Combat_Background.jpg', // every C2 fight (2026-10-10)
-    'assets/images/marisol_rusk_painting.png', // shown large in the shipwreck catch-reveal
+    'assets/images/marigold_rusk_painting.png', // shown large in the shipwreck catch-reveal
     'assets/images/metallic_ore.png', // shown large in the cave-ore catch-reveal
     'assets/images/gull.png', // Lily's gull (C1B) — shown large in its own catch-reveal
     // Treasure chests (2026-07-24): the overhead world sprite + the picture
@@ -623,7 +623,7 @@ async function boot() {
   // Sabine Dawnveil's blessing at the High Temple (B1, 2026-11-15) is once per
   // visit, like Elowen's. Not persisted; reset on every scene entry.
   let sorayaBlessedThisVisit = false;
-  // Nimue Vesper's two Ithrel (2026-11-05). nkemiStone: 'none' | 'given'
+  // Namira Vesper's two Ithrel (2026-11-05). nkemiStone: 'none' | 'given'
   // (she's studying it) | 'ready' (next B3 entry) | 'learned'. nkemiStaff:
   // 'none' | 'broken' (gem freed, not yet paid for) | 'learned'.
   let nkemiStone = 'none';
@@ -635,17 +635,17 @@ async function boot() {
   // place the item is picked up) since the order. Persisted. A finished craft
   // stays in the table until its pickup code calls craftDone (stock unlocks,
   // like Durgan's gauntlets, never do: they just stay ready).
-  //   Kenric's pastry, Perrin's stew: 1 area. Orris's enchantments, Nimue's
-  //   Ithrel, Sorcha's longsword, Durgan's Coldforge pieces: 3. The Infernal Glave: 5.
+  //   Kenric's pastry, Perrin's stew: 1 area. Orris's enchantments, Namira's
+  //   Ithrel, Sorcha's longsword, Durgan's Coldforge pieces: 3. The Infernal Glaive: 5.
   let crafts = {};
   let craftCountPaused = false; // loadGame's own enterScene isn't a trip
   // Orris's first enchantment is free; every one after costs gold (2026-12-02).
   let orrisEnchants = 0;
   // Rodrigo and the three royal weapons (reworked 2026-12-02): the player shows
-  // him one at a time and lets him keep it (rodrigoWeaponsGiven). glaveStage:
-  // 'none' | 'forging' (he has all three; craft 'infernal_glave') | 'shown'
+  // him one at a time and lets him keep it (rodrigoWeaponsGiven). glaiveStage:
+  // 'none' | 'forging' (he has all three; craft 'infernal_glaive') | 'shown'
   // (he's said it's on the rack) | 'bought'.
-  let glaveStage = 'none';
+  let glaiveStage = 'none';
   let rodrigoWeaponsGiven = [];
   function craftStart(key, scene, need, extra = {}) { crafts[key] = { scene, need, away: 0, ...extra }; }
   function craftOrdered(key) { return !!crafts[key]; }
@@ -738,7 +738,7 @@ async function boot() {
     // Lily's gull is gone from Ysra's cave if the player gave up on it (2026-10-10).
     if (id === 'C1B') applyGullSacrifice();
     // Arlen only intercepts once; after that he just stands guard.
-    // (Nimue's stone used to be ready on the next B3 entry; since 2026-12-02 it's
+    // (Namira's stone used to be ready on the next B3 entry; since 2026-12-02 it's
     // the craft 'nkemi_stone', three areas.)
     if (id === 'B3' && arjunMet) { const a = world.npcs.find((n) => n.id === 'arjun_talwar'); if (a) { a.chaseTalk = false; a._chasing = false; } }
     if (id === 'B4B') applyB4BState();
@@ -1060,7 +1060,7 @@ async function boot() {
         inventory: inventory.map((e) => ({ ...e })),
         equipment: { ...equipment },
         quests: quests.map((q) => ({ ...q })),
-        flags: { campQuestDone, campHostile, campTollTier, gafferHappy, thrumhornFed, clucksworthFed, eggathaFed, orrisRescued, orrisDeparted, wellDrinks, cornPicked, vegetableDeliveredToTavern, mirelleStage, mirelleOutcome, calderToldStory, calderToldDangers, maraMet, maraToldTruth, lilyGullThanked, magicRevealed, maraHollowmastRescued, maraCutlassGiven, lockboxAcceptedFrom, lockboxGivenTo , ferrySide, lakewardenPaid, arjunMet, adeMet, b4bBridgeFixed, dessaMet, hagenMet, brigidMet, maelisGone, nkemiStone, nkemiStaff, crafts: JSON.parse(JSON.stringify(crafts)), orrisEnchants, glaveStage, rodrigoWeaponsGiven: [...rodrigoWeaponsGiven], horsesFed: [...horsesFed], visitedTowns: [...visitedTowns] },
+        flags: { campQuestDone, campHostile, campTollTier, gafferHappy, thrumhornFed, clucksworthFed, eggathaFed, orrisRescued, orrisDeparted, wellDrinks, cornPicked, vegetableDeliveredToTavern, mirelleStage, mirelleOutcome, calderToldStory, calderToldDangers, maraMet, maraToldTruth, lilyGullThanked, magicRevealed, maraHollowmastRescued, maraCutlassGiven, lockboxAcceptedFrom, lockboxGivenTo , ferrySide, lakewardenPaid, arjunMet, adeMet, b4bBridgeFixed, dessaMet, hagenMet, brigidMet, maelisGone, nkemiStone, nkemiStaff, crafts: JSON.parse(JSON.stringify(crafts)), orrisEnchants, glaiveStage, rodrigoWeaponsGiven: [...rodrigoWeaponsGiven], horsesFed: [...horsesFed], visitedTowns: [...visitedTowns] },
         caveReturn, // where to exit to if saved inside a cave/dungeon
         // Per-visit gates (reset on every scene entry): saved so a reload in
         // the temple can't hand out a second blessing.
@@ -1106,7 +1106,7 @@ async function boot() {
     adeMet = false;
     b4bBridgeFixed = false; dessaMet = false; hagenMet = false; brigidMet = false; maelisGone = false;
     nkemiStone = 'none'; nkemiStaff = 'none'; horsesFed = [];
-    crafts = {}; orrisEnchants = 0; glaveStage = 'none'; rodrigoWeaponsGiven = [];
+    crafts = {}; orrisEnchants = 0; glaiveStage = 'none'; rodrigoWeaponsGiven = [];
     lockboxAcceptedFrom = null; lockboxGivenTo = null;
     caveReturn = null;
     visitedTowns.clear();
@@ -1126,7 +1126,9 @@ async function boot() {
   function loadGame({ keepAudio = false } = {}) {
     if (liveSong) stopPerformanceNow();
     let data;
-    try { data = JSON.parse(localStorage.getItem(SAVE_KEY)); } catch { data = null; }
+    // "Glave" became "Glaive" on 2026-12-03 (item id, craft key and the
+    // glaiveStage flag); rewrite an older save's spelling before parsing.
+    try { data = JSON.parse((localStorage.getItem(SAVE_KEY) || 'null').replace(/glave/g, 'glaive').replace(/Glave/g, 'Glaive')); } catch { data = null; }
     if (!data) return false;
     // Schema guard (2026-09-20): `v` was written but never checked, so a save
     // from an older shape would silently half-merge. Bump SAVE_VERSION when the
@@ -1165,7 +1167,7 @@ async function boot() {
     crafts = (f.crafts && typeof f.crafts === 'object') ? JSON.parse(JSON.stringify(f.crafts)) : {};
     // Saves from before Orris charged had his one free enchant if he'd left C2.
     orrisEnchants = f.orrisEnchants ?? (orrisDeparted ? 1 : 0);
-    glaveStage = ['forging', 'shown', 'bought'].includes(f.glaveStage) ? f.glaveStage : 'none';
+    glaiveStage = ['forging', 'shown', 'bought'].includes(f.glaiveStage) ? f.glaiveStage : 'none';
     rodrigoWeaponsGiven = Array.isArray(f.rodrigoWeaponsGiven) ? f.rodrigoWeaponsGiven.filter((id) => ITEMS[id]) : [];
     horsesFed = Array.isArray(f.horsesFed) ? f.horsesFed.filter((h) => HORSES[h]) : [];
     lockboxAcceptedFrom = f.lockboxAcceptedFrom || null;
@@ -1716,7 +1718,7 @@ async function boot() {
       ui.updateDialogContent({ line: ADALINE_DELIGHTED, responses: ['Leave.'] });
       return true;
     }
-    // ---- Rodrigo and the Infernal Glave (2026-12-02) ----
+    // ---- Rodrigo and the Infernal Glaive (2026-12-02) ----
     if (effect.rodrigoMenu) { ui.updateDialogContent(buildVendorDialog(npc)); return true; }
     // "Can you tell me anything about this weapon?" -> "Sure. Which one?" ->
     // the royal weapons actually in the bag. Same reaction to each.
@@ -1749,8 +1751,8 @@ async function boot() {
       let line;
       if (ROYAL_WEAPONS.every((w) => rodrigoWeaponsGiven.includes(w))) {
         completeQuest('rodrigo_strange_weapons');
-        glaveStage = 'forging';
-        craftStart('infernal_glave', 'B1', 5);
+        glaiveStage = 'forging';
+        craftStart('infernal_glaive', 'B1', 5);
         line = RODRIGO_HAVE_ALL;
       } else {
         line = rodrigoWeaponsGiven.length === 1 ? RODRIGO_BRING_MORE : RODRIGO_BRING_MORE_AGAIN;
@@ -1759,12 +1761,12 @@ async function boot() {
       ui.updateDialogContent({ line, responses: ['Leave.'] });
       return true;
     }
-    if (effect.rodrigoGlave) {
-      if (!craftIsReady('infernal_glave')) { ui.updateDialogContent({ line: RODRIGO_NOT_YET, responses: ['Leave.'] }); return true; }
-      glaveStage = 'shown';
+    if (effect.rodrigoGlaive) {
+      if (!craftIsReady('infernal_glaive')) { ui.updateDialogContent({ line: RODRIGO_NOT_YET, responses: ['Leave.'] }); return true; }
+      glaiveStage = 'shown';
       requestAutosave();
       ui.updateDialogContent({
-        line: `Finished. Come and look. I call it the Infernal Glave. The hunger’s gone, I hammered every scrap of it out, but the fire stayed, and it will set anything alight, even things that are made of fire. Nothing in Aldermoor hits harder. Nothing in Aldermoor ever will. It’s on the rack. ${ITEMS.infernal_glave.price} gold, and before you say a word: you could not pay anyone else to make it at any price.`,
+        line: `Finished. Come and look. I call it the Infernal Glaive. The hunger’s gone, I hammered every scrap of it out, but the fire stayed, and it will set anything alight, even things that are made of fire. Nothing in Aldermoor hits harder. Nothing in Aldermoor ever will. It’s on the rack. ${ITEMS.infernal_glaive.price} gold, and before you say a word: you could not pay anyone else to make it at any price.`,
         responses: ['Go back.', 'Leave.'],
         responseEffects: [{ rodrigoMenu: true }, null],
       });
@@ -1792,7 +1794,7 @@ async function boot() {
       ui.updateDialogContent({ line: DURGAN_PIECES[id].done, responses: ['Leave.'] });
       return true;
     }
-    // ---- Nimue Vesper (2026-11-05) ----
+    // ---- Namira Vesper (2026-11-05) ----
     if (effect.nkemiMenu) { ui.updateDialogContent(buildVendorDialog(npc)); return true; }
     const nkemiBack = { responses: ['Go back.', 'Leave.'], responseEffects: [{ nkemiMenu: true }, null] };
     if (effect.nkemiStoneShow) {
@@ -4166,12 +4168,12 @@ async function boot() {
     return null;
   }
 
-  // ---- Nimue Vesper and the Ithrel (2026-11-05) ----
+  // ---- Namira Vesper and the Ithrel (2026-11-05) ----
   const VAELWARD_PRICE = 90; // 60 -> 90 (2026-11-12 economy pass)
   const NYTHSURGE_PRICE = 120; // 80 -> 120 (2026-11-12 economy pass)
-  const WENDELL_ROCK_LINE = 'Oh, how marvellous. No, it isn’t writing, I’m sorry to say. I know every script in this shop and that is none of them. That’s older than letters. If anyone in Kingsreach can tell you what it is, it’s Nimue Vesper at the Violet Lantern, just west of the square. Don’t let her frighten you. She does it to everyone.';
+  const WENDELL_ROCK_LINE = 'Oh, how marvellous. No, it isn’t writing, I’m sorry to say. I know every script in this shop and that is none of them. That’s older than letters. If anyone in Kingsreach can tell you what it is, it’s Namira Vesper at the Violet Lantern, just west of the square. Don’t let her frighten you. She does it to everyone.';
   const NKEMI_STONE_AMAZED = 'Where did you find this? No, don’t tell me yet. Do you know what you’re holding? Neither do I, not entirely, and I can count on one hand the things I can say that about. This isn’t a stone. It’s been waiting to be one. Leave it with me. I need time with it, and quiet, and a few books nobody in this city knows I own. Come back later and I’ll tell you what it is.';
-  // Nimue and the court wizard studied together at the Collegium at Wyrmcrest
+  // Namira and the court wizard studied together at the Collegium at Wyrmcrest
   // (overworld A1, the School of Sorcery, northwest of the castle). She doubts
   // the official story. Spoiler line: she must NOT know the truth, only doubt.
   const NKEMI_WIZARD = 'I knew him before he was anybody’s court wizard. We were students together at the Collegium at Wyrmcrest, up in the mountains northwest of the castle. Seven years of cold stone floors and colder masters. He was the best of us, and the least interested in being told so. Now this whole city says he stole the king’s daughter. I don’t believe it. The man I knew wouldn’t take a book off a shelf without asking. Something happened up there, and nobody is asking what. So I am. I mean to find out what really happened.';
@@ -4202,9 +4204,9 @@ async function boot() {
     audio.sfx(audio.SFX.magic);
   }
 
-  // ---- Rodrigo Valdane's Infernal Glave (B1, 2026-12-02, Danny) ----
+  // ---- Rodrigo Valdane's Infernal Glaive (B1, 2026-12-02, Danny) ----
   // Show him any of the three demon-royal weapons and he wants all three; hand
-  // them over and five areas later the Glave is on his rack (craftStock).
+  // them over and five areas later the Glaive is on his rack (craftStock).
   const ROYAL_WEAPONS = ['vargoth_sword', 'sythra_spear', 'scythe_of_kazharoth'];
   const RODRIGO_SHOCK = 'Put that down. On the anvil. Slowly. Where in the name of every forge-saint did you get that? I have worked steel for forty years and I have never seen anything like it. That isn’t forged. It’s grown, or poured, or… listen to it. It’s humming. Steel doesn’t hum. And it’s angry. Anything you carry long enough to bring here, it has been chewing on you the whole way, hasn’t it? Dangerous thing. Beautiful, but dangerous. Still. I am the best weaponsmith in Aldermoor, and I think I could make something out of this. Something useful. Would you let me keep it?';
   const RODRIGO_SHOCK_AGAIN = 'Another one? Put it down, put it down. Look at that. Forty years at the anvil and now twice in my life I’ve seen something I can’t name. Same heat, same hum, same temper. Whatever made the first one made this. Dangerous. But I could do something with it, I know I could. Would you let me keep this one too?';
@@ -4261,7 +4263,7 @@ async function boot() {
       if (opt) { responses.unshift(opt[0]); responseEffects.unshift(opt[1]); }
       if (st === 'completed') return withChatter({ line: KWAME_AFTER, responses, responseEffects }, npc);
     }
-    // Nimue Vesper, the arcanist (2026-11-05): Lily's stone and Ysra's staff.
+    // Namira Vesper, the arcanist (2026-11-05): Lily's stone and Ysra's staff.
     if (npc.id === 'nkemi_vesper') {
       const has = (id) => inventory.some((it) => it.id === id);
       const opts = [];
@@ -4278,8 +4280,8 @@ async function boot() {
     if (npc.id === 'rodrigo_valdane') {
       const held = ROYAL_WEAPONS.filter((id) => inventory.some((it) => it.id === id));
       let opt = null;
-      if (glaveStage === 'none' && held.length) opt = ['Can you tell me anything about this weapon?', { rodrigoAsk: true }];
-      else if (glaveStage === 'forging') opt = ['Is it finished?', { rodrigoGlave: true }];
+      if (glaiveStage === 'none' && held.length) opt = ['Can you tell me anything about this weapon?', { rodrigoAsk: true }];
+      else if (glaiveStage === 'forging') opt = ['Is it finished?', { rodrigoGlaive: true }];
       if (opt) { responses.splice(2, 0, opt[0]); responseEffects.splice(2, 0, opt[1]); }
     }
     // Durgan Coldforge: the rest of his armor needs ore (2026-11-06).
@@ -4408,7 +4410,7 @@ async function boot() {
       // (a save from before crafting took time) counts as already made.
       if (questStatus(q.questId) === 'completed' && (!q.craft || !craftBusy(q.craft))) stockList.push({ id: q.id, qty: q.qty ?? Infinity });
     }
-    // Craft-gated stock (2026-12-02, Rodrigo's Infernal Glave): on the rack once
+    // Craft-gated stock (2026-12-02, Rodrigo's Infernal Glaive): on the rack once
     // the craft is finished.
     for (const c of (npc.craftStock || [])) {
       if (craftIsReady(c.craft)) stockList.push({ id: c.id, qty: c.qty ?? Infinity });
@@ -4486,9 +4488,9 @@ async function boot() {
           else if (npc.stockLeft[id] !== undefined) npc.stockLeft[id] -= 1;
           addItem(id, 1, true);
           ui.showReceivedItem(d);
-          // Rodrigo hands the Infernal Glave over himself (2026-12-02).
-          if (id === 'infernal_glave' && npc.id === 'rodrigo_valdane') {
-            glaveStage = 'bought';
+          // Rodrigo hands the Infernal Glaive over himself (2026-12-02).
+          if (id === 'infernal_glaive' && npc.id === 'rodrigo_valdane') {
+            glaiveStage = 'bought';
             requestAutosave();
             refresh(); // update both purses before the grid closes
             ui.leaveDialogGrid({ line: RODRIGO_SOLD, responses: ['Leave.'] });
@@ -6102,7 +6104,7 @@ async function boot() {
         // same equipped-item lookup hoisted above for the magic-cost/curse check.)
         const ignites = weapon?.burn != null && !!ENEMIES[target.id]?.wood && !target.burning && target.health > 0;
         if (ignites) { target.burning = true; target.burnDamage = weapon.burn; refreshEnemyGlow(target); }
-        // The Infernal Glave (`ignite`, 2026-12-02): a chance to set ANY foe
+        // The Infernal Glaive (`ignite`, 2026-12-02): a chance to set ANY foe
         // alight, fire creatures included.
         if (weapon?.ignite && target.health > 0 && !target.burning && Math.random() < weapon.ignite.chance) {
           target.burning = true;

@@ -772,11 +772,11 @@ export default {
       ],
     },
     {
-      id: 'nkemi_vesper', name: 'Nimue Vesper', role: 'ARCANIST',
+      id: 'nkemi_vesper', name: 'Namira Vesper', role: 'ARCANIST',
       vendor: true, stock: [{ id: 'magic_potion', qty: 3 }, { id: 'arcana_potion', qty: 1 }, { id: 'rootweaver_heart', qty: 1 }, { id: 'spider_fang', qty: 1 }], gold: 60,
       awayLine: 'Not here. Not now. The Violet Lantern opens when I’m behind its counter, and not a moment before.',
-      sprite: 'assets/images/nkemi_vesper_overhead.png',
-      portrait: 'assets/images/nkemi_vesper.png',
+      sprite: 'assets/images/namira_vesper_overhead.png',
+      portrait: 'assets/images/namira_vesper.png',
       x: 765, y: 1432, speed: 45, startsHome: false,
       home: { door: { x: 407, y: 1404 }, interior: 'assets/images/apothecary_interior.jpg' },
       routine: [
@@ -810,11 +810,11 @@ export default {
     {
       id: 'yasmin_darrowel', name: 'Yolande Darrowel', role: 'SHOPKEEPER',
       // General goods (2026-11-11, Danny): no food, nothing magical, no
-      // weapons or armour (Durgan and Nimue cover those).
+      // weapons or armour (Durgan and Namira cover those).
       vendor: true, stock: [{ id: 'fishing_bait', qty: 3 }, { id: 'lockpicks', qty: 2 }, { id: 'torch', qty: 1 }, { id: 'health_potion', qty: 2 }, { id: 'fishing_rod', qty: 1 }], gold: 45,
       awayLine: 'My shop’s on the high street, just east of the square. Catch me behind the counter. I don’t haggle in the road. Well, I do, but I don’t enjoy it.',
-      sprite: 'assets/images/yasmin_darrowel_overhead.png',
-      portrait: 'assets/images/yasmin_darrowel.png',
+      sprite: 'assets/images/yolande_darrowel_overhead.png',
+      portrait: 'assets/images/yolande_darrowel.png',
       speed: 45, startsHome: true,
       home: { door: { x: 2476, y: 1516 }, interior: 'assets/images/general_goods_interior.jpg' },
       routine: [
@@ -885,8 +885,8 @@ export default {
       id: 'ines_calderra', name: 'Isabeau Caldwell', role: 'APOTHECARY',
       vendor: true, stock: [{ id: 'health_potion', qty: 4 }, { id: 'magic_potion', qty: 2 }, { id: 'vitality_potion', qty: 1 }], gold: 40,
       awayLine: 'The Green Mortar is the gray house at the west end of the high street. Come by when I’m back. I’m out gathering, and the city gardens have the best feverfew.',
-      sprite: 'assets/images/ines_calderra_overhead.png',
-      portrait: 'assets/images/ines_calderra.png',
+      sprite: 'assets/images/isabeau_caldwell_overhead.png',
+      portrait: 'assets/images/isabeau_caldwell.png',
       speed: 45, startsHome: true,
       home: { door: { x: 252, y: 1527 }, interior: 'assets/images/apothecary_interior.jpg' },
       routine: [
@@ -1146,8 +1146,8 @@ export default {
     },
     {
       id: 'lio_shen', name: 'Lucian Shale', role: 'MUSICIAN',
-      sprite: 'assets/images/lio_shen_overhead.png',
-      portrait: 'assets/images/lio_shen.png',
+      sprite: 'assets/images/lucian_shale_overhead.png',
+      portrait: 'assets/images/lucian_shale.png',
       x: 891, y: 1235, speed: 45, startsHome: false,
       home: { door: { x: 575, y: 638 }, interior: 'assets/images/home_interior.jpg' },
       routine: [
@@ -1208,8 +1208,8 @@ export default {
     },
     {
       id: 'linh_varrowmere', name: 'Lynette Varrowmere', role: 'KEEPER OF THE OAK',
-      sprite: 'assets/images/linh_varrowmere_overhead.png',
-      portrait: 'assets/images/linh_varrowmere.png',
+      sprite: 'assets/images/lynette_varrowmere_overhead.png',
+      portrait: 'assets/images/lynette_varrowmere.png',
       x: 1984, y: 1072, speed: 45, startsHome: false,
       home: { door: { x: 1749, y: 1515 }, interior: 'assets/images/home_interior.jpg' },
       routine: [
@@ -1264,8 +1264,8 @@ export default {
     },
     {
       id: 'devika_ranawat', name: 'Delphine Ravenwood', role: 'SEAMSTRESS',
-      sprite: 'assets/images/devika_ranawat_overhead.png',
-      portrait: 'assets/images/devika_ranawat.png',
+      sprite: 'assets/images/delphine_ravenwood_overhead.png',
+      portrait: 'assets/images/delphine_ravenwood.png',
       x: 1436, y: 1381, speed: 45, startsHome: false,
       home: { door: { x: 2135, y: 1516 }, interior: 'assets/images/home_interior.jpg' },
       routine: [
@@ -1320,8 +1320,8 @@ export default {
     },
     {
       id: 'tavita_rua', name: 'Hamon Rook', role: 'MASON',
-      sprite: 'assets/images/tavita_rua_overhead.png',
-      portrait: 'assets/images/tavita_rua.png',
+      sprite: 'assets/images/hamon_rook_overhead.png',
+      portrait: 'assets/images/hamon_rook.png',
       x: 1223, y: 1583, speed: 45, startsHome: false,
       home: { door: { x: 1951, y: 2419 }, interior: 'assets/images/home_interior.jpg' },
       routine: [
@@ -1528,8 +1528,8 @@ export default {
     },
     {
       id: 'vikram_ashvale', name: 'Valerian Ashvale', role: 'MINOR LORD',
-      sprite: 'assets/images/vikram_ashvale_overhead.png',
-      portrait: 'assets/images/vikram_ashvale.png',
+      sprite: 'assets/images/valerian_ashvale_overhead.png',
+      portrait: 'assets/images/valerian_ashvale.png',
       x: 1251, y: 1415, speed: 45, startsHome: false,
       home: { door: { x: 1401, y: 1926 }, interior: 'assets/images/home_interior.jpg' },
       routine: [
@@ -1589,8 +1589,8 @@ export default {
     // back to his post and keep him standing there.
     {
       id: 'arjun_talwar', name: 'Arlen Talwyn', role: 'SOLDIER OF THE CROWN',
-      sprite: 'assets/images/arjun_talwar_overhead.png',
-      portrait: 'assets/images/arjun_talwar.png',
+      sprite: 'assets/images/arlen_talwyn_overhead.png',
+      portrait: 'assets/images/arlen_talwyn.png',
       x: 2643, y: 1447, speed: 45, startsHome: false, rotation: -Math.PI / 2,
       patrol: [{ x: 2643, y: 1447 }, { x: 2643, y: 1447 }],
       chaseTalk: true, aggroRange: 420, chaseSpeed: 140, giveUpRange: 900, strikeRange: 60,

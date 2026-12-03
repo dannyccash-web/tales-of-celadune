@@ -689,8 +689,8 @@ export default {
     // ---- The barricade garrison ----
     {
       id: 'abena_stoneward', name: 'Captain Alys Stoneward', role: 'CAPTAIN OF THE EASTERN BARRICADE',
-      sprite: 'assets/images/captain_abena_stoneward_overhead.png',
-      portrait: 'assets/images/captain_abena_stoneward.png',
+      sprite: 'assets/images/captain_alys_stoneward_overhead.png',
+      portrait: 'assets/images/captain_alys_stoneward.png',
       x: 2531, y: 1453, speed: 25, startsHome: false, rotation: Math.PI / 2,
       patrol: [{ x: 2531, y: 1453 }, { x: 2460, y: 1420 }],
       // main.js's buildAbenaDialog adds a "Show her the royal summons" option
@@ -707,8 +707,8 @@ export default {
     },
     {
       id: 'dae_hyun_kestrel', name: 'Sergeant Darrow Kestrel', role: 'GATE SERGEANT',
-      sprite: 'assets/images/sergeant_dae_hyun_kestrel_overhead.png',
-      portrait: 'assets/images/sergeant_dae_hyun_kestrel.png',
+      sprite: 'assets/images/sergeant_darrow_kestrel_overhead.png',
+      portrait: 'assets/images/sergeant_darrow_kestrel.png',
       x: 2547, y: 1539, speed: 25, startsHome: false, rotation: Math.PI / 2,
       patrol: [{ x: 2547, y: 1539 }, { x: 2480, y: 1580 }],
       dialog: {
@@ -724,8 +724,8 @@ export default {
     // ---- The stranded travellers ----
     {
       id: 'kaveh_sandoran', name: 'Caspar Sandoran', role: 'SPICE MERCHANT',
-      sprite: 'assets/images/kaveh_sandoran_overhead.png',
-      portrait: 'assets/images/kaveh_sandoran.png',
+      sprite: 'assets/images/caspar_sandoran_overhead.png',
+      portrait: 'assets/images/caspar_sandoran.png',
       x: 1908, y: 1326, speed: 25, startsHome: false,
       patrol: [{ x: 1908, y: 1326 }, { x: 1800, y: 1326 }],
       dialog: {
@@ -739,8 +739,8 @@ export default {
     },
     {
       id: 'lupe_carreno', name: 'Lucetta Carrow', role: 'TEAMSTER',
-      sprite: 'assets/images/lupe_carreno_overhead.png',
-      portrait: 'assets/images/lupe_carreno.png',
+      sprite: 'assets/images/lucetta_carrow_overhead.png',
+      portrait: 'assets/images/lucetta_carrow.png',
       x: 1643, y: 1052, speed: 30, startsHome: false, rotation: -Math.PI / 2,
       patrol: [{ x: 1643, y: 1052 }, { x: 1720, y: 1100 }, { x: 1600, y: 990 }],
       dialog: {
@@ -754,8 +754,8 @@ export default {
     },
     {
       id: 'tomas_dalisay', name: 'Tomas Dallow', role: 'PILGRIM',
-      sprite: 'assets/images/tomas_dalisay_overhead.png',
-      portrait: 'assets/images/tomas_dalisay.png',
+      sprite: 'assets/images/tomas_dallow_overhead.png',
+      portrait: 'assets/images/tomas_dallow.png',
       // Paces back and forth toward the barricade, as if it might open.
       x: 2251, y: 1344, speed: 20, startsHome: false,
       patrol: [
@@ -773,8 +773,8 @@ export default {
     },
     {
       id: 'mei_huang', name: 'Meg Harrow', role: 'PEDDLER',
-      sprite: 'assets/images/mei_huang_overhead.png',
-      portrait: 'assets/images/mei_huang.png',
+      sprite: 'assets/images/meg_harrow_overhead.png',
+      portrait: 'assets/images/meg_harrow.png',
       x: 2301, y: 1168, speed: 25, startsHome: false,
       patrol: [{ x: 2301, y: 1168 }, { x: 2210, y: 1225 }],
       dialog: {
@@ -788,8 +788,8 @@ export default {
     },
     {
       id: 'tesfaye_lark', name: 'Tamlin Lark', role: 'MINSTREL',
-      sprite: 'assets/images/tesfaye_lark_overhead.png',
-      portrait: 'assets/images/tesfaye_lark.png',
+      sprite: 'assets/images/tamlin_lark_overhead.png',
+      portrait: 'assets/images/tamlin_lark.png',
       x: 2009, y: 1183, speed: 25, startsHome: false, rotation: Math.PI / 2,
       patrol: [{ x: 2009, y: 1183 }, { x: 2080, y: 1140 }],
       dialog: {

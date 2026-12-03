@@ -2451,3 +2451,10 @@ Four dungeon levels under the west mausoleum in West Kingsreach (B1), from Danny
 - **Emeric's bait 5 → 6** (`prevQty: 5`, so saves that already opened his shop get the extra one).
 - **Sythra's locked chest (B4E)** now also holds an **Arcana Potion** (3 reachable now: Nimue's shop, Sythra's chest, Kazharoth's chest; Mateo's is a 4th). A save that already opened that chest keeps its saved contents.
 
+## Swiftness nerf, Namira, "Glaive", image files renamed (2026-12-03, round 3)
+
+- **Sword of Swiftness 6-8 → 4-6** (still two full attacks per turn; 260g). Rough sim, full Coldforge: Kazharoth 49% (was ~80%; broadsword 9%), Sythra 87%.
+- **Nimue Vesper → Namira Vesper** (display/dialogue; id still `nkemi_vesper`).
+- **"Glave" → "Glaive" everywhere, ids included**: item `infernal_glaive`, image `the_infernal_glaive.png`, craft key `infernal_glaive`, flag `glaiveStage`, effect `rodrigoGlaive`. `loadGame` rewrites "glave"→"glaive" in the raw save string before parsing, so older saves keep the item, craft and stage.
+- **Image files renamed to match the new names** (git mv, so history follows): every renamed NPC's portrait + `_overhead` (e.g. `lupe_carreno*.png` → `lucetta_carrow*.png`, `nkemi_vesper*` → `namira_vesper*`, D2's `Kwame Hearthstone*.png` → `Kenric Hearthstone*.png`), `marisol_rusk_painting.png` → `marigold_rusk_painting.png`, `the_infernal_glave.png` → `the_infernal_glaive.png`. Full list in `/tmp/ren_files.txt` of that session; the pattern is simply old name → new name in the same style. **NPC/item ids and voice keys did NOT change** (`nkemi_vesper`, `kwame`, `marisol_rusk_painting`…), so saves still match.
+

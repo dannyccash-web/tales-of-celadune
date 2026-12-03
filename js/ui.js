@@ -837,7 +837,7 @@ export function initVendorGrid() {
 }
 
 // Leave the shop grid and show `content` in the same window instead of the
-// usual Buy/Sell menu (2026-12-02: Rodrigo's line when the Glave is bought).
+// usual Buy/Sell menu (2026-12-02: Rodrigo's line when the Glaive is bought).
 export function leaveDialogGrid(content) {
   if (!dialogGridState.open) { updateDialogContent(content); return; }
   dialogGridState.onBack = () => updateDialogContent(content);

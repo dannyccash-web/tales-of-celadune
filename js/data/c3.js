@@ -971,8 +971,8 @@ export default {
     // on how many chestnuts the player is carrying.
     {
       id: 'mateo_avellaneda', name: 'Matthias Hazelden', role: 'CHESTNUT PHILOSOPHER',
-      sprite: 'assets/images/mateo_avellaneda_overhead.png',
-      portrait: 'assets/images/mateo_avellaneda.png',
+      sprite: 'assets/images/matthias_hazelden_overhead.png',
+      portrait: 'assets/images/matthias_hazelden.png',
       x: 560, y: 500, speed: 30, startsHome: false,
       patrol: [
         { x: 560, y: 500 },

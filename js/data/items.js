@@ -38,7 +38,7 @@
 //   dead (main.js frame loop, BLOOD_DRAIN_SECONDS).
 // - strikes (2026-12-02, Sword of Swiftness): attacks this many times per turn
 //   (main.js playerAttack). Not enchantable (not on the allow-list).
-// - ignite { chance, damage } (2026-12-02, the Infernal Glave): chance on a hit
+// - ignite { chance, damage } (2026-12-02, the Infernal Glaive): chance on a hit
 //   to set ANY foe alight, fire creatures included; burns `damage` a turn.
 //
 // Inventory categories (2026-07-09, per Danny's spec): every item belongs to
@@ -517,7 +517,7 @@ const ITEMS = {
   marisol_rusk_painting: {
     id: 'marisol_rusk_painting',
     name: 'Portrait of Marigold',
-    image: 'assets/images/marisol_rusk_painting.png',
+    image: 'assets/images/marigold_rusk_painting.png',
     description: 'A small oil portrait of a dark-haired woman, wrapped in oilcloth against the sea. Salvaged from the wreck — clearly someone treasured it.',
     questItem: true,
   },
@@ -646,20 +646,20 @@ const ITEMS = {
     id: 'sword_of_swiftness',
     name: 'Sword of Swiftness',
     image: 'assets/images/sword_of_swiftness.png',
-    description: 'A slender, impossibly light blade of Rodrigo’s own design. It moves so quickly that every attack lands two blows. It cannot be enchanted.',
+    description: 'A slender, impossibly light blade of Rodrigo’s own design. It moves so quickly that every attack gets two swings. It cannot be enchanted.',
     questItem: false,
     slot: 'mainhand',
-    damage: { min: 6, max: 8 },
+    damage: { min: 4, max: 6 }, // 6-8 -> 4-6 (2026-12-03, Danny): two swings made it the best weapon by far
     strikes: 2,
     price: 260,
   },
-  // The Infernal Glave: Rodrigo forges it from the three demon-royal weapons
+  // The Infernal Glaive: Rodrigo forges it from the three demon-royal weapons
   // (main.js, his dialog). The most damage of any weapon, and a 50% chance on a
   // hit to set any foe alight, fire creatures included. No bloodDrain.
-  infernal_glave: {
-    id: 'infernal_glave',
-    name: 'The Infernal Glave',
-    image: 'assets/images/the_infernal_glave.png',
+  infernal_glaive: {
+    id: 'infernal_glaive',
+    name: 'The Infernal Glaive',
+    image: 'assets/images/the_infernal_glaive.png',
     description: 'Three demon-royal weapons, melted down and forged into one. The blade never stops burning, and half the time whatever it strikes catches fire too, even creatures of fire. The pain is gone; Rodrigo hammered it out.',
     questItem: false,
     slot: 'mainhand',
@@ -965,7 +965,7 @@ const ITEMS = {
   },
   // ---- SPELLS (2026-11-05) --------------------------------------------------
   // Magic comes from Ithrel ("heart-seed" in Old Aelunic): crystals Aeluna's
-  // priests set workings into before Aldermoor had a king. Nimue Vesper (B3)
+  // priests set workings into before Aldermoor had a king. Namira Vesper (B3)
   // opens them for the player, for a price. A spell is a Magic-tab item
   // (slot 'spell' is not in SLOT_CATEGORY, so categoryFor files it under
   // magic). `spell: true` = never sold or discarded (no price; ui.js disables
