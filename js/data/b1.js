@@ -770,7 +770,7 @@ export default {
     },
     {
       id: 'agatha_pennyfold', name: 'Agatha Pennyfold', role: 'CURIO DEALER',
-      vendor: true, stock: [{ id: 'spider_fang', qty: 2 }, { id: 'rootweaver_heart', qty: 1 }, { id: 'lockpicks', qty: 1 }, { id: 'fishing_rod', qty: 1 }], gold: 150,
+      vendor: true, stock: [{ id: 'spider_fang', qty: 2 }, { id: 'rootweaver_heart', qty: 1 }, { id: 'lockpicks', qty: 1 }, { id: 'fishing_rod', qty: 1 }, { id: 'chestnut', qty: 1 }], gold: 150, // chestnut added 2026-12-03 (Danny) — the game's 11th
       awayLine: 'Shop’s shut while I stretch my legs. Come find me behind the counter in a bit, and bring me something interesting.',
       sprite: 'assets/images/agatha_pennyfold_overhead.png',
       portrait: 'assets/images/agatha_pennyfold.png',

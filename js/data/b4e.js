@@ -634,7 +634,7 @@ export default {
     { id: 'b4e_vargoth_chest', x: 517, y: 1226, locked: true, gold: { min: 25, max: 35 },
       items: [{ id: 'health_potion', qty: 1 }, { id: 'bread', qty: 2 }] }, // against his north wall
     { id: 'b4e_sythra_chest', x: 2729, y: 2168, rotation: 90, locked: true, gold: { min: 25, max: 35 },
-      items: [{ id: 'magic_potion', qty: 1 }, { id: 'lockpicks', qty: 1 }] }, // against her east wall
+      items: [{ id: 'magic_potion', qty: 1 }, { id: 'arcana_potion', qty: 1 }, { id: 'lockpicks', qty: 1 }] }, // against her east wall; arcana added 2026-12-03 (Danny)
     // Ketta's winch gear (2026-11-20): an unlocked chest against the north wall
     // of the small chamber up the passage north of the NE stalagmite room.
     { id: 'b4e_winch_chest', x: 2073, y: 267, locked: false, gold: 0,

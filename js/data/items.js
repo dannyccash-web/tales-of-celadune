@@ -131,7 +131,7 @@ export const ENCHANTS = {
     blurb: 'Fang-bitten steel: a 50% chance on any hit to envenom a living foe, festering for 1 damage at the start of each of its turns.',
     procMessage: (t) => `The venom takes — the ${t} is envenomed!`,
   },
-  // Embercore (2026-11-23, Danny): a 25% drop from Slagkin Stalkers and Brutes.
+  // Embercore (2026-11-23, Danny): a 50% drop from Slagkin Stalkers and Brutes (was 25% until 2026-12-03).
   // Burning ticks at the start of each player turn (main.js tickBurns) until the
   // foe dies; fire creatures (`fire: true`) can't be set alight, and wood
   // (`wood: true`) burns hotter (2 a tick).
@@ -563,7 +563,7 @@ const ITEMS = {
     questItem: false,
     price: 20,
   },
-  // Embercore (2026-11-23, Danny): a still-burning heart of slag, dropped 25%
+  // Embercore (2026-11-23, Danny): a still-burning heart of slag, dropped 50%
   // by Slagkin Stalkers and Brutes. Orris binds it into a weapon (Blazing).
   embercore: {
     id: 'embercore',

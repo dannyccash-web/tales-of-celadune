@@ -2442,3 +2442,12 @@ Four dungeon levels under the west mausoleum in West Kingsreach (B1), from Danny
   - Vitality ~8-9 (+1 behind the temple), arcana 2 reachable (+1 from Mateo, who can't be finished): end-game ~13 HP / ~7 MP.
   - B1-B3 have almost no fights, so Kingsreach's shops are bought with D/C savings; Swiftness (two hits) is by far the strongest purchase (sim: Kazharoth 12% with broadsword vs ~79% with Swiftness in full Coldforge); the Glave can only be had after Kazharoth, the last built fight.
 
+## Supply top-ups (2026-12-03, round 2)
+
+- Danny: **ignore the Temple of Aeluna, the Land of the Dead and the King's castle** in audits for now; they aren't finished.
+- **Sword of Swiftness confirmed as intended:** the player picks one target, then two complete attacks run back to back (each its own hit roll vs defense, each its own damage roll), so it can hit twice, hit once or miss both. The second blow moves to the next standing foe only if the first killed the target. No code change.
+- **Agatha Pennyfold (B1, curio dealer)** stocks 1 chestnut: 11 in the game now (7 ground + Emeric, Roderick, Harlan, Agatha) = Mateo 10 + Dame Eggatha 1.
+- **Slagkin Stalkers and Brutes drop an embercore 50%** (was 25%): ~3.5 expected from the 7 Slagkin, enough for one Blazing enchant.
+- **Emeric's bait 5 → 6** (`prevQty: 5`, so saves that already opened his shop get the extra one).
+- **Sythra's locked chest (B4E)** now also holds an **Arcana Potion** (3 reachable now: Nimue's shop, Sythra's chest, Kazharoth's chest; Mateo's is a 4th). A save that already opened that chest keeps its saved contents.
+
