@@ -282,7 +282,7 @@ const ITEMS = {
   // `arcana` permanently raises maximum magic by its amount (main.js's
   // usePotion). Drinking one also reveals the HUD's magic bar if it was still
   // hidden, since raising an invisible stat would read as nothing happening.
-  // Mateo Avellaneda's reward for ten chestnuts (C3).
+  // Matthias Hazelden's reward for ten chestnuts (C3).
   arcana_potion: {
     id: 'arcana_potion',
     name: 'Arcana Potion',
@@ -294,7 +294,7 @@ const ITEMS = {
     price: 90, // 2026-11-12 economy pass
   },
   // Chestnut (2026-10-10). Found on the ground in C3, C4 and D4, one in each
-  // town's general store. Mateo Avellaneda (C3) wants ten; only nine exist so
+  // town's general store. Matthias Hazelden (C3) wants ten; only nine exist so
   // far — Danny is adding more. Edible, too.
   chestnut: {
     id: 'chestnut',
@@ -317,13 +317,13 @@ const ITEMS = {
     heal: 1,
     price: 2,
   },
-  // Kwame's honey-cream pastry (2026-11-11): baked with Dame Eggatha's egg and
+  // Kenric's honey-cream pastry (2026-11-11): baked with Dame Eggatha's egg and
   // carried to Adaline Beaumont (quest kwame_pastry). Can't be eaten or sold.
   kwame_pastry: {
     id: 'kwame_pastry',
-    name: 'Kwame’s Honey-Cream Pastry',
+    name: 'Kenric’s Honey-Cream Pastry',
     image: 'assets/images/pastry.png',
-    description: 'Kwame’s famous honey-cream pastry, still warm and smelling of butter and honey. It is for Adaline Beaumont, and it would be a crime to eat it.',
+    description: 'Kenric’s famous honey-cream pastry, still warm and smelling of butter and honey. It is for Adaline Beaumont, and it would be a crime to eat it.',
     questItem: true,
   },
   // Egg (2026-11-11): Dame Eggatha (B3) lays exactly one, for a chestnut.
@@ -512,11 +512,11 @@ const ITEMS = {
     price: 20,
   },
   // Retrieved from the wreck of the Gull's Regret (2026-07-25). A portrait of
-  // Calder Rusk's wife, Marisol — the "something more precious than gold" he
+  // Calder Rusk's wife, Marigold — the "something more precious than gold" he
   // sends the player to recover. Turning it in to Calder completes his quest.
   marisol_rusk_painting: {
     id: 'marisol_rusk_painting',
-    name: 'Portrait of Marisol',
+    name: 'Portrait of Marigold',
     image: 'assets/images/marisol_rusk_painting.png',
     description: 'A small oil portrait of a dark-haired woman, wrapped in oilcloth against the sea. Salvaged from the wreck — clearly someone treasured it.',
     questItem: true,
@@ -682,7 +682,7 @@ const ITEMS = {
     description: 'Captain Mara Hollowmast’s old cutlass, the one she left at home with Garrick for luck. Balanced for close, ugly work, and it bites harder against the things that lurk in the wreck.',
     questItem: false,
     slot: 'mainhand',
-    damage: { min: 5, max: 7 }, // longsword tier (2026-12-02)
+    damage: { min: 4, max: 6 }, // between short sword and longsword (2026-12-03, Danny)
     bonusDamageVs: { ids: ['cragclaw', 'mireman', 'cragclaw_queen', 'mireman_king'], amount: 2, label: 'sea creatures' },
     price: 55,
   },
@@ -704,7 +704,7 @@ const ITEMS = {
     description: 'A gold trident pried from the Mireman King’s webbed grip, still slick with bilge-water and threaded with weed. The sea clings to it, and anything made of flame will shrink from its tines.',
     questItem: false,
     slot: 'mainhand',
-    damage: { min: 5, max: 7 }, // longsword tier (2026-12-02)
+    damage: { min: 6, max: 8 }, // between longsword and broadsword (2026-12-03, Danny)
     bonusDamageVs: { tags: ['fire'], amount: 3, label: 'fire creatures' },
     price: 70,
   },
@@ -965,7 +965,7 @@ const ITEMS = {
   },
   // ---- SPELLS (2026-11-05) --------------------------------------------------
   // Magic comes from Ithrel ("heart-seed" in Old Aelunic): crystals Aeluna's
-  // priests set workings into before Aldermoor had a king. Nkemi Vesper (B3)
+  // priests set workings into before Aldermoor had a king. Nimue Vesper (B3)
   // opens them for the player, for a price. A spell is a Magic-tab item
   // (slot 'spell' is not in SLOT_CATEGORY, so categoryFor files it under
   // magic). `spell: true` = never sold or discarded (no price; ui.js disables

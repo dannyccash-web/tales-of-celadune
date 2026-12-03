@@ -674,8 +674,8 @@ export default {
   ambushes: [],
 
   // ---- NPCs (2026-10-16) ----
-  // Eight characters (Arjun Talwar and Vikram Ashvale moved to Kingsreach, B3,
-  // 2026-11-05; Anjali Brookstead to her inn and Brigid Fallow to the north
+  // Eight characters (Arlen Talwyn and Valerian Ashvale moved to Kingsreach, B3,
+  // 2026-11-05; Annis Brookstead to her inn and Brigid Fallow to the north
   // gate, both B2, 2026-12-02): the barricade garrison, the stranded camp, and
   // the woodsman Ewan Hartwood at the camp by the river (2026-11-17; Dame
   // Elspeth Varrick was there until then, her entry is kept in
@@ -688,7 +688,7 @@ export default {
   npcs: [
     // ---- The barricade garrison ----
     {
-      id: 'abena_stoneward', name: 'Captain Abena Stoneward', role: 'CAPTAIN OF THE EASTERN BARRICADE',
+      id: 'abena_stoneward', name: 'Captain Alys Stoneward', role: 'CAPTAIN OF THE EASTERN BARRICADE',
       sprite: 'assets/images/captain_abena_stoneward_overhead.png',
       portrait: 'assets/images/captain_abena_stoneward.png',
       x: 2531, y: 1453, speed: 25, startsHome: false, rotation: Math.PI / 2,
@@ -706,7 +706,7 @@ export default {
       ],
     },
     {
-      id: 'dae_hyun_kestrel', name: 'Sergeant Dae-hyun Kestrel', role: 'GATE SERGEANT',
+      id: 'dae_hyun_kestrel', name: 'Sergeant Darrow Kestrel', role: 'GATE SERGEANT',
       sprite: 'assets/images/sergeant_dae_hyun_kestrel_overhead.png',
       portrait: 'assets/images/sergeant_dae_hyun_kestrel.png',
       x: 2547, y: 1539, speed: 25, startsHome: false, rotation: Math.PI / 2,
@@ -723,7 +723,7 @@ export default {
 
     // ---- The stranded travellers ----
     {
-      id: 'kaveh_sandoran', name: 'Kaveh Sandoran', role: 'SPICE MERCHANT',
+      id: 'kaveh_sandoran', name: 'Caspar Sandoran', role: 'SPICE MERCHANT',
       sprite: 'assets/images/kaveh_sandoran_overhead.png',
       portrait: 'assets/images/kaveh_sandoran.png',
       x: 1908, y: 1326, speed: 25, startsHome: false,
@@ -738,7 +738,7 @@ export default {
       ],
     },
     {
-      id: 'lupe_carreno', name: 'Lupe Carreño', role: 'TEAMSTER',
+      id: 'lupe_carreno', name: 'Lucetta Carrow', role: 'TEAMSTER',
       sprite: 'assets/images/lupe_carreno_overhead.png',
       portrait: 'assets/images/lupe_carreno.png',
       x: 1643, y: 1052, speed: 30, startsHome: false, rotation: -Math.PI / 2,
@@ -753,7 +753,7 @@ export default {
       ],
     },
     {
-      id: 'tomas_dalisay', name: 'Tomas Dalisay', role: 'PILGRIM',
+      id: 'tomas_dalisay', name: 'Tomas Dallow', role: 'PILGRIM',
       sprite: 'assets/images/tomas_dalisay_overhead.png',
       portrait: 'assets/images/tomas_dalisay.png',
       // Paces back and forth toward the barricade, as if it might open.
@@ -772,7 +772,7 @@ export default {
       ],
     },
     {
-      id: 'mei_huang', name: 'Mei Huang', role: 'PEDDLER',
+      id: 'mei_huang', name: 'Meg Harrow', role: 'PEDDLER',
       sprite: 'assets/images/mei_huang_overhead.png',
       portrait: 'assets/images/mei_huang.png',
       x: 2301, y: 1168, speed: 25, startsHome: false,
@@ -787,7 +787,7 @@ export default {
       ],
     },
     {
-      id: 'tesfaye_lark', name: 'Tesfaye Lark', role: 'MINSTREL',
+      id: 'tesfaye_lark', name: 'Tamlin Lark', role: 'MINSTREL',
       sprite: 'assets/images/tesfaye_lark_overhead.png',
       portrait: 'assets/images/tesfaye_lark.png',
       x: 2009, y: 1183, speed: 25, startsHome: false, rotation: Math.PI / 2,

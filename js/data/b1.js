@@ -530,11 +530,11 @@ export default {
   // stalls at the stables (they wait in their stall facing the barn, then
   // wander the paddock and come back), Tamsin the stablemaster, Morrick the
   // gravekeeper, Rodrigo the weaponsmith (vendor, the Forge), High Priestess
-  // Soraya and her acolyte Tobias (the High Temple, the blue dome), Agatha the
-  // curio dealer (vendor, the orange shop on the south road), Ambrose the widower, Corporal Ade at
+  // Sabine and her acolyte Tobias (the High Temple, the blue dome), Agatha the
+  // curio dealer (vendor, the orange shop on the south road), Ambrose the widower, Corporal Adwin at
   // the south gate, and Lady Maelis in the west mausoleum. Routes were planned
   // on the collision (A*, legs <=250px, 22px clearance). Dialogue builders for
-  // the horses, Ade and Soraya's blessing live in main.js.
+  // the horses, Adwin and Sabine's blessing live in main.js.
   npcs: [
     {
       id: 'baron', name: 'Baron', role: 'STALLION',
@@ -668,8 +668,8 @@ export default {
       // and he's the only one who sells the broadsword and the Sword of
       // Swiftness. The Infernal Glave joins the rack once he's forged it
       // (craftStock, main.js).
-      vendor: true, stock: [{ id: 'dagger', qty: 2 }, { id: 'short_sword', qty: 2 }, { id: 'longsword', qty: 1 }, { id: 'broadsword', qty: 1 }, { id: 'sword_of_swiftness', qty: 1 }], gold: 120,
-      markup: { rate: 1.25, items: ['dagger', 'short_sword', 'longsword'] },
+      vendor: true, stock: [{ id: 'dagger', qty: 2 }, { id: 'short_sword', qty: 2 }, { id: 'broadsword', qty: 1 }, { id: 'sword_of_swiftness', qty: 1 }], gold: 120,
+      markup: { rate: 1.25, items: ['dagger', 'short_sword'] }, // no longsword since 2026-12-03 (Danny)
       craftStock: [{ craft: 'infernal_glave', id: 'infernal_glave', qty: 1 }],
       awayLine: 'Even the best weaponsmith in Aldermoor has to stretch his legs while the forge heats. Come by Rodrigo’s Forge in a bit if you want something sharp.',
       sprite: 'assets/images/rodrigo_valdane_overhead.png',
@@ -699,7 +699,7 @@ export default {
       ],
     },
     {
-      id: 'soraya_dawnveil', name: 'Soraya Dawnveil', role: 'HIGH PRIESTESS',
+      id: 'soraya_dawnveil', name: 'Sabine Dawnveil', role: 'HIGH PRIESTESS',
       sprite: 'assets/images/soraya_dawnveil_overhead.png',
       portrait: 'assets/images/soraya_dawnveil.png',
       speed: 45, startsHome: true,
@@ -716,7 +716,7 @@ export default {
         { do: 'goto', x: 2672, y: 1432 },
         { do: 'goHome' },
       ],
-      dialog: { line: 'Be welcome in Aeluna’s house, child. I am Soraya Dawnveil. I keep this temple, and the order that serves it.', responses: ['Leave.'] },
+      dialog: { line: 'Be welcome in Aeluna’s house, child. I am Sabine Dawnveil. I keep this temple, and the order that serves it.', responses: ['Leave.'] },
       chatter: [
         { q: 'Who is Aeluna?', a: 'The goddess of the dawn and of moonlight, of every light that comes back after the dark. She was worshipped in these lands before there was a king in Aldermoor. We are what remains of her priesthood.', more: [
           { q: 'What happened to her old temple?', a: 'It stood on an island in the forest lake south of here, the Temple of Aeluna, our true home. Something found its way inside and our order could not drive it out. The ones who lived moved the river itself to wall it in. This dome is where we have prayed ever since. One day we will go home.' },
@@ -885,10 +885,10 @@ export default {
       ],
     },
     {
-      // Corporal Ade Thornwick (2026-11-15): stands just inside the south gate
-      // facing it (rotation 0 = south). Stops the player once, like Arjun at
+      // Corporal Adwin Thornwick (2026-11-15): stands just inside the south gate
+      // facing it (rotation 0 = south). Stops the player once, like Arlen at
       // B3's east gate (buildAdeDialog in main.js; adeMet in the save).
-      id: 'ade_thornwick', name: 'Ade Thornwick', role: 'CORPORAL OF THE GUARD',
+      id: 'ade_thornwick', name: 'Adwin Thornwick', role: 'CORPORAL OF THE GUARD',
       sprite: 'assets/images/ade_thornwick_overhead.png',
       portrait: 'assets/images/ade_thornwick.png',
       x: 1260, y: 2520, speed: 45, startsHome: false, rotation: 0,

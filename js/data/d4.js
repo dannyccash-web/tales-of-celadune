@@ -1050,7 +1050,7 @@ export default {
   entrances: [],
 
   interactables: [
-    // Chestnuts (2026-10-10) for Mateo Avellaneda's quest (C3). Plain item
+    // Chestnuts (2026-10-10) for Matthias Hazelden's quest (C3). Plain item
     // pickups, same shape as the shiny gold glints. Each spot is standable,
     // reachable from spawn, at the edge of tree cover, and outside every
     // enemy's aggro/ambush range (checked by script against this scene's

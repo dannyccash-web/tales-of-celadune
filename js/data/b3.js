@@ -678,10 +678,10 @@ export default {
     { label: 'Sir Galen’s House', x: 2047, y: 613, r: 170 },
     { label: 'Rowena’s House', x: 1818, y: 469, r: 170 },
     { label: 'Maudlin’s House', x: 603, y: 1577, r: 170 },
-    { label: 'Lio’s House', x: 516, y: 638, r: 170 },
-    { label: 'Linh’s House', x: 1749, y: 1580, r: 170 },
-    { label: 'Devika’s House', x: 2135, y: 1581, r: 170 },
-    { label: 'Tavita’s House', x: 2009, y: 2419, r: 170 },
+    { label: 'Lucian’s House', x: 516, y: 638, r: 170 },
+    { label: 'Lynette’s House', x: 1749, y: 1580, r: 170 },
+    { label: 'Delphine’s House', x: 2135, y: 1581, r: 170 },
+    { label: 'Hamon’s House', x: 2009, y: 2419, r: 170 },
     { label: 'Pip’s House', x: 196, y: 2041, r: 170 },
     { label: 'Nerys’s House', x: 583, y: 2152, r: 170 },
     { label: 'Oriel’s House', x: 1816, y: 2108, r: 170 },
@@ -723,8 +723,8 @@ export default {
   // 6 vendors (tavern N of the square, magic shop W of it, the rest along the
   // high street; Darrowel's Sundries and The Anvil & Aegis swapped buildings,
   // round 3) + Orris's workshop (the gray hall S of the street, below the
-  // oak) + 13 residents in the smaller houses (Vikram Ashvale moved in from
-  // B4; Nerys and Pip swapped houses) + Arjun Talwar at the east gate. Doors
+  // oak) + 13 residents in the smaller houses (Valerian Ashvale moved in from
+  // B4; Nerys and Pip swapped houses) + Arlen Talwyn at the east gate. Doors
   // sit on the adjacent street/lane, 30px+ clear. Routines (round 3, Danny):
   // vendors are in their shops 55-70% of the time (staggered: different home
   // waits, alternate ones start out), residents only ~25% and walk 4-stop
@@ -734,8 +734,8 @@ export default {
     {
       id: 'harlan_brewick', name: 'Harlan Brewick', role: 'TAVERN KEEPER',
       // Kingsreach's grocer (2026-11-11, Danny): food only, 1-3 of each, no
-      // bread. The chestnut stays at 1 (the game's 10th, for Mateo). Left out on
-      // purpose, because quests hang on them: the egg (Kwame's pastry; Dame
+      // bread. The chestnut stays at 1 (the game's 10th, for Matthias). Left out on
+      // purpose, because quests hang on them: the egg (Kenric's pastry; Dame
       // Eggatha lays the only one), sea bass + crimson sailback (Toby, Perrin),
       // the Moonscale Trout (Darius), Perrin's stew and the Cragclaw Eggs.
       vendor: true, stock: [{ id: 'apple', qty: 3 }, { id: 'carrot', qty: 3 }, { id: 'cabbage', qty: 2 }, { id: 'corn', qty: 2 }, { id: 'chestnut', qty: 1 }, { id: 'bluegill', qty: 2 }, { id: 'trout', qty: 1 }], gold: 50,
@@ -772,7 +772,7 @@ export default {
       ],
     },
     {
-      id: 'nkemi_vesper', name: 'Nkemi Vesper', role: 'ARCANIST',
+      id: 'nkemi_vesper', name: 'Nimue Vesper', role: 'ARCANIST',
       vendor: true, stock: [{ id: 'magic_potion', qty: 3 }, { id: 'arcana_potion', qty: 1 }, { id: 'rootweaver_heart', qty: 1 }, { id: 'spider_fang', qty: 1 }], gold: 60,
       awayLine: 'Not here. Not now. The Violet Lantern opens when I’m behind its counter, and not a moment before.',
       sprite: 'assets/images/nkemi_vesper_overhead.png',
@@ -808,9 +808,9 @@ export default {
       // the court wizard, Leave.
     },
     {
-      id: 'yasmin_darrowel', name: 'Yasmin Darrowel', role: 'SHOPKEEPER',
+      id: 'yasmin_darrowel', name: 'Yolande Darrowel', role: 'SHOPKEEPER',
       // General goods (2026-11-11, Danny): no food, nothing magical, no
-      // weapons or armour (Durgan and Nkemi cover those).
+      // weapons or armour (Durgan and Nimue cover those).
       vendor: true, stock: [{ id: 'fishing_bait', qty: 3 }, { id: 'lockpicks', qty: 2 }, { id: 'torch', qty: 1 }, { id: 'health_potion', qty: 2 }, { id: 'fishing_rod', qty: 1 }], gold: 45,
       awayLine: 'My shop’s on the high street, just east of the square. Catch me behind the counter. I don’t haggle in the road. Well, I do, but I don’t enjoy it.',
       sprite: 'assets/images/yasmin_darrowel_overhead.png',
@@ -882,7 +882,7 @@ export default {
       ],
     },
     {
-      id: 'ines_calderra', name: 'Inés Calderra', role: 'APOTHECARY',
+      id: 'ines_calderra', name: 'Isabeau Caldwell', role: 'APOTHECARY',
       vendor: true, stock: [{ id: 'health_potion', qty: 4 }, { id: 'magic_potion', qty: 2 }, { id: 'vitality_potion', qty: 1 }], gold: 40,
       awayLine: 'The Green Mortar is the gray house at the west end of the high street. Come by when I’m back. I’m out gathering, and the city gardens have the best feverfew.',
       sprite: 'assets/images/ines_calderra_overhead.png',
@@ -1145,7 +1145,7 @@ export default {
       ],
     },
     {
-      id: 'lio_shen', name: 'Lio Shen', role: 'MUSICIAN',
+      id: 'lio_shen', name: 'Lucian Shale', role: 'MUSICIAN',
       sprite: 'assets/images/lio_shen_overhead.png',
       portrait: 'assets/images/lio_shen.png',
       x: 891, y: 1235, speed: 45, startsHome: false,
@@ -1207,7 +1207,7 @@ export default {
       ],
     },
     {
-      id: 'linh_varrowmere', name: 'Linh Varrowmere', role: 'KEEPER OF THE OAK',
+      id: 'linh_varrowmere', name: 'Lynette Varrowmere', role: 'KEEPER OF THE OAK',
       sprite: 'assets/images/linh_varrowmere_overhead.png',
       portrait: 'assets/images/linh_varrowmere.png',
       x: 1984, y: 1072, speed: 45, startsHome: false,
@@ -1263,7 +1263,7 @@ export default {
       ],
     },
     {
-      id: 'devika_ranawat', name: 'Devika Ranawat', role: 'SEAMSTRESS',
+      id: 'devika_ranawat', name: 'Delphine Ravenwood', role: 'SEAMSTRESS',
       sprite: 'assets/images/devika_ranawat_overhead.png',
       portrait: 'assets/images/devika_ranawat.png',
       x: 1436, y: 1381, speed: 45, startsHome: false,
@@ -1319,7 +1319,7 @@ export default {
       ],
     },
     {
-      id: 'tavita_rua', name: 'Tavita Rua', role: 'MASON',
+      id: 'tavita_rua', name: 'Hamon Rook', role: 'MASON',
       sprite: 'assets/images/tavita_rua_overhead.png',
       portrait: 'assets/images/tavita_rua.png',
       x: 1223, y: 1583, speed: 45, startsHome: false,
@@ -1527,7 +1527,7 @@ export default {
       ],
     },
     {
-      id: 'vikram_ashvale', name: 'Vikram Ashvale', role: 'MINOR LORD',
+      id: 'vikram_ashvale', name: 'Valerian Ashvale', role: 'MINOR LORD',
       sprite: 'assets/images/vikram_ashvale_overhead.png',
       portrait: 'assets/images/vikram_ashvale.png',
       x: 1251, y: 1415, speed: 45, startsHome: false,
@@ -1562,7 +1562,7 @@ export default {
         { do: 'goto', x: 1251, y: 1415 },
         { do: 'wait', s: 5 },
       ],
-      dialog: { line: 'Do you know who I am? No, of course you do not. I am Vikram Ashvale, and I spent nine days on the King’s Road holding a letter of passage nobody would honor. So I have come home to Kingsreach to complain in person.', responses: ['Leave.'] },
+      dialog: { line: 'Do you know who I am? No, of course you do not. I am Valerian Ashvale, and I spent nine days on the King’s Road holding a letter of passage nobody would honor. So I have come home to Kingsreach to complain in person.', responses: ['Leave.'] },
       chatter: [
         { q: 'Complain to whom?', a: 'The Lord Chancellor, who signed my letter. He is not receiving. The king is not receiving. I am beginning to suspect the only office in this city still receiving anything is the tax office.' },
         { q: 'What’s past the barricade?', a: 'My estate. My lands. My rents, which go uncollected while a captain guards an empty road. You may laugh. Everyone else does.' },
@@ -1580,7 +1580,7 @@ export default {
       home: { door: { x: 932, y: 1518 }, interior: 'assets/images/general_goods_interior.jpg' },
       dialog: { line: 'Welcome to the workshop.', responses: ['Leave.'] },
     },
-    // Arjun Talwar (2026-11-05, moved here from B4's barricade). Stands guard
+    // Arlen Talwyn (2026-11-05, moved here from B4's barricade). Stands guard
     // just inside the east gate. The FIRST time the player comes near he steps
     // out and intercepts them (world.js `chaseTalk`, like Lily); main.js's
     // buildArjunDialog explains the king's grief and the guards' alert, offers
@@ -1588,7 +1588,7 @@ export default {
     // chaseTalk off for good. The two identical patrol points just walk him
     // back to his post and keep him standing there.
     {
-      id: 'arjun_talwar', name: 'Arjun Talwar', role: 'SOLDIER OF THE CROWN',
+      id: 'arjun_talwar', name: 'Arlen Talwyn', role: 'SOLDIER OF THE CROWN',
       sprite: 'assets/images/arjun_talwar_overhead.png',
       portrait: 'assets/images/arjun_talwar.png',
       x: 2643, y: 1447, speed: 45, startsHome: false, rotation: -Math.PI / 2,

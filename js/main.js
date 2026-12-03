@@ -599,12 +599,12 @@ async function boot() {
   // in the save. Declared up here, before enterScene's first call at boot, to
   // avoid a TDZ (the magicRevealed lesson, 2026-09-11).
   const visitedTowns = new Set();
-  // Arjun Talwar intercepts the player at Kingsreach's east gate only once
+  // Arlen Talwyn intercepts the player at Kingsreach's east gate only once
   // (2026-11-05). Declared up here because enterScene (first called during
   // boot) reads it. Persisted in the save flags.
   let arjunMet = false;
-  // Corporal Ade Thornwick stops the player once at West Kingsreach's south
-  // gate (B1, 2026-11-15), same pattern as Arjun. Persisted.
+  // Corporal Adwin Thornwick stops the player once at West Kingsreach's south
+  // gate (B1, 2026-11-15), same pattern as Arlen. Persisted.
   let adeMet = false;
   // Cairnfolk Cave (B4B, 2026-11-17). b4bBridgeFixed: Ketta has rebuilt the
   // chasm bridge (opens the world gate 'b4b_bridge'). dessaMet: Dessa has run
@@ -620,10 +620,10 @@ async function boot() {
   // into the mausoleum, which opens the Land of the Dead (B1B-B1E). Persisted.
   let maelisGone = false;
   let orlaFedThisVisit = false;
-  // Soraya Dawnveil's blessing at the High Temple (B1, 2026-11-15) is once per
+  // Sabine Dawnveil's blessing at the High Temple (B1, 2026-11-15) is once per
   // visit, like Elowen's. Not persisted; reset on every scene entry.
   let sorayaBlessedThisVisit = false;
-  // Nkemi Vesper's two Ithrel (2026-11-05). nkemiStone: 'none' | 'given'
+  // Nimue Vesper's two Ithrel (2026-11-05). nkemiStone: 'none' | 'given'
   // (she's studying it) | 'ready' (next B3 entry) | 'learned'. nkemiStaff:
   // 'none' | 'broken' (gem freed, not yet paid for) | 'learned'.
   let nkemiStone = 'none';
@@ -635,7 +635,7 @@ async function boot() {
   // place the item is picked up) since the order. Persisted. A finished craft
   // stays in the table until its pickup code calls craftDone (stock unlocks,
   // like Durgan's gauntlets, never do: they just stay ready).
-  //   Kwame's pastry, Perrin's stew: 1 area. Orris's enchantments, Nkemi's
+  //   Kenric's pastry, Perrin's stew: 1 area. Orris's enchantments, Nimue's
   //   Ithrel, Sorcha's longsword, Durgan's Coldforge pieces: 3. The Infernal Glave: 5.
   let crafts = {};
   let craftCountPaused = false; // loadGame's own enterScene isn't a trip
@@ -737,8 +737,8 @@ async function boot() {
     if (id === 'C3') applyFerrySide();
     // Lily's gull is gone from Ysra's cave if the player gave up on it (2026-10-10).
     if (id === 'C1B') applyGullSacrifice();
-    // Arjun only intercepts once; after that he just stands guard.
-    // (Nkemi's stone used to be ready on the next B3 entry; since 2026-12-02 it's
+    // Arlen only intercepts once; after that he just stands guard.
+    // (Nimue's stone used to be ready on the next B3 entry; since 2026-12-02 it's
     // the craft 'nkemi_stone', three areas.)
     if (id === 'B3' && arjunMet) { const a = world.npcs.find((n) => n.id === 'arjun_talwar'); if (a) { a.chaseTalk = false; a._chasing = false; } }
     if (id === 'B4B') applyB4BState();
@@ -1545,7 +1545,7 @@ async function boot() {
     // a Go-back/Leave follow-up so the player can be blessed again. Free (and
     // skipped) if already at full health; blocked with the denied sound if broke.
     if (effect.blessing && npc.id === 'soraya_dawnveil') {
-      // High Priestess Soraya (B1, 2026-11-15): 5 gold restores ALL health,
+      // High Priestess Sabine (B1, 2026-11-15): 5 gold restores ALL health,
       // once per visit. Same shape as Elowen's below.
       const prev = { line: npc.dialog.line, responses: npc.dialog.responses, responseEffects: npc.dialog.responseEffects };
       const backTo = { responses: ['Go back.', 'Leave.'], responseEffects: [{ goBack: prev }, null] };
@@ -1555,7 +1555,7 @@ async function boot() {
         return true;
       }
       if (stats.health >= stats.healthMax) {
-        ui.updateDialogContent({ line: 'Soraya looks you over and shakes her head. You are whole, child. Keep your coin. The goddess mends what is broken, and you are not.', ...backTo });
+        ui.updateDialogContent({ line: 'Sabine looks you over and shakes her head. You are whole, child. Keep your coin. The goddess mends what is broken, and you are not.', ...backTo });
         return true;
       }
       if (stats.gold < SORAYA_BLESSING_COST) {
@@ -1566,7 +1566,7 @@ async function boot() {
       spendGold(SORAYA_BLESSING_COST);
       healPlayer(stats.healthMax - stats.health);
       sorayaBlessedThisVisit = true;
-      ui.updateDialogContent({ line: 'Soraya lifts her staff and speaks a single word in the old tongue. Light pours down through the dome like the first hour of morning, and every hurt you carry is simply gone. (Health fully restored.)', ...cleanedBack });
+      ui.updateDialogContent({ line: 'Sabine lifts her staff and speaks a single word in the old tongue. Light pours down through the dome like the first hour of morning, and every hurt you carry is simply gone. (Health fully restored.)', ...cleanedBack });
       return true;
     }
     if (effect.blessing) {
@@ -1662,7 +1662,7 @@ async function boot() {
       // No coin to give — instead he points the player to his stashed gold in
       // the hidden cave (2026-07-26). The gold is the chest in D1B.
       ui.updateDialogContent({
-        line: 'Marisol… there you are, my love. I thought the sea had her too. I— I owe you more than I can say, and not a copper to pay it with. But listen: when the ship went down I stashed what gold I saved in a cave, and the cragclaws and miremen have kept me from it ever since. You’ve steel enough for them — so take it, all of it, it’s yours. The cave’s to the south, along the cliff face, between the beach and the muddy pond. Find it, and you’ll find my fortune.',
+        line: 'Marigold… there you are, my love. I thought the sea had her too. I— I owe you more than I can say, and not a copper to pay it with. But listen: when the ship went down I stashed what gold I saved in a cave, and the cragclaws and miremen have kept me from it ever since. You’ve steel enough for them — so take it, all of it, it’s yours. The cave’s to the south, along the cliff face, between the beach and the muddy pond. Find it, and you’ll find my fortune.',
         responses: ['Leave.'],
       });
       return true;
@@ -1677,7 +1677,7 @@ async function boot() {
       return true;
     }
     if (effect.sorchaMenu) { ui.updateDialogContent(buildVendorDialog(npc)); return true; }
-    // ---- Kwame's pastry for Adaline (D2, 2026-11-11) ----
+    // ---- Kenric's pastry for Adaline (D2, 2026-11-11) ----
     if (effect.kwameMenu) { ui.updateDialogContent(buildVendorDialog(npc)); return true; }
     if (effect.kwameOffer) {
       ui.updateDialogContent({ line: KWAME_OFFER, responses: ['I’ll find you an egg.', 'Not right now.'], responseEffects: [{ kwameAccept: true }, { kwameMenu: true }] });
@@ -1792,7 +1792,7 @@ async function boot() {
       ui.updateDialogContent({ line: DURGAN_PIECES[id].done, responses: ['Leave.'] });
       return true;
     }
-    // ---- Nkemi Vesper (2026-11-05) ----
+    // ---- Nimue Vesper (2026-11-05) ----
     if (effect.nkemiMenu) { ui.updateDialogContent(buildVendorDialog(npc)); return true; }
     const nkemiBack = { responses: ['Go back.', 'Leave.'], responseEffects: [{ nkemiMenu: true }, null] };
     if (effect.nkemiStoneShow) {
@@ -2083,7 +2083,7 @@ async function boot() {
       ui.updateDialogContent({ line: healed > 0 ? ORLA_BROTH : ORLA_BROTH_FULL, ...back });
       return true;
     }
-    // ---- Mateo Avellaneda's chestnuts (C3, 2026-10-10) ----
+    // ---- Matthias Hazelden's chestnuts (C3, 2026-10-10) ----
     if (effect.mateoMenu) { ui.updateDialogContent(buildMateoDialog(true)); return true; }
     if (effect.mateoLecture) {
       const line = MATEO_RHAPSODIES[mateoLectureIndex % MATEO_RHAPSODIES.length];
@@ -2944,7 +2944,7 @@ async function boot() {
   // (2026-09-25) — the fee is a one-time toll, not a per-crossing charge.
   const LAKEWARDEN_RETURN_MAINLAND = 'Back on my dock again. No charge this time, traveller — I said I’d take you across, and a Lakewarden’s word is the one thing that water hasn’t worn down yet. Climb aboard when you’re ready. Mind yourself in there, same as before.';
 
-  // ---- Captain Abena Stoneward (B4, 2026-10-16) ----
+  // ---- Captain Alys Stoneward (B4, 2026-10-16) ----
   // Her ordinary lines + chatter come from b4.js. While the player carries
   // King Aldric's royal summons (Mara Vellorne's, from C4) she gets one more
   // option: she reads the seal and points them at the castle. No quest state
@@ -3108,7 +3108,7 @@ async function boot() {
     return { ...base, responses, responseEffects: effects };
   }
 
-  // ---- Arjun Talwar, Kingsreach's east gate (B3, 2026-11-05) ----
+  // ---- Arlen Talwyn, Kingsreach's east gate (B3, 2026-11-05) ----
   // The first time the player comes near, he steps out and stops them (the
   // chaseTalk contact in world.js opens this). Opening it once sets arjunMet
   // and switches chaseTalk off, so after that he only stands guard and talks
@@ -3139,8 +3139,8 @@ async function boot() {
     return { line, responses, responseEffects: effects };
   }
 
-  // ---- Corporal Ade Thornwick, West Kingsreach's south gate (B1, 2026-11-15) ----
-  // Same shape as Arjun at the east gate: the first time the player comes near
+  // ---- Corporal Adwin Thornwick, West Kingsreach's south gate (B1, 2026-11-15) ----
+  // Same shape as Arlen at the east gate: the first time the player comes near
   // he steps up and stops them (chaseTalk); opening it once sets adeMet and
   // switches chaseTalk off. He watches the coast road, since the Maiden's Grace
   // came into Tidewrack crawling with miremen.
@@ -4166,12 +4166,12 @@ async function boot() {
     return null;
   }
 
-  // ---- Nkemi Vesper and the Ithrel (2026-11-05) ----
+  // ---- Nimue Vesper and the Ithrel (2026-11-05) ----
   const VAELWARD_PRICE = 90; // 60 -> 90 (2026-11-12 economy pass)
   const NYTHSURGE_PRICE = 120; // 80 -> 120 (2026-11-12 economy pass)
-  const WENDELL_ROCK_LINE = 'Oh, how marvellous. No, it isn’t writing, I’m sorry to say. I know every script in this shop and that is none of them. That’s older than letters. If anyone in Kingsreach can tell you what it is, it’s Nkemi Vesper at the Violet Lantern, just west of the square. Don’t let her frighten you. She does it to everyone.';
+  const WENDELL_ROCK_LINE = 'Oh, how marvellous. No, it isn’t writing, I’m sorry to say. I know every script in this shop and that is none of them. That’s older than letters. If anyone in Kingsreach can tell you what it is, it’s Nimue Vesper at the Violet Lantern, just west of the square. Don’t let her frighten you. She does it to everyone.';
   const NKEMI_STONE_AMAZED = 'Where did you find this? No, don’t tell me yet. Do you know what you’re holding? Neither do I, not entirely, and I can count on one hand the things I can say that about. This isn’t a stone. It’s been waiting to be one. Leave it with me. I need time with it, and quiet, and a few books nobody in this city knows I own. Come back later and I’ll tell you what it is.';
-  // Nkemi and the court wizard studied together at the Collegium at Wyrmcrest
+  // Nimue and the court wizard studied together at the Collegium at Wyrmcrest
   // (overworld A1, the School of Sorcery, northwest of the castle). She doubts
   // the official story. Spoiler line: she must NOT know the truth, only doubt.
   const NKEMI_WIZARD = 'I knew him before he was anybody’s court wizard. We were students together at the Collegium at Wyrmcrest, up in the mountains northwest of the castle. Seven years of cold stone floors and colder masters. He was the best of us, and the least interested in being told so. Now this whole city says he stole the king’s daughter. I don’t believe it. The man I knew wouldn’t take a book off a shelf without asking. Something happened up there, and nobody is asking what. So I am. I mean to find out what really happened.';
@@ -4247,7 +4247,7 @@ async function boot() {
         responseEffects.unshift({ followUp: 'Still empty-handed? A longsword won’t forge itself out of good intentions. Bring me some metallic ore — you’ll find it in the deep places, if you’ve the nerve.' });
       }
     }
-    // Kwame's pastry for Adaline (2026-11-11, Danny). Offer, nudge, egg
+    // Kenric's pastry for Adaline (2026-11-11, Danny). Offer, nudge, egg
     // turn-in (he bakes it and hands it over), then "take it to her".
     if (npc.id === 'kwame') {
       const st = questStatus('kwame_pastry');
@@ -4261,7 +4261,7 @@ async function boot() {
       if (opt) { responses.unshift(opt[0]); responseEffects.unshift(opt[1]); }
       if (st === 'completed') return withChatter({ line: KWAME_AFTER, responses, responseEffects }, npc);
     }
-    // Nkemi Vesper, the arcanist (2026-11-05): Lily's stone and Ysra's staff.
+    // Nimue Vesper, the arcanist (2026-11-05): Lily's stone and Ysra's staff.
     if (npc.id === 'nkemi_vesper') {
       const has = (id) => inventory.some((it) => it.id === id);
       const opts = [];
@@ -4524,7 +4524,7 @@ async function boot() {
   // State-built dialogue. Pre-quest, the player can ask his backstory (pure
   // lore) or why he's out here alone — the latter is what actually reveals
   // and offers the keepsake quest.
-  // Accepting starts `calder_keepsake` (recover Marisol's portrait from the
+  // Accepting starts `calder_keepsake` (recover Marigold's portrait from the
   // wreck). While it's active he asks after it — and if the player is carrying
   // the portrait, offers to turn it in (completes the quest + a gold thanks).
   const CALDER_STORY = 'Calder Rusk — captain of the Gull’s Regret, once, before she was a captain’s shame. That broken-backed hull rotting out on the sand is all that’s left of her. We ran aground in a storm, a black night with waves like moving hills, timbers screaming as she struck the shoal. My crew lived through it — every last one of them — and then, once the storm had passed and there was no captain’s authority left to fear, they turned on me. Split the hold between them, weighed out their shares of the loot we’d been carrying, and rowed north for Tidewrack, that little fishing village up the coast, to play at being honest men with another man’s gold in their pockets. Left me here to the gulls, with nothing but what I could drag out of the surf. So I stayed. Salvaged what timber the sea hadn’t swallowed, raised this hut plank by plank with my own two hands, and hid away what little gold they never got their claws on — buried deep enough even the tide won’t find it.';
@@ -5037,8 +5037,8 @@ async function boot() {
   }
   // Adds "Deliver Mirelle's crate" to the current leg's tavern keeper.
   // A shop vendor only takes it behind the counter (Bram used to work that way).
-  // ---- Kwame's pastry for Adaline (D2, 2026-11-11, Danny) ----
-  // Adaline Beaumont (the seamstress) is sweet on Kwame the baker and doesn't
+  // ---- Kenric's pastry for Adaline (D2, 2026-11-11, Danny) ----
+  // Adaline Beaumont (the seamstress) is sweet on Kenric the baker and doesn't
   // know if he feels the same. He does: he wants to give her his famous
   // pastry but has no eggs. Bring him an egg (Dame Eggatha in Kingsreach lays
   // the only one), he bakes it and hands it to you, you take it to Adaline.
@@ -5052,14 +5052,14 @@ async function boot() {
   const KWAME_BAKED = 'There you are! Look at it. Honey-cream, still warm, the best I’ve ever made. I can’t give it to her myself, my hands are shaking just thinking about it. Would you take it to her? Don’t tell her I said any of this. Actually, do. No, don’t. Just give it to her.';
   const KWAME_GO_ON = 'Go on, take it to her before it cools! She’ll be at home or out walking past the bakery. Mostly walking past the bakery.';
   const KWAME_AFTER = 'She came by this morning. Didn’t buy a thing. Just stood at the counter and talked for an hour while the second batch burned. Best morning of my life.';
-  const ADALINE_DELIGHTED = 'For me? From Kwame? Oh. Oh, it’s his honey-cream, he never makes this for anyone, the whole village begs and he never… It’s still warm. He made it this morning. For me. I have to sit down. No, I have to stand up, I have to go to the bakery, I have to — is my hair all right? Don’t answer that. Thank you. Thank you a thousand times. Now get out of my way, I’ve somewhere to be.';
+  const ADALINE_DELIGHTED = 'For me? From Kenric? Oh. Oh, it’s his honey-cream, he never makes this for anyone, the whole village begs and he never… It’s still warm. He made it this morning. For me. I have to sit down. No, I have to stand up, I have to go to the bakery, I have to — is my hair all right? Don’t answer that. Thank you. Thank you a thousand times. Now get out of my way, I’ve somewhere to be.';
   function withPastryDelivery(dialog, npc) {
     if (npc.id !== 'adaline') return dialog;
     if (questStatus('kwame_pastry') === 'completed') return { ...dialog, line: 'Every morning now he saves me the first one out of the oven. I am going to have to let out every dress I own, and I could not care less.' };
     if (questStatus('kwame_pastry') !== 'active' || !inventory.some((it) => it.id === 'kwame_pastry')) return dialog;
     const responses = [...dialog.responses];
     const effects = responses.map((_, i) => dialog.responseEffects?.[i] ?? null);
-    responses.unshift('Kwame asked me to give you this.');
+    responses.unshift('Kenric asked me to give you this.');
     effects.unshift({ adalinePastry: true });
     return { ...dialog, responses, responseEffects: effects };
   }
@@ -5182,7 +5182,7 @@ async function boot() {
 
   // Toby's net quest: bring him 2 Trout to tide his family over (his net's
   // torn, the culprit unnamed — seeds a future encounter, per CLAUDE.md).
-  // ---- Mateo Avellaneda (C3, 2026-10-10) ----
+  // ---- Matthias Hazelden (C3, 2026-10-10) ----
   // A forager in the upper-left clearing of Hallowmere Forest who cannot stop
   // talking about chestnuts: what they mean, what they teach, how the world
   // turns on them. The player mostly wants him to stop. He wants ten.
@@ -5240,7 +5240,7 @@ async function boot() {
     let line;
     if (returning) line = 'Where were we? Ah — chestnuts. We are always, in the end, at chestnuts.';
     else if (mateoMet) line = 'You came back! The chestnuts said you would. Well — they implied it.';
-    else line = 'Ah — a traveler! Stand still a moment, the light is perfect. Do you know what you are standing beneath? The chestnut, mother of the forest floor. Every spined husk up there holds the whole turning of the year in one brown heart: the green of spring, the sweat of summer, the generosity of the fall. Mateo Avellaneda, at your service, and at theirs.';
+    else line = 'Ah — a traveler! Stand still a moment, the light is perfect. Do you know what you are standing beneath? The chestnut, mother of the forest floor. Every spined husk up there holds the whole turning of the year in one brown heart: the green of spring, the sweat of summer, the generosity of the fall. Matthias Hazelden, at your service, and at theirs.';
     mateoMet = true;
     return {
       line,
@@ -6508,7 +6508,7 @@ async function boot() {
     });
   }
 
-  // Rummage the wreck of the Gull's Regret (2026-07-25) — grants ONLY Marisol's
+  // Rummage the wreck of the Gull's Regret (2026-07-25) — grants ONLY Marigold's
   // portrait (Calder's keepsake quest item), revealed with the same big drop-in
   // as a fishing catch (2026-07-26, Danny). `collected` (persisted) then makes
   // it report empty via its emptyMessage.
@@ -6561,7 +6561,7 @@ async function boot() {
       // reaching for it while she's alive triggers her instead of the pickup.
       if (item.id === 'c1b_gull' && ysraCatchesThief()) return;
       // Searching the wreck (2026-07-25): a one-time multi-reward haul (gold +
-      // a health potion + Marisol's portrait) rather than the single-reward
+      // a health potion + Marigold's portrait) rather than the single-reward
       // pattern below. Collected boats fall through to the emptyMessage above.
       if (item.boat) { searchBoat(item); return; }
       if (!item.repeatable) item.collected = true;
@@ -6820,8 +6820,8 @@ async function boot() {
   // sound fade and the song plays (once). Walking more than WALK_AWAY px from
   // where the player stood, or the song ending, fades everything back.
   const SONGS = {
-    tesfaye_lark: { price: 3, src: 'assets/audio/Modal_Lute_Melody_1.mp3', toast: 'Tesfaye strikes up a wedding reel.' },
-    lio_shen: { price: 5, src: 'assets/audio/Modal_Lullaby.mp3', toast: 'Lio plays an old Aldermoor lullaby.' },
+    tesfaye_lark: { price: 3, src: 'assets/audio/Modal_Lute_Melody_1.mp3', toast: 'Tamlin strikes up a wedding reel.' },
+    lio_shen: { price: 5, src: 'assets/audio/Modal_Lullaby.mp3', toast: 'Lucian plays an old Aldermoor lullaby.' },
     maro_tidesong: { price: 8, src: 'assets/audio/Modal_Lute_Melody.mp3', toast: 'Maro plays a verse of the Ballad of the Stolen Princess.' },
   };
   const SONG_BROKE = {

@@ -119,18 +119,18 @@ export default {
   // are what make it worth the trip. NO turn-in exists yet: Kingsreach is
   // overworld B3, which isn't built, so this stays active as a northward pull.
   // Wire the completion to whoever ends up reading it there.
-  // Mateo Avellaneda (C3, 2026-10-10). State-built dialogue in main.js
+  // Matthias Hazelden (C3, 2026-10-10). State-built dialogue in main.js
   // (buildMateoDialog). Turn in ten chestnuts for an Arcana Potion.
-  // Kwame's pastry for Adaline (D2, 2026-11-11).
+  // Kenric's pastry for Adaline (D2, 2026-11-11).
   kwame_pastry: {
     id: 'kwame_pastry',
     name: 'A Pastry for Adaline',
-    description: 'Kwame the baker of Millmere is sweet on Adaline Beaumont and wants to bake her his famous honey-cream pastry, but he has no eggs. Bring him an egg, then carry the pastry to Adaline.',
+    description: 'Kenric the baker of Millmere is sweet on Adaline Beaumont and wants to bake her his famous honey-cream pastry, but he has no eggs. Bring him an egg, then carry the pastry to Adaline.',
   },
   mateo_chestnuts: {
     id: 'mateo_chestnuts',
-    name: 'Ten Chestnuts for Mateo',
-    description: 'Mateo Avellaneda of Hallowmere Forest wants ten chestnuts, and will explain why at any length you allow.',
+    name: 'Ten Chestnuts for Matthias',
+    description: 'Matthias Hazelden of Hallowmere Forest wants ten chestnuts, and will explain why at any length you allow.',
   },
   // Roderick Vane (C1, 2026-10-12): giving him the Maiden's Grace lockbox
   // starts this. Kingsreach (overworld B3) isn't built, so it stays active as a

@@ -171,7 +171,7 @@ export default {
     // before walking up to it. world.js draws any interactable carrying a
     // `sprite` field the same way it draws chests. `catch: true` plays the
     // big fishing-style reveal on pickup (main.js's interact()), matching
-    // the treatment other notable one-off finds (the cave ore, Marisol's
+    // the treatment other notable one-off finds (the cave ore, Marigold's
     // portrait) already get. The item itself (js/data/items.js's `lily_gull`)
     // is a quest item — can't be sold or dropped — and turning it in to Lily
     // (buildLilyDialog/applyResponseEffect's lilyTurnIn) completes her quest.

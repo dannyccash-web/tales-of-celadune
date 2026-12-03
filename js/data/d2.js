@@ -1353,15 +1353,15 @@ export default {
     { label: 'Alden’s House', x: 1489, y: 601, r: 235, door: { x: 1489, y: 633 } },
     { label: 'Amara’s House', x: 555, y: 1168, r: 235, door: { x: 555, y: 1199 } },
     { label: 'Petra’s House', x: 1638, y: 698, r: 235, door: { x: 1638, y: 729 } },
-    { label: 'Faris’s House', x: 1656, y: 1368, r: 235, door: { x: 1656, y: 1399 } },
-    { label: 'Marisol’s House', x: 2394, y: 764, r: 235, door: { x: 2394, y: 795 } },
+    { label: 'Fergus’s House', x: 1656, y: 1368, r: 235, door: { x: 1656, y: 1399 } },
+    { label: 'Margery’s House', x: 2394, y: 764, r: 235, door: { x: 2394, y: 795 } },
     { label: 'Ingrith’s House', x: 1851, y: 630, r: 235, door: { x: 1851, y: 661 } },
     { label: 'Osric’s House', x: 463, y: 468, r: 235, door: { x: 463, y: 499 } },
     { label: 'Jory’s House', x: 1975, y: 748, r: 235, door: { x: 1975, y: 779 } },
     { label: 'Darius’s House', x: 400, y: 1769, r: 235, door: { x: 400, y: 1800 } },
     { label: 'Adaline’s House', x: 1964, y: 2294, r: 235, door: { x: 1964, y: 2325 } },
-    { label: 'Priya’s House', x: 1993, y: 1413, r: 235, door: { x: 1993, y: 1444 } },
-    { label: 'Malik’s House', x: 2420, y: 1444, r: 235, door: { x: 2420, y: 1475 } },
+    { label: 'Prisca’s House', x: 1993, y: 1413, r: 235, door: { x: 1993, y: 1444 } },
+    { label: 'Malcolm’s House', x: 2420, y: 1444, r: 235, door: { x: 2420, y: 1475 } },
   ],
   entrances: [],
   // Readable headstones in the graveyard beside the temple (2026-11-24, Danny),
@@ -1390,7 +1390,7 @@ export default {
   // Chimney smoke rising from every home/business (code-drawn, World.drawSmoke
   // — same effect as D4’s campfire, tuned thinner/subtler for a chimney).
   // Only the 3 central vendor buildings that actually have a chimney (black
-  // square) in the art: Kwame's bakery, Emeric's shop, Nadira's apothecary.
+  // square) in the art: Kenric's bakery, Emeric's shop, Odile's apothecary.
   // Bram's tavern + Sorcha's smithy have no chimney square in the background,
   // so they get none (source coords are the detected chimney, not roof center).
   smoke: [
@@ -1398,19 +1398,19 @@ export default {
     // TWO villager houses still have a chimney in the art: Darius's (roof stack) and
     // Jory's (a stone stack against its west wall). The other eight
     // villager plumes were removed.
-    // 2026-11-18: re-rendered background — Emeric's/Kwame's/Jory's plumes moved onto
+    // 2026-11-18: re-rendered background — Emeric's/Kenric's/Jory's plumes moved onto
     // their chimneys, and seven more villager houses now have chimneys (below).
-    { x: 1218, y: 555, count: 11, rise: 150, drift: 13, baseR: 5, growR: 15, speed: 0.12, alpha: 0.34, seed: 0.0 }, // Kwame
+    { x: 1218, y: 555, count: 11, rise: 150, drift: 13, baseR: 5, growR: 15, speed: 0.12, alpha: 0.34, seed: 0.0 }, // Kenric
     { x: 1184, y: 1006, count: 11, rise: 150, drift: 13, baseR: 5, growR: 15, speed: 0.12, alpha: 0.34, seed: 0.08 }, // Emeric (2026-11-18: was 1176,1030)
     { x: 1199, y: 1872, count: 11, rise: 150, drift: 13, baseR: 5, growR: 15, speed: 0.12, alpha: 0.34, seed: 0.15 }, // Bram
     { x: 1982, y: 784, count: 11, rise: 150, drift: 13, baseR: 5, growR: 15, speed: 0.12, alpha: 0.34, seed: 0.77 }, // Jory: chimney on the ridge (2026-11-19 roof redraw: was 1982,752)
     // 2026-11-18 new art: these villager houses now have chimneys
     { x: 1630, y: 735, count: 11, rise: 150, drift: 13, baseR: 5, growR: 15, speed: 0.12, alpha: 0.34, seed: 0.22 }, // Petra (2026-11-19 roof redraw: was 1630,697)
     { x: 1872, y: 429, count: 11, rise: 150, drift: 13, baseR: 5, growR: 15, speed: 0.12, alpha: 0.34, seed: 0.31 }, // Ingrith
-    { x: 2364, y: 814, count: 11, rise: 150, drift: 13, baseR: 5, growR: 15, speed: 0.12, alpha: 0.34, seed: 0.4 }, // Marisol (2026-11-19: was 2364,781)
-    { x: 1690, y: 1175, count: 11, rise: 150, drift: 13, baseR: 5, growR: 15, speed: 0.12, alpha: 0.34, seed: 0.47 }, // Faris
-    { x: 2012, y: 1197, count: 11, rise: 150, drift: 13, baseR: 5, growR: 15, speed: 0.12, alpha: 0.34, seed: 0.56 }, // Priya
-    { x: 2440, y: 1217, count: 11, rise: 150, drift: 13, baseR: 5, growR: 15, speed: 0.12, alpha: 0.34, seed: 0.63 }, // Malik (2026-11-19: was 2427,1207)
+    { x: 2364, y: 814, count: 11, rise: 150, drift: 13, baseR: 5, growR: 15, speed: 0.12, alpha: 0.34, seed: 0.4 }, // Margery (2026-11-19: was 2364,781)
+    { x: 1690, y: 1175, count: 11, rise: 150, drift: 13, baseR: 5, growR: 15, speed: 0.12, alpha: 0.34, seed: 0.47 }, // Fergus
+    { x: 2012, y: 1197, count: 11, rise: 150, drift: 13, baseR: 5, growR: 15, speed: 0.12, alpha: 0.34, seed: 0.56 }, // Prisca
+    { x: 2440, y: 1217, count: 11, rise: 150, drift: 13, baseR: 5, growR: 15, speed: 0.12, alpha: 0.34, seed: 0.63 }, // Malcolm (2026-11-19: was 2427,1207)
     { x: 2005, y: 2163, count: 11, rise: 150, drift: 13, baseR: 5, growR: 15, speed: 0.12, alpha: 0.34, seed: 0.92 }, // Adaline
     { x: 543, y: 1700, count: 11, rise: 150, drift: 13, baseR: 5, growR: 15, speed: 0.12, alpha: 0.34, seed: 0.85 },
   ],
@@ -1489,7 +1489,7 @@ export default {
       ],
     },
     {
-      id: 'nadira', name: 'Nadira Thornwell', role: 'APOTHECARY',
+      id: 'nadira', name: 'Odile Thornwell', role: 'APOTHECARY',
       vendor: true, stock: [{ id: 'health_potion', qty: 3 }, { id: 'magic_potion', qty: 2 }, { id: 'vitality_potion', qty: 1 }], gold: 26,
       awayLine: 'My remedies are all back at the apothecary. Stop in when I’m behind the counter.',
       sprite: 'assets/images/Nadira Thornwell_overhead.png',
@@ -1531,7 +1531,7 @@ export default {
       ],
     },
     {
-      id: 'kwame', name: 'Kwame Hearthstone', role: 'BAKER',
+      id: 'kwame', name: 'Kenric Hearthstone', role: 'BAKER',
       vendor: true, stock: [{ id: 'bread', qty: 3 }], gold: 48,
       awayLine: 'The bread’s at the bakery, not out here. Swing by while the oven’s still hot.',
       sprite: 'assets/images/Kwame Hearthstone_overhead.png',
@@ -1568,7 +1568,7 @@ export default {
       chatter: [
         { q: 'Who rests in the graveyard?', a: 'Generations of this village — farmers, smiths, children who never grew. We tend them all the same. The dead ask little; a lit candle and a kind memory is enough.' },
       ],
-      // Quest: fetch a loaf of bread (buyable from Kwame at the bakery) as a
+      // Quest: fetch a loaf of bread (buyable from Kenric at the bakery) as a
       // shrine offering. readyToComplete fires once the player is carrying
       // bread (QUEST_READY.elowen_offering in main.js); turning it in takes
       // the loaf, pays a little gold, and grants a full-heal "blessing".
@@ -1582,7 +1582,7 @@ export default {
                 startQuest: 'elowen_offering',
                 addGold: 1,
                 noBack: true,
-                followUp: 'Bless you. Here — a coin toward it; Kwame won’t hand over a loaf for a prayer alone. The bakery’s up the north road. Bring the bread back and I’ll lay it at the shrine.',
+                followUp: 'Bless you. Here — a coin toward it; Kenric won’t hand over a loaf for a prayer alone. The bakery’s up the north road. Bring the bread back and I’ll lay it at the shrine.',
               },
               { followUp: 'The shrine will keep. As will I. Come back if the road turns you kind.' },
             ],
@@ -1673,7 +1673,7 @@ export default {
       ],
     },
     {
-      id: 'faris', name: 'Faris Kell', role: 'VILLAGER',
+      id: 'faris', name: 'Fergus Kell', role: 'VILLAGER',
       sprite: 'assets/images/Faris Kell_overhead.png',
       portrait: 'assets/images/Faris Kell.png',
       speed: 45, startsHome: true,
@@ -1692,7 +1692,7 @@ export default {
       ],
     },
     {
-      id: 'marisol', name: 'Marisol Reyne', role: 'VILLAGER',
+      id: 'marisol', name: 'Margery Reyne', role: 'VILLAGER',
       sprite: 'assets/images/Marisol Reyne_overhead.png',
       portrait: 'assets/images/Marisol Reyne.png',
       x: 2170, y: 748, speed: 45, startsHome: false,
@@ -1878,11 +1878,11 @@ export default {
       dialog: { line: 'Mind the hem — I’ve only just finished this and I’ll not have it dragged through the mud. I was only walking past the bakery. For bread. Was there something?', responses: ['Leave.'] },
       chatter: [
         { q: 'Fine stitching.', a: 'Kind of you to notice — most do not, till a hem tears. I have dressed half this village for festival and funeral both. A good seam holds a life together, if you think on it.' },
-        { q: 'You seem flustered.', a: 'Flustered? I am NEVER — it is only warm. And I may have stitched Kwame a new apron. The baker. Not that he asked. Not that I said a word of it. Do not — do not breathe this to him, there is nothing to breathe. ...Is he still at the bakery, do you happen to know?' },
+        { q: 'You seem flustered.', a: 'Flustered? I am NEVER — it is only warm. And I may have stitched Kenric a new apron. The baker. Not that he asked. Not that I said a word of it. Do not — do not breathe this to him, there is nothing to breathe. ...Is he still at the bakery, do you happen to know?' },
       ],
     },
     {
-      id: 'priya', name: 'Priya Sarn', role: 'VILLAGER',
+      id: 'priya', name: 'Prisca Sarn', role: 'VILLAGER',
       sprite: 'assets/images/Priya Sarn_overhead.png',
       portrait: 'assets/images/Priya Sarn.png',
       x: 2113, y: 1516, speed: 45, startsHome: false,
@@ -1895,14 +1895,14 @@ export default {
         { do: 'wait', s: 20 },
         { do: 'leaveHome' },
       ],
-      dialog: { line: 'Festival’s coming, you know. I’m to weave the garlands. Come back then — there’ll be music, and Malik on his drum.', responses: ['Leave.'] },
+      dialog: { line: 'Festival’s coming, you know. I’m to weave the garlands. Come back then — there’ll be music, and Malcolm on his drum.', responses: ['Leave.'] },
       chatter: [
-        { q: 'Tell me about the festival.', a: 'Oh, it is the best week of the year! Garlands on every door, Malik on his drum, dancing till the lanterns gutter. You must come back for it — promise me. Strangers make the best dancers.' },
+        { q: 'Tell me about the festival.', a: 'Oh, it is the best week of the year! Garlands on every door, Malcolm on his drum, dancing till the lanterns gutter. You must come back for it — promise me. Strangers make the best dancers.' },
         { q: 'Need any help?', a: 'Are you not kind! If you are back before the festival, I could use hands for the weaving. Till then — just do not let the world make you too grim to dance. That is help enough.' },
       ],
     },
     {
-      id: 'malik', name: 'Malik Duskweather', role: 'VILLAGER',
+      id: 'malik', name: 'Malcolm Duskweather', role: 'VILLAGER',
       sprite: 'assets/images/Malik Duskweather_overhead.png',
       portrait: 'assets/images/Malik Duskweather.png',
       speed: 45, startsHome: true,
@@ -1917,7 +1917,7 @@ export default {
       dialog: { line: 'Hear that rhythm? That’s the village breathing. Stick around long enough and you’ll feel it too.', responses: ['Leave.'] },
       chatter: [
         { q: 'That rhythm — what is it?', a: 'The village, breathing. You laugh, but listen: the hammer at the forge, the mill wheel, feet on the plaza — it all keeps time, if you let it. I just play along.' },
-        { q: 'Will you play at the festival?', a: 'Try and stop me. Priya weaves the garlands, I keep the beat, and the whole village forgets its troubles for a night. Come back for it. Everyone should feel that at least once.' },
+        { q: 'Will you play at the festival?', a: 'Try and stop me. Prisca weaves the garlands, I keep the beat, and the whole village forgets its troubles for a night. Come back for it. Everyone should feel that at least once.' },
       ],
     },
   ],

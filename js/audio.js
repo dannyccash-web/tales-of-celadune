@@ -71,7 +71,7 @@ export const DIALOGUE_SFX = {
   // briefly pointed at Cinder's horse snort before that file turned up, so if
   // it ever sounds equine, this line is the thing to check.
   // Tovan's voice, third attempt. He was on mmm-hmm-36292 (shared with Elowen,
-  // Adaline and Marisol — female), then on huh-102688, which Danny said made
+  // Adaline and Marigold — female), then on huh-102688, which Danny said made
   // him "sound like a little kid". He asked to swap it for Jory Whitlock's
   // clip — but huh-102688 IS Jory's clip; they had ended up sharing it, which
   // is exactly why it read wrong. So he's on mrstokes302 instead: the most
@@ -193,14 +193,14 @@ export const DIALOGUE_SFX = {
   kazharoth_unburnt: 'assets/audio/freesound_community-reverb-89603.mp3',
   vargoth_ashcleaver: 'assets/audio/universfield-muffled-reaction-242214.mp3',
   sythra_embercoil: 'assets/audio/u_xg7ssi08yr-female-ah-ha-389835.mp3',
-  // Mateo Avellaneda (2026-10-10) — the thoughtful adult-male "hmmm", which
+  // Matthias Hazelden (2026-10-10) — the thoughtful adult-male "hmmm", which
   // suits a man about to explain chestnuts to you. Swapped off pacomoya-eh
   // (Skitter's) the same day at Danny's request. No one else in C3 uses it.
   mateo_avellaneda: 'assets/audio/mrstokes302-hmmm-sound-male-sfx-mrstokes302-420028.mp3',
 
   // B4 the King's Road (2026-10-16) — the barricade garrison and the stranded
-  // camp, from the existing pool. Lupe gets the long sigh (Mirelle's) because
-  // she is the most exasperated person on the map; Arjun avoids huh-102688,
+  // camp, from the existing pool. Lucetta gets the long sigh (Mirelle's) because
+  // she is the most exasperated person on the map; Arlen avoids huh-102688,
   // which made Tovan read as a child.
   abena_stoneward: 'assets/audio/freesound_community-woman-sigh-101931.mp3',
   dae_hyun_kestrel: 'assets/audio/mrstokes302-hmmm-sound-male-sfx-mrstokes302-420028.mp3',

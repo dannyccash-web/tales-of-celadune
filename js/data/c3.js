@@ -835,7 +835,7 @@ export default {
   // drops the player at its own `spawn`, which for D4B is the far bottom-right
   // mouth by D4. Reuse it for any future second entrance to an existing cave.
   interactables: [
-    // Mateo's clearing (2026-10-10): three chestnuts at its west, north-east
+    // Matthias's clearing (2026-10-10): three chestnuts at its west, north-east
     // and south edges, under the trees. Same checks as the D4/C4 ones.
     {
       id: 'c3_chestnut_1',
@@ -963,14 +963,14 @@ export default {
       // reason. Nothing inline here, deliberately — two copies of a character's
       // lines is how they drift apart.
    },
-    // ---- Mateo Avellaneda (2026-10-10) ----
+    // ---- Matthias Hazelden (2026-10-10) ----
     // Wanders the upper-left clearing (x330-1000, y280-820) talking about
     // chestnuts to anyone who stands still. His four patrol points are 94px+
     // clear of the tree line. Dialogue is state-built in main.js
     // (buildMateoDialog) because it depends on the mateo_chestnuts quest and
     // on how many chestnuts the player is carrying.
     {
-      id: 'mateo_avellaneda', name: 'Mateo Avellaneda', role: 'CHESTNUT PHILOSOPHER',
+      id: 'mateo_avellaneda', name: 'Matthias Hazelden', role: 'CHESTNUT PHILOSOPHER',
       sprite: 'assets/images/mateo_avellaneda_overhead.png',
       portrait: 'assets/images/mateo_avellaneda.png',
       x: 560, y: 500, speed: 30, startsHome: false,

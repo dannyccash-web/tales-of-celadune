@@ -605,7 +605,7 @@ export default {
     // Searching the wreck of the Gull's Regret (2026-07-25). Interactable from a
     // wide 250px radius around this point on the hull; `boat: true` is intercepted
     // in main.js's interact() -> searchBoat(), which grants gold + a health potion
-    // + Marisol's portrait (Calder's keepsake quest item) ONCE, then reports empty.
+    // + Marigold's portrait (Calder's keepsake quest item) ONCE, then reports empty.
     {
       id: 'wreck_search',
       x: 663, y: 1483,

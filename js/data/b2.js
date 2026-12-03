@@ -456,10 +456,10 @@ export default {
 
   buildings: [
     { label: 'Hester Marlowe’s House', x: 2850, y: 2060, r: 160 },
-    { label: 'Haneul Seo’s House', x: 2575, y: 695, r: 160 },
+    { label: 'Helewise Searle’s House', x: 2575, y: 695, r: 160 },
     { label: 'Brookstead Inn', x: 205, y: 1375, r: 160 },
     { label: 'Silas Wexley’s House', x: 215, y: 1500, r: 160 },
-    { label: 'Pilar Ocampo’s House', x: 425, y: 725, r: 160 },
+    { label: 'Philippa Ockley’s House', x: 425, y: 725, r: 160 },
   ],
 
   // Chimney smoke: the town houses' chimneys and the castle's roof stacks
@@ -501,20 +501,20 @@ export default {
   battles: [],
   ambushes: [],
   // The castle town's people (2026-11-17): three Kingsguard (Bastian at the
-  // keep doors, Folasade at the east-gate corner, Tariq walking the east road),
+  // keep doors, Rosalind at the east-gate corner, Tristan walking the east road),
   // Hester tending the queen's statue, Nettle's herb cart, the bard Maro, and
   // three townsfolk with homes (the king's physician, the royal librarian, the
   // castle laundress). Routines were planned with A* on the 10px collision.
-  // 2026-12-02: Anjali Brookstead's inn (the long building on the west side,
+  // 2026-12-02: Annis Brookstead's inn (the long building on the west side,
   // which was Silas's house; he moved across the road) and Brigid Fallow at
   // the north gate, both moved from B4.
   npcs: [
-    // ---- Anjali Brookstead (moved from B4, 2026-12-02, Danny) ----
+    // ---- Annis Brookstead (moved from B4, 2026-12-02, Danny) ----
     // The long building on the west side is her inn, the Brookstead Inn. With
     // the King's Road east barricaded, nobody comes to stay. Vendor (only
     // behind her counter); out on errands round the west and north roads.
     {
-      id: 'anjali_brookstead', name: 'Anjali Brookstead', role: 'INNKEEPER',
+      id: 'anjali_brookstead', name: 'Annis Brookstead', role: 'INNKEEPER',
       sprite: 'assets/images/anjali_brookstead_overhead.png',
       portrait: 'assets/images/anjali_brookstead.png',
       vendor: true,
@@ -585,29 +585,29 @@ export default {
       ],
     },
     {
-      id: 'folasade_okoro', name: 'Dame Folasade Okoro', role: 'KINGSGUARD',
+      id: 'folasade_okoro', name: 'Dame Rosalind Oakhart', role: 'KINGSGUARD',
       sprite: 'assets/images/folasade_okoro_overhead.png',
       portrait: 'assets/images/folasade_okoro.png',
       x: 2530, y: 1460, speed: 0, startsHome: false, rotation: -Math.PI / 2,
-      dialog: { line: 'Dame Folasade Okoro, Kingsguard. Move along, traveller, unless you have business at the castle.', responses: ['Leave.'] },
+      dialog: { line: 'Dame Rosalind Oakhart, Kingsguard. Move along, traveller, unless you have business at the castle.', responses: ['Leave.'] },
       chatter: [
         { q: 'Do you think the wizard took her?', a: 'That is the word from the throne, and I wear the king’s colours. But you are not from the court, so I will say this once. He taught her since she could walk. Letters, stars, the name of every plant in the gardens. I stood the night watch outside his tower for six years and never once heard him raise his voice to her. I do not know what happened that night. I do not believe it was that. And you did not hear any of this from me.' },
         { q: 'What happened that night?', a: 'I was not on the gate. Sir Bastian was. Her rooms were empty at dawn, and so was the tower. No alarm, no broken lock, no blood. That is all anyone knows, whatever they tell you in the taverns.' },
-        { q: 'Is the castle safe?', a: 'Safer than it was. Three of us on watch now, day and night, and the king walks nowhere without one of us at his shoulder. Sir Bastian has the keep, I have this corner, and Sir Tariq walks the streets.' },
+        { q: 'Is the castle safe?', a: 'Safer than it was. Three of us on watch now, day and night, and the king walks nowhere without one of us at his shoulder. Sir Bastian has the keep, I have this corner, and Sir Tristan walks the streets.' },
       ],
     },
     {
-      id: 'tariq_al_mansur', name: 'Sir Tariq Al-Mansur', role: 'KINGSGUARD',
+      id: 'tariq_al_mansur', name: 'Sir Tristan Almark', role: 'KINGSGUARD',
       sprite: 'assets/images/tariq_al_mansur_overhead.png',
       portrait: 'assets/images/tariq_al_mansur.png',
       x: 2620, y: 820, speed: 42, startsHome: false,
       // Walks the east ring road between the north bend and the fountain.
       patrol: [{ x: 2620, y: 820 }, { x: 2620, y: 1250 }, { x: 2610, y: 1650 }, { x: 2620, y: 2030 }],
-      dialog: { line: 'Sir Tariq Al-Mansur, Kingsguard. Forgive me, my head is somewhere else today. Did you need something?', responses: ['Leave.'] },
+      dialog: { line: 'Sir Tristan Almark, Kingsguard. Forgive me, my head is somewhere else today. Did you need something?', responses: ['Leave.'] },
       chatter: [
         { q: 'What’s on your mind?', a: 'Why. Everyone asks where he took her. I keep asking why. A man who wanted gold would have taken gold. A man who meant her harm had years to do it. So he wants something only she can buy him. The throne, I think. Hold the heir and you hold the king.' },
         { q: 'Has he asked for anything?', a: 'That is what keeps me up at night. It has been weeks. No letter, no rider, no demand. If he meant to trade her, he would have named his price by now. A man who asks for nothing is a man who already has what he wanted. I cannot think what that is, and it frightens me.' },
-        { q: 'Why walk the streets instead of the doors?', a: 'Captain’s orders. The doors are his, the gate corner is Dame Folasade’s, and the streets are mine. Walk them long enough and you learn who belongs here and who does not. You, for instance. I have not decided about you yet.' },
+        { q: 'Why walk the streets instead of the doors?', a: 'Captain’s orders. The doors are his, the gate corner is Dame Rosalind’s, and the streets are mine. Walk them long enough and you learn who belongs here and who does not. You, for instance. I have not decided about you yet.' },
       ],
     },
     {
@@ -679,7 +679,7 @@ export default {
       ],
     },
     {
-      id: 'haneul_seo', name: 'Haneul Seo', role: 'ROYAL PHYSICIAN',
+      id: 'haneul_seo', name: 'Helewise Searle', role: 'ROYAL PHYSICIAN',
       sprite: 'assets/images/haneul_seo_overhead.png',
       portrait: 'assets/images/haneul_seo.png',
       speed: 45, startsHome: true,
@@ -706,11 +706,11 @@ export default {
         { do: 'goto', x: 2575, y: 789 },
         { do: 'goHome' },
       ],
-      dialog: { line: 'If you’re not bleeding, I haven’t time. Haneul Seo, physician to the king.', responses: ['Leave.'] },
+      dialog: { line: 'If you’re not bleeding, I haven’t time. Helewise Searle, physician to the king.', responses: ['Leave.'] },
       chatter: [
         { q: 'How is the king?', a: 'Not sleeping. Barely eating. He sits up at the window that faces north, every night, as if he could see her from here. I saw this six years ago, when the queen took the fever. It nearly broke him then. I will not let it finish the job now.' },
         { q: 'What do you think happened to the princess?', a: 'I think it doesn’t matter what I think. Half the castle has a theory, and not one of them helps him sleep. My patient is the king. That is the whole of my concern.' },
-        { q: 'Could you heal me?', a: 'I attend the king, not the town. Go to The Green Mortar in the market. Inés Calderra knows her herbs, and she doesn’t charge what she could.' },
+        { q: 'Could you heal me?', a: 'I attend the king, not the town. Go to The Green Mortar in the market. Isabeau Caldwell knows her herbs, and she doesn’t charge what she could.' },
       ],
     },
     {
@@ -719,7 +719,7 @@ export default {
       portrait: 'assets/images/silas_wexley.png',
       speed: 45, startsHome: true,
       // Moved across the road into the house south of the inn (2026-12-02),
-      // when Anjali Brookstead took the long building for her inn.
+      // when Annis Brookstead took the long building for her inn.
       home: { door: { x: 215, y: 1548 }, approach: { x: 240, y: 1490 }, interior: 'assets/images/home_interior.jpg' },
       routine: [
         { do: 'wait', s: 45 },
@@ -773,7 +773,7 @@ export default {
       ],
     },
     {
-      id: 'pilar_ocampo', name: 'Pilar Ocampo', role: 'LAUNDRESS',
+      id: 'pilar_ocampo', name: 'Philippa Ockley', role: 'LAUNDRESS',
       sprite: 'assets/images/pilar_ocampo_overhead.png',
       portrait: 'assets/images/pilar_ocampo.png',
       speed: 45, startsHome: true,
@@ -818,7 +818,7 @@ export default {
         { do: 'goto', x: 432, y: 820 },
         { do: 'goHome' },
       ],
-      dialog: { line: 'Mind the basket, love! Pilar Ocampo. I wash every sheet in that castle, so whatever you want to know, I probably know it already.', responses: ['Leave.'] },
+      dialog: { line: 'Mind the basket, love! Philippa Ockley. I wash every sheet in that castle, so whatever you want to know, I probably know it already.', responses: ['Leave.'] },
       chatter: [
         { q: 'What do you know about the princess?', a: 'That she ran off with him, and good for her! Oh, don’t look at me like that. Everyone’s wailing about a kidnapping, but nobody gets carried out of a castle without a single scream, not with walls this thin. She’s a grown woman, whatever the king calls her. A long winter, a clever old wizard, a tower full of books. You work it out.' },
         { q: 'People don’t seem to like that.', a: 'Because I laugh! Somebody in this town has to. Hester gives me a look like curdled milk every time I pass the fountain. I bring her a sweet bun on Sundays anyway. She eats it.' },
