@@ -317,9 +317,7 @@ export default {
 
   // Proximity label for the way out (same system as D1B's Cave Exit), riding on
   // the exit interactable in the bottom-right corner beside the spawn.
-  buildings: [
-    { label: 'Cave Exit', x: 2861, y: 2980, r: 204 },
-  ],
+  buildings: [], // name-only label removed 2026-12-04 (Danny: labels only where you can interact)
 
   // The way back out — interacting returns the player to the overworld spot on
   // D4 they entered from (main.js's exitCave, via the `caveExit` flag). Placed

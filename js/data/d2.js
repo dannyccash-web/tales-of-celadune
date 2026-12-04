@@ -1490,7 +1490,7 @@ export default {
     },
     {
       id: 'nadira', name: 'Odile Thornwell', role: 'APOTHECARY',
-      vendor: true, stock: [{ id: 'health_potion', qty: 3 }, { id: 'magic_potion', qty: 2 }, { id: 'vitality_potion', qty: 1 }], gold: 26,
+      vendor: true, stock: [{ id: 'health_potion', qty: 3 }, { id: 'magic_potion', qty: 2 }, { id: 'vitality_potion', qty: 1 }, { id: 'arcana_potion', qty: 1 }], gold: 26, // arcana added 2026-12-04 (Danny)
       awayLine: 'My remedies are all back at the apothecary. Stop in when I’m behind the counter.',
       sprite: 'assets/images/Odile Thornwell_overhead.png',
       portrait: 'assets/images/Odile Thornwell.png',

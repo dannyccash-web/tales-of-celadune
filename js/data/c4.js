@@ -546,9 +546,7 @@ export default {
   ],
 
   // Proximity label for the travellers' camp by the river bend.
-  buildings: [
-    { label: 'Traveller\'s Camp', x: 851, y: 563, r: 344 },
-  ],
+  buildings: [], // name-only label removed 2026-12-04 (Danny: labels only where you can interact)
 
   entrances: [],
 

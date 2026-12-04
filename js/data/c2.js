@@ -870,9 +870,7 @@ export default {
   // The camp keeps a label even though the Reedwalkers now stand in it — their
   // own name labels only show at talk range, and the camp reads as a place
   // from much further off.
-  buildings: [
-    { label: 'Herders\u2019 Camp', x: 880, y: 1730, r: 540 },
-  ],
+  buildings: [], // name-only label removed 2026-12-04 (Danny: labels only where you can interact)
 
   // Code-drawn campfires + their smoke (world.js's drawFire/drawSmoke, no art
   // needed), sitting in the TWO FIRE RINGS the background art already paints:

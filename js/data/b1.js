@@ -819,9 +819,7 @@ export default {
   // Doorless landmark labels (one-label rule: move each onto a real NPC or
   // interactable when content arrives, and delete the entry here).
   buildings: [
-    { label: 'Graveyard', x: 1262, y: 882, r: 320 },
     { label: 'Rodrigo’s Forge', x: 2369, y: 552, r: 240 },
-    { label: 'Stables', x: 665, y: 1775, r: 300 },
     { label: 'High Temple of Aeluna', x: 2585, y: 1400, r: 260 },
     { label: 'Pennyfold’s Curios', x: 1860, y: 2297, r: 220 },
     { label: 'The Counting House', x: 2360, y: 2262, r: 240 },
@@ -936,11 +934,11 @@ export default {
       id: 'tamsin_brackenhorn', name: 'Tamsin Brackenhorn', role: 'STABLEMASTER',
       sprite: 'assets/images/tamsin_brackenhorn_overhead.png',
       portrait: 'assets/images/tamsin_brackenhorn.png',
-      speed: 45, startsHome: true,
-      home: { door: { x: 585, y: 1660 }, approach: { x: 630, y: 1680 }, interior: 'assets/images/barn_interior.jpg' },
+      speed: 45, startsHome: false, x: 630, y: 1680,
+      // Always out and about round the stables (2026-12-04, Danny): no home, a
+      // loop of the paddock, the stalls' south path and the stable yard.
       routine: [
-        { do: 'wait', s: 40 },
-        { do: 'leaveHome' },
+        { do: 'wait', s: 4 },
         { do: 'goto', x: 612, y: 1805 },
         { do: 'wait', s: 4 },
         { do: 'goto', x: 685, y: 2035 },
@@ -953,7 +951,6 @@ export default {
         { do: 'wait', s: 4 },
         { do: 'goto', x: 715, y: 1885 },
         { do: 'goto', x: 630, y: 1680 },
-        { do: 'goHome' },
       ],
       dialog: { line: 'Mind where you step, and mind your pockets around the tan one. Tamsin Brackenhorn. These are my stables, and those three are my horses, whatever they’ll tell you.', responses: ['Leave.'] },
       chatter: [

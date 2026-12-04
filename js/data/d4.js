@@ -1043,9 +1043,7 @@ export default {
   // Proximity labels (same system as D3's building labels). The cave mouth's
   // label moved onto the cave-entrance interactable below (2026-07-31) — one
   // label per thing, shown exactly when you can press space to enter.
-  buildings: [
-    { label: 'Woodland Camp', x: 2219, y: 2031, r: 344 },
-  ],
+  buildings: [], // name-only label removed 2026-12-04 (Danny: labels only where you can interact)
 
   entrances: [],
 

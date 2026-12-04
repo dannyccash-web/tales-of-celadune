@@ -163,9 +163,7 @@ export default {
     { x: 2313, y: 2938, w: 94, h: 63 },
   ],
 
-  buildings: [
-    { label: 'Cave Exit', x: 2206, y: 94, r: 173 },
-  ],
+  buildings: [], // name-only label removed 2026-12-04 (Danny: labels only where you can interact)
 
   // The way back out — interacting returns the player to the overworld spot
   // they entered from (main.js's exitCave, via the `caveExit` flag).

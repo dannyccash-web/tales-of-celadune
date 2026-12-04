@@ -143,9 +143,7 @@ export default {
   // Two-tier exit labeling, matching D1B/D4B's cave-exit convention: a wider
   // "Cave Exit" landmark label (buildings, r:220) plus a tighter "Leave the
   // Cave" action prompt right at the interactable itself (range:141).
-  buildings: [
-    { label: 'Cave Exit', x: 1561, y: 2900, r: 220 },
-  ],
+  buildings: [], // name-only label removed 2026-12-04 (Danny: labels only where you can interact)
 
   interactables: [
     // Metallic ore for Durgan's Coldforge armor (2026-11-06): engine-checked

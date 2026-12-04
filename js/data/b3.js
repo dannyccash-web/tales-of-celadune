@@ -667,7 +667,6 @@ export default {
   // Doorless landmark labels (one-label rule: move each onto a real NPC or
   // interactable when content arrives, and delete the entry here).
   buildings: [
-    { label: 'Town Square', x: 1204, y: 1045, r: 320 },
     { label: 'The Gilded Tankard', x: 1256, y: 924, r: 170 },
     { label: 'The Violet Lantern', x: 408, y: 1341, r: 170 },
     { label: 'Darrowel’s Sundries', x: 2475, y: 1578, r: 170 },

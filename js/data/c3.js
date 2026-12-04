@@ -819,9 +819,7 @@ export default {
   // Landmark proximity labels, doorless so they use their own radius `r`.
   // The cave's label rides on its interactable instead (the project's
   // one-label rule — see D4's "Old Cave"), not on a standalone entry here.
-  buildings: [
-    { label: 'Hallowmere Lotus Pool', x: 640, y: 2180, r: 430 },
-  ],
+  buildings: [], // name-only label removed 2026-12-04 (Danny: labels only where you can interact)
 
   // ---- The cave link to D4B (2026-09-15, Danny's exact coordinates) ----
   // Interacting here drops the player into the D4B Woods Cave at its TOP-LEFT
