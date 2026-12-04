@@ -396,7 +396,7 @@ const ITEMS = {
     description: 'Supple leather gloves with a firm grip — steadier in the hand, surer with a blade.',
     questItem: false,
     slot: 'hands', // Equipment tab (see SLOT_CATEGORY)
-    attackBonus: 1,
+    attackBonus: 2, // 1 -> 2 (2026-12-04)
     price: 18,
   },
   // +1 Speed (2026-07-26) — raises the player's effective Speed, which speeds
@@ -834,7 +834,7 @@ const ITEMS = {
     description: 'Riveted steel gauntlets over leather gloves. Your grip stays firm and your swing lands harder.',
     questItem: false,
     slot: 'hands',
-    attackBonus: 2,
+    attackBonus: 4, // 2 -> 4 (2026-12-04)
     price: 50,
   },
   // ---- COLDFORGE ARMOR (2026-11-06) -------------------------------------------
@@ -874,7 +874,7 @@ const ITEMS = {
     description: 'Oxblood gloves under articulated steel, with flared, frost-etched cuffs. A blade sits in them like it was forged for your hand.',
     questItem: false,
     slot: 'hands',
-    attackBonus: 3, // 2 -> 3 (2026-12-02: above steel)
+    attackBonus: 6, // 2 -> 3 (2026-12-02), 3 -> 6 (2026-12-04)
     fireReduction: 1,
     price: 110, // 2026-11-12 economy pass
   },

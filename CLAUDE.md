@@ -2466,3 +2466,8 @@ Four dungeon levels under the west mausoleum in West Kingsreach (B1), from Danny
 - **Exit bands widened to the new edge openings** (each = the map's own run, no invisible walls): B1 right **640-713, 1387-1550, 1850-2000**, bottom **1235-1550**; B2's left `toBand`s updated to match. C1's top `toBand` still targets B1's south road.
 - Verified: `_verify_b1_new.mjs` ALL OK (its "paddock FREE(bad)" line is a stale probe from before the paddock opened on 2026-11-15), `_verify_b1_npcs.mjs` ALL OK (every resident and horse cycles, no stalls), every door and headstone within reach. Fresh overlay: `assets/images/B1_Walkable_Overlay.jpg`.
 
+## Glove attack bonuses doubled (2026-12-04)
+
+- Danny: Leather Gloves +1 -> **+2**, Steel Gauntlets +2 -> **+4**, Coldforge Gauntlets +3 -> **+6** Attack (`attackBonus` in items.js; prices unchanged). They're still the only items that raise Attack and all share the Hands slot, so the best possible Attack is now 7 (base 1). The tile stat line, Stats panel and battle to-hit roll all read `attackBonus`, so nothing else needed changing.
+- Effect on to-hit (d20 + Attack + 4 vs d20 + Defense): with Coldforge Gauntlets the player hits a Defense-5 Slagkin Brute ~74% (was ~62%) and Kazharoth (Defense 7) ~66% (was ~52%). The win-rate tables in enemies.js's Molten Deep header were simulated at Attack 3-4, so they now read low for a gauntleted player.
+
