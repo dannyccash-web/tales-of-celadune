@@ -832,9 +832,9 @@ export default {
     { edge: 'right', yMin: 1388, yMax: 1525, toBand: [1375, 1532], to: 'B3', note: 'the high street east into Kingsreach' },
     { edge: 'right', yMin: 1958, yMax: 2022, toBand: [1898, 2002], to: 'B3', note: 'the middle lane east into Kingsreach' },
     { edge: 'right', yMin: 2448, yMax: 2552, toBand: [2458, 2572], to: 'B3', note: 'the southern road east into Kingsreach' },
-    { edge: 'left', yMin: 638, yMax: 682, toBand: [655, 685], to: 'B1', note: 'the northern lane west into West Kingsreach' },
-    { edge: 'left', yMin: 1438, yMax: 1542, toBand: [1455, 1525], to: 'B1', note: 'the road west into West Kingsreach' },
-    { edge: 'left', yMin: 1888, yMax: 1962, toBand: [1895, 1945], to: 'B1', note: 'the southern lane west into West Kingsreach' },
+    { edge: 'left', yMin: 638, yMax: 682, toBand: [640, 713], to: 'B1', note: 'the northern lane west into West Kingsreach' },
+    { edge: 'left', yMin: 1438, yMax: 1542, toBand: [1387, 1550], to: 'B1', note: 'the road west into West Kingsreach' },
+    { edge: 'left', yMin: 1888, yMax: 1962, toBand: [1850, 2000], to: 'B1', note: 'the southern lane west into West Kingsreach' },
     { edge: 'top', xMin: 1425, xMax: 1522, to: 'A2', note: 'the road north through the gate into the mountains' },
   ],
 };
