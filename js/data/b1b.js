@@ -986,21 +986,27 @@ export default {
   // double, swing-away vs fixed side). Each hinge sits on a wall end, the leaf
   // spans the doorway; see world.js's doors section for the fields.
   doors: [
-    // Chapel north doors: a DOUBLE wrought bar gate, swings away from you.
-    { id: 'b1b_chapel_w', group: 'b1b_chapel', label: 'Chapel Gates', style: 'bars', hinge: { x: 1434, y: 1785 }, angle: 0, length: 62 },
-    { id: 'b1b_chapel_e', group: 'b1b_chapel', label: 'Chapel Gates', style: 'bars', hinge: { x: 1558, y: 1785 }, angle: 180, length: 62 },
-    // South-west tomb room: a plain riveted plate, swings away from you.
-    { id: 'b1b_gate_sw', style: 'plate', width: 16, hinge: { x: 690, y: 2246 }, angle: 90, length: 112 },
-    // South-east tomb room: a strapped (banded) plate, swings away from you.
-    { id: 'b1b_gate_se', style: 'banded', width: 18, hinge: { x: 2310, y: 2228 }, angle: 90, length: 90 },
-    // North-west crypt room: a single bar gate that only swings INTO the room.
-    { id: 'b1b_gate_nw', style: 'bars', swing: 1, hinge: { x: 580, y: 966 }, angle: 90, length: 116 },
+    // All four doorways: double wrought-iron bar gates that swing away from you,
+    // locked with a Halls of the Dead Key (or a lockpick).
+    { id: 'b1b_chapel_w', group: 'b1b_chapel', key: 'halls_of_the_dead_key', style: 'bars', hinge: { x: 1434, y: 1785 }, angle: 0, length: 62 },
+    { id: 'b1b_chapel_e', group: 'b1b_chapel', key: 'halls_of_the_dead_key', style: 'bars', hinge: { x: 1558, y: 1785 }, angle: 180, length: 62 },
+    { id: 'b1b_sw_n', group: 'b1b_sw', key: 'halls_of_the_dead_key', style: 'bars', hinge: { x: 690, y: 2246 }, angle: 90, length: 56 },
+    { id: 'b1b_sw_s', group: 'b1b_sw', key: 'halls_of_the_dead_key', style: 'bars', hinge: { x: 690, y: 2358 }, angle: 270, length: 56 },
+    { id: 'b1b_se_n', group: 'b1b_se', key: 'halls_of_the_dead_key', style: 'bars', hinge: { x: 2310, y: 2228 }, angle: 90, length: 45 },
+    { id: 'b1b_se_s', group: 'b1b_se', key: 'halls_of_the_dead_key', style: 'bars', hinge: { x: 2310, y: 2318 }, angle: 270, length: 45 },
+    { id: 'b1b_nw_n', group: 'b1b_nw', key: 'halls_of_the_dead_key', style: 'bars', hinge: { x: 580, y: 966 }, angle: 90, length: 58 },
+    { id: 'b1b_nw_s', group: 'b1b_nw', key: 'halls_of_the_dead_key', style: 'bars', hinge: { x: 580, y: 1082 }, angle: 270, length: 58 },
   ],
 
   npcs: [],
   interactables: [
     { id: 'b1b_exit', x: 1500, y: 2900, range: 130, label: 'Climb to the Mausoleum', caveExit: true, exitTo: { scene: 'B1', x: 860, y: 770 } },
     { id: 'b1b_hole', x: 1480, y: 410, range: 235, label: 'Climb Down', cave: 'B1C' },
+    // Test keys (2026-12-05): three Halls of the Dead Keys lying in the chapel
+    // just above the entry stairs. Drawn on the floor; picked up with Space.
+    { id: 'b1b_key_1', x: 1390, y: 2380, range: 90, label: 'Key', sprite: 'assets/images/halls_of_the_dead_key_overhead.png', reward: { item: 'halls_of_the_dead_key', qty: 1 }, message: 'You pick up a Halls of the Dead Key.' },
+    { id: 'b1b_key_2', x: 1500, y: 2420, range: 90, label: 'Key', sprite: 'assets/images/halls_of_the_dead_key_overhead.png', reward: { item: 'halls_of_the_dead_key', qty: 1 }, message: 'You pick up a Halls of the Dead Key.' },
+    { id: 'b1b_key_3', x: 1610, y: 2380, range: 90, label: 'Key', sprite: 'assets/images/halls_of_the_dead_key_overhead.png', reward: { item: 'halls_of_the_dead_key', qty: 1 }, message: 'You pick up a Halls of the Dead Key.' },
   ],
   exits: [
   ],

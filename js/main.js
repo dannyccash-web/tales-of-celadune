@@ -6385,6 +6385,41 @@ async function boot() {
   // Readable headstones (B1's graveyard, 2026-11-16): an interactable with
   // `headstone: true` + `inscription` opens a text-only window with the
   // epitaph. Nothing to collect, nothing saved; read them as often as you like.
+  function openGate(gate) {
+    const r = world.toggleDoor(gate);
+    if (r.ok) audio.sfx(r.opening ? audio.SFX.gate : audio.SFX.door, 0.9);
+    return r;
+  }
+  function useGate(gate) {
+    if (world.doorBusy(gate)) return;
+    if (!gate.key) {
+      const r = openGate(gate);
+      if (r.blocked) { audio.sfx(audio.SFX.denied); ui.toast('Step out of the gateway first.'); }
+      return;
+    }
+    const keyDef = ITEMS[gate.key];
+    if (inventory.some((e) => e.id === gate.key && e.qty > 0)) {
+      removeItem(gate.key, 1, true);
+      openGate(gate);
+      ui.toast(`You used the ${keyDef ? keyDef.name : 'key'}.`);
+      return;
+    }
+    if (inventory.some((e) => e.id === 'lockpicks' && e.qty > 0)) {
+      ui.openDialog({
+        id: 'locked_gate', name: 'Gate', role: '', noPortrait: true,
+        dialog: { line: 'The gate is locked. You could work the lock with one of your lockpicks.', responses: ['Use a lockpick.', 'Leave it.'] },
+      }, null, (v, index) => {
+        if (index === 0) {
+          removeItem('lockpicks', 1, true);
+          setTimeout(() => { openGate(gate); ui.toast('You used a lockpick.'); }, 0); // after the prompt closes
+        }
+      });
+      return;
+    }
+    audio.sfx(audio.SFX.denied);
+    ui.toast('The gate is locked.');
+  }
+
   function openHeadstone(item) {
     ui.openDialog({
       id: item.id, name: 'Headstone', role: '', noPortrait: true,
@@ -6537,22 +6572,11 @@ async function boot() {
     const npc = world.nearestNpcInRange();
     if (npc) { openNpcDialog(npc); return; }
 
-    // Hinged iron gates (2026-12-05): Space opens or shuts one (both leaves of
-    // a double gate). An 'away' gate swings away from you; a fixed-side gate
-    // won't swing into someone standing in its arc.
+    // Hinged iron gates (2026-12-05). A gate with a `key` is locked: its key
+    // opens it (and is used up), or a lockpick if you've no key; either way it
+    // then stays open for good. A keyless gate just opens and shuts.
     const gate = world.nearestDoorInRange();
-    if (gate) {
-      const r = world.toggleDoor(gate);
-      if (r.busy) return;
-      if (r.blocked) {
-        audio.sfx(audio.SFX.denied);
-        ui.toast('Step out of the gateway first.');
-        return;
-      }
-      audio.sfx(audio.SFX.door, 0.8);
-      requestAutosave();
-      return;
-    }
+    if (gate) { useGate(gate); return; }
 
     const chest = world.nearestChestInRange();
     if (chest) {

@@ -521,6 +521,15 @@ const ITEMS = {
     description: 'A small oil portrait of a dark-haired woman, wrapped in oilcloth against the sea. Salvaged from the wreck — clearly someone treasured it.',
     questItem: true,
   },
+  // Dungeon keys (2026-12-05): each opens one gate in its own dungeon and is
+  // used up. Gates name the key they take with `key:` (see world.js doors).
+  halls_of_the_dead_key: {
+    id: 'halls_of_the_dead_key',
+    name: 'Halls of the Dead Key',
+    image: 'assets/images/halls_of_the_dead_key.png',
+    description: 'A heavy iron key, cold to the touch and green at the edges. It fits the gates of the Halls of the Dead, and nothing else.',
+    questItem: true,
+  },
   lockpicks: {
     id: 'lockpicks',
     name: 'Lockpicks',

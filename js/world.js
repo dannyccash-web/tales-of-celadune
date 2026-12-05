@@ -51,12 +51,14 @@ function circleRectOverlap(cx, cy, r, b) {
 // 0 = east, 90 = south), length, width?, style: 'plate'|'banded'|'bars',
 // swing?: 'away' (default: opens away from whoever opens it) | 1 | -1 (fixed
 // side: +1 turns clockwise on screen), openAngle? (deg, default 90), group?
-// (leaves that open together, e.g. a double gate), label? }.
+// (leaves that open together, e.g. a double gate), label? (default 'Gate'),
+// key? (item id: the gate is locked, needs that key or a lockpick, and once
+// opened stays open for good) }.
 // The leaf is a thick line segment from the hinge; it blocks every body by
 // circle-vs-segment distance at its CURRENT angle, so it collides while it
 // swings and wherever it ends up. `t` runs 0 (shut) -> 1 (open).
 const GATE_RANGE = 80;  // player centre to the closed leaf line, to use a gate
-const GATE_OPEN_S = 0.65, GATE_CLOSE_S = 0.55;
+const GATE_OPEN_S = 1.8, GATE_CLOSE_S = 0.55; // opening matches the gate's creak
 function segPoint(px, py, ax, ay, bx, by) {
   const vx = bx - ax, vy = by - ay, L2 = vx * vx + vy * vy || 1;
   const u = Math.max(0, Math.min(1, ((px - ax) * vx + (py - ay) * vy) / L2));
@@ -512,6 +514,7 @@ export class World {
     let best = null, bd = GATE_RANGE;
     for (const d of this.doors) {
       if (d.t !== d.target) continue;
+      if (d.key && d.target === 1) continue; // a key gate, once opened, stays open (no label, no use)
       for (const t of d.t ? [0, d.t] : [0]) { // the doorway line, or the open leaf itself
         const [ax, ay, bx, by] = this.doorEnds(d, t);
         const { d: dist } = segPoint(this.player.x, this.player.y, ax, ay, bx, by);
@@ -1990,7 +1993,7 @@ export class World {
       const mx = ends.reduce((s2, e) => s2 + e[0] + e[2], 0) / (ends.length * 2);
       const my = ends.reduce((s2, e) => s2 + e[1] + e[3], 0) / (ends.length * 2);
       const top = Math.min(...ends.flatMap((e) => [e[1], e[3]]));
-      this.drawLabel(gate.label || 'Iron Gate', mx, Math.min(my - 26, top - 16));
+      this.drawLabel(gate.label || 'Gate', mx, Math.min(my - 26, top - 16));
     }
 
     // "Go Fishing" prompt above a fishing spot when the player's close enough
