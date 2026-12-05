@@ -2499,3 +2499,8 @@ Four dungeon levels under the west mausoleum in West Kingsreach (B1), from Danny
 - Keyless gates (no `key`) still open AND shut as in round 1.
 - Verified in a real browser: picking up all three keys, each key opening a gate with the toast and the sound loading, gates staying open with no label, "The gate is locked." with neither key nor picks, the lockpick prompt opening the last gate, open gates surviving save + reload. `_verify_b1_npcs`/`_verify_b2b3` unaffected (no other scene has doors).
 
+## B1B candles visible, floor gas moving (2026-12-05, round 3)
+
+- **Candle flames were there but tiny** (scale 0.3: ~2px particles rising 7px, invisible). All 25 B1B candle `fires` are now `scale 0.55, rise 24, width 3, count 10, speed 1.4, glow 2.2`, which sits right on each painted flame with a soft warm halo. **New fire field `glow`** (world.js, default 1): multiplies the base glow radius; use ~2 for candles.
+- **Floor gas looked frozen** (rise 90 at speed 0.07 = ~6px/s). The 11 floor wisps now rise 170-210px at speed 0.08-0.1 with alternating drift (±22-30), baseR 13 / growR 44, alpha 0.14: the same motion as the chasm plumes (rise 210-300, growR 62, alpha 0.2), a bit smaller and fainter.
+

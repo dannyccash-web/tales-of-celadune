@@ -389,6 +389,7 @@ export class World {
       count: f.count ?? 12, // flame particles
       speed: f.speed ?? 1.1,// life-cycles per second (flicker rate)
       scale: f.scale ?? 1,  // overall size multiplier
+      glow: f.glow ?? 1,    // base glow radius multiplier (candles use a wider, softer halo)
       seed: f.seed ?? i * 0.37,
     }));
   }
@@ -1737,7 +1738,7 @@ export class World {
     ctx.globalCompositeOperation = 'lighter';
 
     // Base glow pool
-    const glowR = 15 * f.scale;
+    const glowR = 15 * f.scale * f.glow;
     const glow = ctx.createRadialGradient(baseX, baseY, 0, baseX, baseY, glowR);
     glow.addColorStop(0, 'rgba(255,170,70,0.45)');
     glow.addColorStop(1, 'rgba(255,120,40,0)');
