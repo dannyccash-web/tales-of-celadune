@@ -527,7 +527,7 @@ const ITEMS = {
     id: 'halls_of_the_dead_key',
     name: 'Halls of the Dead Key',
     image: 'assets/images/halls_of_the_dead_key.png',
-    description: 'A heavy iron key, cold to the touch and green at the edges. It fits the gates of the Halls of the Dead, and nothing else.',
+    description: 'A heavy brass key with a skull worked into its bow, cold to the touch. It fits the gates of the Halls of the Dead, and nothing else.',
     questItem: true,
   },
   lockpicks: {
