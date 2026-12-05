@@ -100,6 +100,33 @@ export default {
   // until it strikes). Frail like a blight rat but FAST (high speed → usually
   // acts first) and comes in numbers. Portrait cave_bat.png; no `background`,
   // so its fight uses the scene's battleBackground (the cave backdrop).
+  // Necrotic Rat / Necrotic Bat (B1B, the Land of the Dead, 2026-12-05, Danny):
+  // the ordinary rat and bat after the green gas has had them. "A little
+  // tougher": double the health, +1 attack, 1-2 damage, a slightly fatter purse.
+  // Dead flesh, so the Spider Fang's poison does nothing (not poisonable).
+  necrotic_rat: {
+    id: 'necrotic_rat',
+    name: 'Necrotic Rat',
+    portrait: 'assets/images/necrotic_rat.png',
+    health: 4,
+    attack: 2,
+    defense: 1,
+    speed: 8,
+    damage: { min: 1, max: 2 },
+    drops: { gold: { min: 3, max: 5 } },
+  },
+  necrotic_bat: {
+    id: 'necrotic_bat',
+    name: 'Necrotic Bat',
+    portrait: 'assets/images/necrotic_bat.png',
+    health: 4,
+    attack: 2,
+    defense: 1,
+    speed: 12,
+    damage: { min: 1, max: 2 },
+    drops: { gold: { min: 2, max: 4 } },
+  },
+
   cave_bat: {
     id: 'cave_bat',
     name: 'Cave Bat',

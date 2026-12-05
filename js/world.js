@@ -428,7 +428,7 @@ export class World {
     let best = null;
     let bestDist = Infinity;
     for (const npc of this.npcs) {
-      if (npc.atHome || npc.defeated || npc.creature || npc.hidden) continue; // creatures attack, not talk; hidden ones aren't there yet
+      if (npc.atHome || npc.defeated || npc.creature || npc.hidden || npc.leaving) continue; // creatures attack, not talk; hidden ones aren't there yet; `leaving` = a ghost on her scripted walk out
       const d = Math.hypot(npc.x - this.player.x, npc.y - this.player.y);
       // `reach` (2026-11-11): an npc can be talked to from further than
       // INTERACT_RANGE, e.g. B3's chickens, spoken to over their pen fence.
@@ -596,7 +596,7 @@ export class World {
     // Body-vs-body is circle-vs-circle: overlap when centres are closer than the
     // sum of the two radii (both COLLIDER/2, so < COLLIDER).
     for (const b of [this.player, ...this.npcs]) {
-      if (b === self || b.atHome || b.defeated || b.hidden) continue; // a hidden NPC has no body to bump into
+      if (b === self || b.atHome || b.defeated || b.hidden || b.noBody) continue; // a hidden NPC has no body to bump into; `noBody` = a ghost the player walks through (B1B's Maelis)
       // Unjam (2026-11-08): an NPC whose walk has stalled is briefly "ghosting"
       // (see updateRoutine's goto watchdog) and passes through other NPCs. The
       // player is never ghosted through, either way.
@@ -1392,9 +1392,13 @@ export class World {
     ctx.globalCompositeOperation = 'multiply';
     if (style === 'bars') {
       // Light passes between the bars: a dashed shadow (rail + one blob per bar).
+      // One path, one fill: every separate fill under ctx.filter is its own
+      // blur pass, which made B1B's six gates crawl (2026-12-05).
       ctx.fillStyle = 'rgba(0,0,0,0.5)';
-      ctx.fillRect(0, -2, L, 4);
-      for (let x = 6; x < L - 3; x += 11) { ctx.beginPath(); ctx.arc(x, 0, 3.4, 0, Math.PI * 2); ctx.fill(); }
+      ctx.beginPath();
+      ctx.rect(0, -2, L, 4);
+      for (let x = 6; x < L - 3; x += 11) { ctx.moveTo(x + 3.4, 0); ctx.arc(x, 0, 3.4, 0, Math.PI * 2); }
+      ctx.fill();
     } else {
       ctx.fillStyle = 'rgba(0,0,0,0.65)';
       leafPath(ctx); ctx.fill();

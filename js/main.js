@@ -498,6 +498,9 @@ async function boot() {
     'assets/images/queen_cragclaw.png',
     'assets/images/rootweaver.png', // D4 rootweaver — an ambush enemy, not in a `battles` list
     'assets/images/cave_bat.png', // D4B cave bat — an ambush enemy, not in a `battles` list
+    'assets/images/necrotic_bat.png', // B1B necrotic bat/rat — ambush enemies
+    'assets/images/necrotic_rat.png',
+    'assets/images/maelis_graymantle.png', // Maelis's ghost in B1B speaks on approach
     'assets/images/cave_spider.png', // D4B cave spider — a roaming creature enemy (aggro, not in `battles`)
     'assets/images/mireman_king.png', // C1D Mireman King — roaming creature boss (aggro, not in `battles`)
     'assets/images/thornback_boar.png', // C2 thornback boars — roaming creature enemies (aggro, not in `battles`)
@@ -5466,6 +5469,7 @@ async function boot() {
     if (npc.demonRoyal) onClose = () => fightDemonRoyal(npc.id); // any exit = a fight
     // Once she has the locket, closing her window (any route) sends her into the mausoleum.
     if (npc.id === 'maelis_graymantle') onClose = () => { if (maelisGone) vanishMaelis(); };
+    if (MAELIS_GHOST_LINES[npc.id]) onClose = () => startGhostWalk(npc);
     if (npc.isPlace) {
       ui.openDialog(buildPlaceView(npc), onClose, (npcView, index) => applyPlaceResponse(npc, npcView, index));
       return;
@@ -5486,6 +5490,7 @@ async function boot() {
     else if (npc.id === 'arjun_talwar') dialog = buildArjunDialog(npc);
     else if (npc.id === 'ade_thornwick') dialog = buildAdeDialog(npc);
     else if (npc.id === 'maelis_graymantle') dialog = buildMaelisDialog(npc);
+    else if (MAELIS_GHOST_LINES[npc.id]) { const g = MAELIS_GHOST_LINES[npc.id]; dialog = { line: g.line, responses: [g.response] }; }
     else if (npc.id === 'ketta_slatebrook') dialog = buildKettaDialog();
     else if (npc.id === 'dessa_flintmere') dialog = buildDessaDialog(npc);
     else if (npc.id === 'hagen_ironshale') dialog = buildHagenDialog(npc);
@@ -6427,6 +6432,68 @@ async function boot() {
     }, null, () => {});
   }
 
+  // Sarcophagi (B1B, 2026-12-05, Danny): `sarcophagus: true` interactables on
+  // every lid carved with a figure. Searching one shifts the lid once; its
+  // `contents` is { gold: n }, { item: id } or nothing (empty). After that
+  // it's `collected` (saved per scene) and just reports its emptyMessage.
+  function openSarcophagus(item) {
+    if (item.collected) { ui.toast(item.emptyMessage || 'The sarcophagus is empty.'); return; }
+    const c = item.contents || {};
+    let line = 'You set your shoulder to the heavy lid and shove it aside a hand’s breadth. Grey dust rolls out. Inside there is only a skeleton, its hands folded on its chest. Nothing else.';
+    if (c.gold) {
+      line = `You shove the heavy lid aside a hand’s breadth. Among the bones and rotted cloth, a few coins glint. (Gained ${c.gold} gold.)`;
+      addGold(c.gold);
+    } else if (c.item) {
+      line = `You shove the heavy lid aside a hand’s breadth. Tucked between the skeleton’s folded hands is a ${ITEMS[c.item]?.name || 'something'}.`;
+      addItem(c.item, 1, true);
+      ui.showReceivedItem(ITEMS[c.item]);
+    }
+    item.collected = true;
+    audio.sfx(audio.SFX.door);
+    ui.openDialog({
+      id: item.id, name: 'Sarcophagus', role: '', noPortrait: true,
+      dialog: { line, responses: ['Step back.'] },
+    }, null, () => {});
+  }
+
+  // Maelis's ghost in the crypt (B1B, 2026-12-05, Danny). Two `ghostOf:
+  // 'maelis'` npcs that speak on approach (proximityTalk); when the window
+  // closes, she walks to `ghostWalk` (through gates and walls, she has
+  // `noBody`) while fading out, and is then `defeated` so she never returns
+  // (saved with the scene's npcsDefeated).
+  const MAELIS_GHOST_LINES = {
+    maelis_b1b_x: { line: 'The cold comes first, then the light: Maelis, standing among the tombs as if she has been waiting there a long time. ...Something disturbs the dead. ...Follow. ...Follow.', response: 'Follow her.' },
+    maelis_b1b_y: { line: 'She is waiting again at the edge of the broken floor, the green mist curling through her ribs. One finger of bone points down into the dark. ...Descend. ...Descend.', response: 'Nod.' },
+  };
+  let ghostWalks = [];
+  function startGhostWalk(npc) {
+    const live = world.npcs.find((n) => n.id === npc.id) || npc;
+    if (live.leaving || live.defeated) return;
+    live.leaving = true;
+    live.proximityTalk = false;
+    live.speed = 0; // world.js leaves her alone; this walk moves her
+    ghostWalks.push({ npc: live, world, tx: live.ghostWalk.x, ty: live.ghostWalk.y, t: 0 });
+  }
+  function updateGhostWalks(dt) {
+    ghostWalks = ghostWalks.filter((g) => {
+      if (g.world !== world) { g.npc.defeated = true; return false; } // left the scene mid-walk
+      const n = g.npc;
+      const dx = g.tx - n.x, dy = g.ty - n.y, d = Math.hypot(dx, dy);
+      const step = 75 * dt;
+      if (d > step) {
+        n.x += (dx / d) * step; n.y += (dy / d) * step;
+        n.rotation = Math.atan2(-dx, dy); // face the way she walks (0 = south)
+        n.moving = true; n.walkTimer = (n.walkTimer || 0) + dt;
+      } else { n.x = g.tx; n.y = g.ty; n.moving = false; }
+      g.t += dt;
+      // Fully there for the first part of the walk, then fades to nothing.
+      const total = Math.max(1.2, Math.hypot(g.tx - (n._ghostSX ??= n.x), g.ty - (n._ghostSY ??= n.y)) / 75);
+      n.alpha = Math.max(0, Math.min(1, 1 - (g.t - total * 0.45) / (total * 0.65)));
+      if (n.alpha <= 0) { n.defeated = true; n.leaving = false; return false; }
+      return true;
+    });
+  }
+
   // The cornfield beside D3's main road (2026-11-24, Danny): walking past it
   // offers to pick corn. Capped at CORN_MAX ears for the whole game
   // (cornPicked, persisted), so it can't be farmed.
@@ -6594,6 +6661,7 @@ async function boot() {
       // toss a coin), so intercept it before any reward/collect handling.
       if (item.well) { openWellDialog(); return; }
       if (item.headstone) { openHeadstone(item); return; }
+      if (item.sarcophagus) { openSarcophagus(item); return; }
       if (item.ghost === 'osric') { openOsricGhost(); return; }
       if (item.cornfield) { openCornfield(); return; }
       if (item.cave) { enterCave(item.cave, item.enterAt); return; }   // overworld -> cave (enterAt: a specific mouth)
@@ -7065,6 +7133,7 @@ async function boot() {
     // they don't render over the overlay (2026-07-28, the "Old Barn" label bug).
     world.suppressLabels = modalLock || ridingFerry || !!liveSong; // no name labels over the crossing or a song
     world.update(dt, input, locked, modalLock);
+    if (!modalLock) updateGhostWalks(dt); // Maelis's ghost walking off in B1B
     // Runs AFTER world.update, which zeroes player.moving/walkTimer every frame
     // while input is locked — the cutscene sets both itself so the walk-flip
     // still plays while the player steps on and off the raft. One frame of
