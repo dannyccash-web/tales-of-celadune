@@ -2532,3 +2532,10 @@ Danny's new `B1B_Background.jpg` (walls, rubble, the north-west and east rooms r
 - **B1B fights** use Danny's `B1B_Battle_Background.jpg` (1920x1080, the crypt with sarcophagi and green mist) via the scene's `battleBackground`; preloaded with the other battle backdrops.
 - **Sword of Swiftness:** the second blow only lands on the SAME foe, and only if the first blow didn't kill it. If the first blow kills, there is no second blow (it used to move on to the next enemy still standing). main.js `playerAttack`. Item description now says "two swings at the same foe." Supersedes the 2026-12-03 note that the second blow moves to the next foe.
 - Verified in headless Chrome: a B1B fight shows the new backdrop; Swiftness killing a 2 HP rat with the first blow leaves the second rat untouched.
+
+## B1B sarcophagi without dialog, bigger candles, floor gas like the chasm (2026-12-05, round 7)
+
+- **Sarcophagi open no window any more** (main.js `openSarcophagus`): the door/lid sound, then a top banner. Empty: "Empty." Gold: "You found N gold." with the coin sound ~0.45s after the lid. Key: the catch-style reveal (catch sound + `ui.showCatch`, big image + "You found a Halls of the Dead Key in the sarcophagus!"), like Marisol's portrait or a fish. Searched ones toast "Empty." (`emptyMessage`).
+- **Candles:** all 25 B1B `fires` scale 0.55 → 0.7, rise 30, width 3.5, count 11, glow 2.6.
+- **Floor gas:** one wisp per green patch (9; the two doubled patches merged at (919,299) and (1979,1134)), same motion/opacity as the chasm plumes (count 12, alternating drift ±26-34, speed 0.07-0.09, alpha 0.2), a bit smaller (rise 160-220, baseR 12, growR 46 vs the chasm's 210-300 / 16 / 62).
+- Verified in headless Chrome: empty / gold / key sarcophagi (no dialog, banners, key reveal), candles and floor gas on screen; no errors.

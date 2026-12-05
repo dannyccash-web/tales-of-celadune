@@ -6438,24 +6438,26 @@ async function boot() {
   // `contents` is { gold: n }, { item: id } or nothing (empty). After that
   // it's `collected` (saved per scene) and just reports its emptyMessage.
   function openSarcophagus(item) {
-    if (item.collected) { ui.toast(item.emptyMessage || 'The sarcophagus is empty.'); return; }
+    if (item.collected) { ui.toast(item.emptyMessage || 'Empty.'); return; }
+    // No dialog window (2026-12-05, Danny): the lid sound, then a top banner;
+    // gold adds the coin sound; a key gets the big catch-style reveal.
     const c = item.contents || {};
-    let line = 'You set your shoulder to the heavy lid and shove it aside a hand’s breadth. Grey dust rolls out. Inside there is only a skeleton, its hands folded on its chest. Nothing else.';
-    if (c.gold) {
-      line = `You shove the heavy lid aside a hand’s breadth. Among the bones and rotted cloth, a few coins glint. (Gained ${c.gold} gold.)`;
-      addGold(c.gold);
-    } else if (c.item) {
-      line = `You shove the heavy lid aside a hand’s breadth. Tucked between the skeleton’s folded hands is a ${ITEMS[c.item]?.name || 'something'}.`;
-      addItem(c.item, 1, true);
-      ui.showReceivedItem(ITEMS[c.item]);
-    }
     item.collected = true;
     audio.sfx(audio.SFX.door);
-    ui.openDialog({
-      id: item.id, name: 'Sarcophagus', role: '', noPortrait: true,
-      dialog: { line, responses: ['Step back.'] },
-    }, null, () => {});
+    if (c.gold) {
+      setTimeout(() => addGold(c.gold), 450); // coins after the lid
+      ui.toast(`You found ${c.gold} gold.`);
+    } else if (c.item) {
+      addItem(c.item, 1, true);
+      setTimeout(() => {
+        audio.sfx(audio.SFX.catch);
+        ui.showCatch(ITEMS[c.item], `You found a ${ITEMS[c.item]?.name || 'something'} in the sarcophagus!`);
+      }, 350);
+    } else {
+      ui.toast('Empty.');
+    }
   }
+
 
   // Maelis's ghost in the crypt (B1B, 2026-12-05, Danny). Two `ghostOf:
   // 'maelis'` npcs that speak on approach (proximityTalk); when the window
