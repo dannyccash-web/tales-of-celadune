@@ -23,7 +23,7 @@ export default {
   spawn: { x: 1500, y: 2700 },
   returns: 'B1',
   music: 'cave',
-  battleBackground: 'assets/images/cave_background.jpg',
+  battleBackground: 'assets/images/B1B_Battle_Background.jpg', // every fight here (2026-12-05)
   obstacles: [
     // 2026-12-05 (round 5): Danny's collision markup applied (B1B_Collision.jpg, blue = walkable, yellow = blocked)
     { x: 0, y: 0, w: 3000, h: 130 },

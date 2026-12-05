@@ -2526,3 +2526,9 @@ Danny's new `B1B_Background.jpg` (walls, rubble, the north-west and east rooms r
 - **The north hall is now only reachable through the walled hall south of the hole** (Danny's strokes close the gap by the NE coffin and the NE room), so the route is: chapel key (sarcophagus) → chapel gate; south-west chest key + the north-east floor key (2300,688, in the dead-end passage off the east hall, still reachable) → west gate → mid gate → north hall and the hole. Verified no softlock: each gate's near side is reachable before its key is needed.
 - `b1b_sarc_sw1` range 140 → 165 (its nearest standable point is now 140px away).
 - Verified: engine BFS at each gate stage, every retreat point clear, spawn / exit / B1C landing clear; headless Chrome loads B1B and walks up the stairs into the chapel, no errors. Overlay regenerated at `assets/images/B1B_Walkable_Overlay.jpg` (gitignored).
+
+## B1B battle backdrop, Swiftness no longer carries over (2026-12-05, round 6)
+
+- **B1B fights** use Danny's `B1B_Battle_Background.jpg` (1920x1080, the crypt with sarcophagi and green mist) via the scene's `battleBackground`; preloaded with the other battle backdrops.
+- **Sword of Swiftness:** the second blow only lands on the SAME foe, and only if the first blow didn't kill it. If the first blow kills, there is no second blow (it used to move on to the next enemy still standing). main.js `playerAttack`. Item description now says "two swings at the same foe." Supersedes the 2026-12-03 note that the second blow moves to the next foe.
+- Verified in headless Chrome: a B1B fight shows the new backdrop; Swiftness killing a 2 HP rat with the first blow leaves the second rat untouched.

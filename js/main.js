@@ -518,6 +518,7 @@ async function boot() {
     'assets/images/slagkin_brute.png',
     'assets/images/cinderwing.png', // Kazharoth's summons
     'assets/images/emberwisp.png',
+    'assets/images/B1B_Battle_Background.jpg', // the crypt's battle backdrop (scene battleBackground)
     'assets/images/B4C_Battle_Background.jpg', // Molten Deep battle backdrops (scene battleBackground)
     'assets/images/B4D_Battle_Background.jpg',
     'assets/images/B4E_Battle_Background.jpg',
@@ -6144,14 +6145,14 @@ async function boot() {
     };
     const died = after(target, swingAt(target, strikes > 1 ? 'First blow:' : ''));
     const hold = died ? Math.max(DEATH_ANIM_MS, ENEMY_TURN_DELAY_MS) : ENEMY_TURN_DELAY_MS;
-    if (strikes > 1 && aliveEnemies().length) {
-      // The second blow follows the first after the usual pause; if the first
-      // foe fell, it goes to the next one still standing.
+    if (strikes > 1 && target.health > 0) {
+      // The second blow follows the first after the usual pause, at the same
+      // foe. If the first blow killed it, there is no second blow (2026-12-05,
+      // Danny: it no longer carries over to another enemy).
       setTimeout(() => {
         if (!battleState.active) return;
-        const t2 = target.health > 0 ? target : aliveEnemies()[0];
-        if (!t2) { advanceTurnAfter(0); return; }
-        const died2 = after(t2, swingAt(t2, 'Second blow:'));
+        if (target.health <= 0) { advanceTurnAfter(0); return; }
+        const died2 = after(target, swingAt(target, 'Second blow:'));
         advanceTurnAfter(died2 ? Math.max(DEATH_ANIM_MS, ENEMY_TURN_DELAY_MS) : ENEMY_TURN_DELAY_MS);
       }, hold);
       return;

@@ -655,7 +655,7 @@ const ITEMS = {
     id: 'sword_of_swiftness',
     name: 'Sword of Swiftness',
     image: 'assets/images/sword_of_swiftness.png',
-    description: 'A slender, impossibly light blade of Rodrigo’s own design. It moves so quickly that every attack gets two swings. It cannot be enchanted.',
+    description: 'A slender, impossibly light blade of Rodrigo’s own design. It moves so quickly that every attack gets two swings at the same foe. It cannot be enchanted.',
     questItem: false,
     slot: 'mainhand',
     damage: { min: 4, max: 6 }, // 6-8 -> 4-6 (2026-12-03, Danny): two swings made it the best weapon by far
