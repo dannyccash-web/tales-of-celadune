@@ -2539,3 +2539,12 @@ Danny's new `B1B_Background.jpg` (walls, rubble, the north-west and east rooms r
 - **Candles:** all 25 B1B `fires` scale 0.55 → 0.7, rise 30, width 3.5, count 11, glow 2.6.
 - **Floor gas:** one wisp per green patch (9; the two doubled patches merged at (919,299) and (1979,1134)), same motion/opacity as the chasm plumes (count 12, alternating drift ±26-34, speed 0.07-0.09, alpha 0.2), a bit smaller (rise 160-220, baseR 12, growR 46 vs the chasm's 210-300 / 16 / 62).
 - Verified in headless Chrome: empty / gold / key sarcophagi (no dialog, banners, key reveal), candles and floor gas on screen; no errors.
+
+## B1C redrawn: new layout, collision, candles, green gas (2026-12-05, round 8)
+
+- **New `B1C_Background.jpg`** (Danny, 3000×3000, a NEW layout): a rubble cave across the top (arrival), a paved hall down the middle between walled side rooms (sarcophagi, alchemy tables, wall sconces), three bridges a side over green mist chasms to a cave ring round the edge, stairs off the bottom edge to B1D.
+- **Collision regenerated** (no walkable guide): a random forest trained on hand boxes from THIS map (the m3 forest from the old art failed on it), void/mist forced solid, then the thin room walls (with their doorways to the hall and the bridges) and the furniture stamped by hand (lists in the session's `cfg_B1C.json`, not kept), and the 36px reachability flood from the spawn. 1024 rects. Approximate: a Danny markup (blue = walkable, yellow = blocked) is the fix. Overlay: `assets/images/B1C_Walkable_Overlay.jpg` (gitignored).
+- Spawn (1495,330); Climb Up moved to (1495,190) (still → B1B 1450,620). Bottom band x1438-1561 (B1D's top `toBand` updated to match).
+- **Candles:** seven `fires` on the wall sconces, B1B's look (scale 0.7, rise 30, width 3.5, count 11, glow 2.6).
+- **Green gas:** one floor wisp each on the two glowing cracks at the top and the stairwell (B1B's floor-wisp settings), and three plumes rising out of each of the eight chasm sections (B1B's chasm settings), 27 sources.
+- Verified: real-World BFS (spawn, Climb Up, the whole bottom band); headless Chrome: B1C at full speed, flames and gas on screen, B1C ↔ B1D by walking both ways. No errors.

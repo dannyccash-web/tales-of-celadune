@@ -1149,7 +1149,7 @@ export default {
   interactables: [
   ],
   exits: [
-    { edge: 'top', xMin: 1438, xMax: 1554, toBand: [1438, 1551], to: 'B1C', note: 'the stairs up to the Caverns' },
+    { edge: 'top', xMin: 1438, xMax: 1554, toBand: [1438, 1561], to: 'B1C', note: 'the stairs up to the Caverns' },
     { edge: 'bottom', xMin: 1425, xMax: 1541, toBand: [1438, 1554], to: 'B1E', note: 'the stairs down to the Soul Engine' },
   ],
 };
