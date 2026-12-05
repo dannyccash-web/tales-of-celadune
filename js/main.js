@@ -690,6 +690,10 @@ async function boot() {
       if (s.resale) n.resale = { ...s.resale };
       if (s.gold != null) n.gold = s.gold;
     });
+    (f.doors || []).forEach((s) => {
+      const d = (w.doors || []).find((x) => x.id === s.id);
+      if (d) { d.t = d.target = 1; d.dir = s.dir || 1; }
+    });
     // Restore chest state (2026-07-24): locked/emptied + remaining gold/items.
     (f.chests || []).forEach((s) => {
       const c = w.chests.find((x) => x.id === s.id);
@@ -1044,6 +1048,8 @@ async function boot() {
         // Chest state (2026-07-24): unlocked/emptied flags + remaining loot, so a
         // picked-open or half-looted chest returns exactly as left it.
         chests: (w.chests || []).map((c) => ({ id: c.id, locked: c.locked, gold: c.gold, items: c.items, emptied: c.emptied })),
+        // Open gates (2026-12-05): which leaves are open and which way each swung.
+        doors: (w.doors || []).filter((d) => d.target === 1).map((d) => ({ id: d.id, dir: d.dir })),
         places,
       };
     }
@@ -6530,6 +6536,23 @@ async function boot() {
     if (liveSong && !liveSong.ending) return; // listening; walk away to stop
     const npc = world.nearestNpcInRange();
     if (npc) { openNpcDialog(npc); return; }
+
+    // Hinged iron gates (2026-12-05): Space opens or shuts one (both leaves of
+    // a double gate). An 'away' gate swings away from you; a fixed-side gate
+    // won't swing into someone standing in its arc.
+    const gate = world.nearestDoorInRange();
+    if (gate) {
+      const r = world.toggleDoor(gate);
+      if (r.busy) return;
+      if (r.blocked) {
+        audio.sfx(audio.SFX.denied);
+        ui.toast('Step out of the gateway first.');
+        return;
+      }
+      audio.sfx(audio.SFX.door, 0.8);
+      requestAutosave();
+      return;
+    }
 
     const chest = world.nearestChestInRange();
     if (chest) {

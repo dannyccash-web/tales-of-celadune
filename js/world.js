@@ -46,6 +46,25 @@ function circleRectOverlap(cx, cy, r, b) {
 // Decodes a scene's entry in data/water.js into a Float32 flow field + a water
 // mask, plus shoreline contour chunks with bounding boxes for culling. Shared
 // per scene id (decoded once, not per World instance).
+// ---- Hinged doors & gates (2026-12-05) -----------------------------------
+// scene.doors: [{ id, hinge:{x,y}, angle (deg, closed direction from the hinge:
+// 0 = east, 90 = south), length, width?, style: 'plate'|'banded'|'bars',
+// swing?: 'away' (default: opens away from whoever opens it) | 1 | -1 (fixed
+// side: +1 turns clockwise on screen), openAngle? (deg, default 90), group?
+// (leaves that open together, e.g. a double gate), label? }.
+// The leaf is a thick line segment from the hinge; it blocks every body by
+// circle-vs-segment distance at its CURRENT angle, so it collides while it
+// swings and wherever it ends up. `t` runs 0 (shut) -> 1 (open).
+const GATE_RANGE = 80;  // player centre to the closed leaf line, to use a gate
+const GATE_OPEN_S = 0.65, GATE_CLOSE_S = 0.55;
+function segPoint(px, py, ax, ay, bx, by) {
+  const vx = bx - ax, vy = by - ay, L2 = vx * vx + vy * vy || 1;
+  const u = Math.max(0, Math.min(1, ((px - ax) * vx + (py - ay) * vy) / L2));
+  const cx = ax + vx * u, cy = ay + vy * u;
+  return { d: Math.hypot(px - cx, py - cy), cx, cy };
+}
+const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+
 const WATER_CACHE = {};
 function decodeWater(id) {
   const w = WATER[id];
@@ -160,6 +179,10 @@ export class World {
     // always starts with the raft at its scene-data mooring; where it ACTUALLY
     // is comes from the saved `ferrySide` flag, re-applied on scene entry.
     this.props = (scene.props || []).map((pr) => ({ ...pr }));
+    this.doors = (scene.doors || []).map((d) => ({
+      ...d, width: d.width || 12, t: d.open ? 1 : 0, target: d.open ? 1 : 0,
+      dir: typeof d.swing === 'number' ? d.swing : 1,
+    }));
     // Gates (2026-11-17, B4B's chasm bridge): an obstacle or prop may carry
     // `gate: '<name>'`. A gated obstacle blocks until main.js adds that name
     // here; a gated prop is only DRAWN once it's open. Per-instance, so a fresh
@@ -473,6 +496,69 @@ export class World {
     return best;
   }
 
+  // ---- Hinged doors & gates (2026-12-05) ----
+  doorAngle(d, t = d.t) {
+    return ((d.angle + d.dir * (d.openAngle ?? 90) * easeInOut(t)) * Math.PI) / 180;
+  }
+  doorEnds(d, t = d.t) {
+    const a = this.doorAngle(d, t);
+    return [d.hinge.x, d.hinge.y, d.hinge.x + Math.cos(a) * d.length, d.hinge.y + Math.sin(a) * d.length];
+  }
+  doorGroup(d) { return d.group ? this.doors.filter((x) => x.group === d.group) : [d]; }
+  doorBusy(d) { return this.doorGroup(d).some((x) => x.t !== x.target); }
+  // Nearest gate the player can use: distance to its SHUT line, so a long
+  // double gate can be worked from anywhere along it. Not while it's swinging.
+  nearestDoorInRange() {
+    let best = null, bd = GATE_RANGE;
+    for (const d of this.doors) {
+      if (d.t !== d.target) continue;
+      for (const t of d.t ? [0, d.t] : [0]) { // the doorway line, or the open leaf itself
+        const [ax, ay, bx, by] = this.doorEnds(d, t);
+        const { d: dist } = segPoint(this.player.x, this.player.y, ax, ay, bx, by);
+        if (dist < bd) { best = d; bd = dist; }
+      }
+    }
+    return best;
+  }
+  // Would leaf `d` touch any body at swing position t?
+  doorHitsBody(d, t) {
+    const [ax, ay, bx, by] = this.doorEnds(d, t);
+    const r = COLLIDER / 2 + d.width / 2;
+    return [this.player, ...this.npcs].some((b) => !b.atHome && !b.defeated && !b.hidden
+      && segPoint(b.x, b.y, ax, ay, bx, by).d < r - 1);
+  }
+  // Open or shut a gate (and the rest of its group). Returns { ok, opening,
+  // busy, blocked }. 'away' gates pick their side from where the player stands.
+  // A swinging leaf stops when it bumps someone and carries on once they move
+  // (updateDoors), so the only refusal is shutting a gate on someone standing
+  // in the doorway.
+  toggleDoor(d) {
+    const leaves = this.doorGroup(d);
+    if (leaves.some((l) => l.t !== l.target)) return { ok: false, busy: true };
+    const opening = leaves[0].target === 0;
+    if (opening) {
+      for (const l of leaves) {
+        if (typeof l.swing === 'number') { l.dir = l.swing; continue; }
+        const a = (l.angle * Math.PI) / 180;
+        const side = (this.player.x - l.hinge.x) * -Math.sin(a) + (this.player.y - l.hinge.y) * Math.cos(a);
+        l.dir = side > 0 ? -1 : 1;
+      }
+    } else if (leaves.some((l) => this.doorHitsBody(l, 0))) {
+      return { ok: false, opening, blocked: true };
+    }
+    for (const l of leaves) l.target = opening ? 1 : 0;
+    return { ok: true, opening };
+  }
+  updateDoors(dt) {
+    for (const d of this.doors) {
+      if (d.t === d.target) continue;
+      const step = dt / (d.target ? GATE_OPEN_S : GATE_CLOSE_S);
+      const next = d.target > d.t ? Math.min(d.target, d.t + step) : Math.max(d.target, d.t - step);
+      if (this.doorHitsBody(d, next)) continue; // someone stepped into the swing: wait for them
+      d.t = next;
+    }
+  }
+
   // Everything blocking a body at (x, y). `self` is excluded; player and all
   // NPCs block each other. Each blocker is returned with its center point.
   blockersAt(x, y, self) {
@@ -496,6 +582,12 @@ export class World {
       if (c.emptied) continue;
       const rect = { x: c.x - c.w / 2, y: c.y - c.h / 2, w: c.w, h: c.h };
       if (circleRectOverlap(x, y, r, rect)) out.push({ id: c, cx: c.x, cy: c.y });
+    }
+    // Hinged doors & gates: circle vs the leaf segment at its current angle.
+    for (const d of this.doors) {
+      const [ax, ay, bx, by] = this.doorEnds(d);
+      const hit = segPoint(x, y, ax, ay, bx, by);
+      if (hit.d < r + d.width / 2) out.push({ id: d, cx: hit.cx, cy: hit.cy });
     }
     // Body-vs-body is circle-vs-circle: overlap when centres are closer than the
     // sum of the two radii (both COLLIDER/2, so < COLLIDER).
@@ -543,6 +635,7 @@ export class World {
     this.pendingAggro = null;
     this.pendingApproach = null;
     this.pendingChaseTalk = null;
+    this.updateDoors(dt);
     const p = this.player;
     const preX = p.x, preY = p.y; // pre-move position for the camp membrane clamp
     let dx = 0, dy = 0;
@@ -1272,6 +1365,89 @@ export class World {
     ctx.restore();
   }
 
+  // Top-down iron gate leaf (2026-12-05). Drawn on the ground layer, under
+  // characters: a soft drop shadow offset down-right (fixed in world space,
+  // like the sprite shadows, but longer, since a gate stands tall), then the
+  // leaf in one of three styles, then the hinge post. Seen from above you get
+  // the leaf's top edge only, so depth comes from the gradient + the shadow.
+  drawDoor(d) {
+    const ctx = this.ctx;
+    const L = d.length, T = d.width, a = this.doorAngle(d);
+    const hx = d.hinge.x - this.cameraX, hy = d.hinge.y - this.cameraY;
+    if (hx < -L - 40 || hy < -L - 40 || hx > VIEW_W + L + 40 || hy > VIEW_H + L + 40) return;
+    const style = d.style || 'plate';
+    const SX = 8, SY = 10; // shadow offset
+    const leafPath = (c, inset = 0) => {
+      c.beginPath();
+      c.roundRect(inset, -T / 2 + inset, L - inset * 2, T - inset * 2, Math.min(4, T / 2));
+    };
+    // --- shadow ---
+    ctx.save();
+    ctx.translate(hx + SX, hy + SY); ctx.rotate(a);
+    ctx.filter = 'blur(3px)';
+    ctx.globalCompositeOperation = 'multiply';
+    if (style === 'bars') {
+      // Light passes between the bars: a dashed shadow (rail + one blob per bar).
+      ctx.fillStyle = 'rgba(0,0,0,0.5)';
+      ctx.fillRect(0, -2, L, 4);
+      for (let x = 6; x < L - 3; x += 11) { ctx.beginPath(); ctx.arc(x, 0, 3.4, 0, Math.PI * 2); ctx.fill(); }
+    } else {
+      ctx.fillStyle = 'rgba(0,0,0,0.65)';
+      leafPath(ctx); ctx.fill();
+    }
+    ctx.restore();
+    // --- leaf ---
+    ctx.save();
+    ctx.translate(hx, hy); ctx.rotate(a);
+    const across = (c0, c1, c2) => {
+      const g = ctx.createLinearGradient(0, -T / 2, 0, T / 2);
+      g.addColorStop(0, c0); g.addColorStop(0.45, c1); g.addColorStop(1, c2);
+      return g;
+    };
+    if (style === 'bars') {
+      // Wrought bar gate: the top rail, with a spear finial on every bar.
+      ctx.fillStyle = across('#6f747b', '#34373c', '#141518');
+      ctx.beginPath(); ctx.roundRect(0, -3, L, 6, 3); ctx.fill();
+      ctx.strokeStyle = 'rgba(0,0,0,0.6)'; ctx.lineWidth = 1; ctx.stroke();
+      for (let x = 6; x < L - 3; x += 11) {
+        ctx.beginPath(); ctx.moveTo(x, -5.5); ctx.lineTo(x + 3.2, 0); ctx.lineTo(x, 5.5); ctx.lineTo(x - 3.2, 0); ctx.closePath();
+        const g = ctx.createLinearGradient(x - 3, -5, x + 3, 5);
+        g.addColorStop(0, '#8b9097'); g.addColorStop(0.5, '#3d4046'); g.addColorStop(1, '#16171a');
+        ctx.fillStyle = g; ctx.fill();
+        ctx.strokeStyle = 'rgba(0,0,0,0.55)'; ctx.stroke();
+      }
+    } else if (style === 'banded') {
+      // Dark plate with lighter riveted straps across it.
+      ctx.fillStyle = across('#45484d', '#26282b', '#101113');
+      leafPath(ctx); ctx.fill();
+      for (let x = 10; x < L - 6; x += 22) {
+        ctx.fillStyle = across('#7c8188', '#4a4d52', '#1d1e21');
+        ctx.fillRect(x - 3, -T / 2, 6, T);
+        ctx.fillStyle = '#9ba0a7'; ctx.beginPath(); ctx.arc(x, 0, 1.6, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.strokeStyle = 'rgba(0,0,0,0.7)'; ctx.lineWidth = 1; leafPath(ctx, 0.5); ctx.stroke();
+    } else {
+      // Plain plate: a bevelled slab with a row of rivets.
+      ctx.fillStyle = across('#6a6f76', '#33363b', '#121315');
+      leafPath(ctx); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.18)'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(3, -T / 2 + 1.5); ctx.lineTo(L - 3, -T / 2 + 1.5); ctx.stroke();
+      ctx.strokeStyle = 'rgba(0,0,0,0.7)'; leafPath(ctx, 0.5); ctx.stroke();
+      for (let x = 12; x < L - 6; x += 18) {
+        ctx.fillStyle = '#1a1b1e'; ctx.beginPath(); ctx.arc(x + 0.6, 0.8, 1.9, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#8e939a'; ctx.beginPath(); ctx.arc(x, 0, 1.7, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    // Latch knob at the free end.
+    ctx.fillStyle = '#7d8289'; ctx.beginPath(); ctx.arc(L - 3, 0, 2.4, 0, Math.PI * 2); ctx.fill();
+    // Hinge post.
+    const hg = ctx.createRadialGradient(-2, -2, 1, 0, 0, T / 2 + 4);
+    hg.addColorStop(0, '#9da2a9'); hg.addColorStop(0.5, '#43464b'); hg.addColorStop(1, '#121315');
+    ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(0, 0, T / 2 + 3, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(0,0,0,0.7)'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.restore();
+  }
+
   drawLabel(text, x, y) {
     const ctx = this.labelCtx;
     ctx.save();
@@ -1697,6 +1873,8 @@ export class World {
     }
     for (const m of this.mists) this.drawMist(m);
 
+    for (const d of this.doors) this.drawDoor(d);
+
     // Layer 2: treasure chests (on the ground, so under characters), then NPCs,
     // then the player on top. Emptied chests are gone. Drawn via drawSprite so
     // they get the same multiply drop shadow as characters (rotation 0).
@@ -1802,6 +1980,17 @@ export class World {
       if (Math.hypot(c.x - p.x, c.y - p.y) < INTERACT_RANGE) {
         this.drawLabel(c.locked ? 'Locked Chest' : 'Chest', c.x, c.y - c.h / 2 - 8);
       }
+    }
+
+    // Gate label: one per gate (or per double gate), at the middle of the
+    // doorway, while the player is close enough to work it.
+    const gate = this.nearestDoorInRange();
+    if (gate) {
+      const ends = this.doorGroup(gate).map((g) => this.doorEnds(g, 0));
+      const mx = ends.reduce((s2, e) => s2 + e[0] + e[2], 0) / (ends.length * 2);
+      const my = ends.reduce((s2, e) => s2 + e[1] + e[3], 0) / (ends.length * 2);
+      const top = Math.min(...ends.flatMap((e) => [e[1], e[3]]));
+      this.drawLabel(gate.label || 'Iron Gate', mx, Math.min(my - 26, top - 16));
     }
 
     // "Go Fishing" prompt above a fishing spot when the player's close enough

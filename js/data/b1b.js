@@ -982,6 +982,21 @@ export default {
     { x: 1480, y: 440, count: 12, rise: 300, drift: 35, baseR: 16, growR: 62, speed: 0.08, alpha: 0.2, seed: 0.16, color: [120, 225, 140] },
     { x: 1575, y: 470, count: 12, rise: 240, drift: -50, baseR: 16, growR: 62, speed: 0.09, alpha: 0.2, seed: 0.45, color: [120, 225, 140] },
   ],
+  // Hinged iron gates (2026-12-05, a trial for Danny: three looks, single vs
+  // double, swing-away vs fixed side). Each hinge sits on a wall end, the leaf
+  // spans the doorway; see world.js's doors section for the fields.
+  doors: [
+    // Chapel north doors: a DOUBLE wrought bar gate, swings away from you.
+    { id: 'b1b_chapel_w', group: 'b1b_chapel', label: 'Chapel Gates', style: 'bars', hinge: { x: 1434, y: 1785 }, angle: 0, length: 62 },
+    { id: 'b1b_chapel_e', group: 'b1b_chapel', label: 'Chapel Gates', style: 'bars', hinge: { x: 1558, y: 1785 }, angle: 180, length: 62 },
+    // South-west tomb room: a plain riveted plate, swings away from you.
+    { id: 'b1b_gate_sw', style: 'plate', width: 16, hinge: { x: 690, y: 2246 }, angle: 90, length: 112 },
+    // South-east tomb room: a strapped (banded) plate, swings away from you.
+    { id: 'b1b_gate_se', style: 'banded', width: 18, hinge: { x: 2310, y: 2228 }, angle: 90, length: 90 },
+    // North-west crypt room: a single bar gate that only swings INTO the room.
+    { id: 'b1b_gate_nw', style: 'bars', swing: 1, hinge: { x: 580, y: 966 }, angle: 90, length: 116 },
+  ],
+
   npcs: [],
   interactables: [
     { id: 'b1b_exit', x: 1500, y: 2900, range: 130, label: 'Climb to the Mausoleum', caveExit: true, exitTo: { scene: 'B1', x: 860, y: 770 } },
