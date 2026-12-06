@@ -104,6 +104,45 @@ export default {
   // the ordinary rat and bat after the green gas has had them. "A little
   // tougher": double the health, +1 attack, 1-2 damage, a slightly fatter purse.
   // Dead flesh, so the Spider Fang's poison does nothing (not poisonable).
+  // The Land of the Dead's lab, B1C (2026-12-06, Danny): Gravewrights raise
+  // the dead with alchemy and magic. All three sit between the Gloamkin
+  // Moonwretch (7/3/2) and Sentinel (12/4/3). The bones aren't flesh, so the
+  // Husk and Amalgam can't be poisoned; the Gravewright can.
+  gravewright: {
+    id: 'gravewright',
+    name: 'Gravewright',
+    portrait: 'assets/images/gravewright.png',
+    health: 11,
+    attack: 4,
+    defense: 3,
+    speed: 10,
+    damage: { min: 2, max: 4 },
+    poisonable: true,
+    drops: { gold: { min: 9, max: 14 }, loot: [{ oneOf: ['health_potion', 'arcana_potion'], chance: 0.3 }] },
+  },
+  kindled_husk: {
+    id: 'kindled_husk',
+    name: 'Kindled Husk',
+    portrait: 'assets/images/kindled_husk.png',
+    health: 8,
+    attack: 3,
+    defense: 2,
+    speed: 9,
+    damage: { min: 2, max: 4 },
+    drops: { gold: { min: 4, max: 8 } },
+  },
+  ossuary_amalgam: {
+    id: 'ossuary_amalgam',
+    name: 'Ossuary Amalgam',
+    portrait: 'assets/images/ossuary_amalgam.png',
+    health: 16,
+    attack: 4,
+    defense: 4,
+    speed: 6,
+    damage: { min: 3, max: 5 },
+    drops: { gold: { min: 12, max: 18 }, loot: [{ id: 'health_potion', chance: 0.4 }] },
+  },
+
   necrotic_rat: {
     id: 'necrotic_rat',
     name: 'Necrotic Rat',

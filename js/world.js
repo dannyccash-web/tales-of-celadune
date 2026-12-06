@@ -1386,24 +1386,39 @@ export class World {
       c.roundRect(inset, -T / 2 + inset, L - inset * 2, T - inset * 2, Math.min(4, T / 2));
     };
     // --- shadow ---
-    ctx.save();
-    ctx.translate(hx + SX, hy + SY); ctx.rotate(a);
-    ctx.filter = 'blur(3px)';
-    ctx.globalCompositeOperation = 'multiply';
-    if (style === 'bars') {
-      // Light passes between the bars: a dashed shadow (rail + one blob per bar).
-      // One path, one fill: every separate fill under ctx.filter is its own
-      // blur pass, which made B1B's six gates crawl (2026-12-05).
-      ctx.fillStyle = 'rgba(0,0,0,0.5)';
-      ctx.beginPath();
-      ctx.rect(0, -2, L, 4);
-      for (let x = 6; x < L - 3; x += 11) { ctx.moveTo(x + 3.4, 0); ctx.arc(x, 0, 3.4, 0, Math.PI * 2); }
-      ctx.fill();
-    } else {
-      ctx.fillStyle = 'rgba(0,0,0,0.65)';
-      leafPath(ctx); ctx.fill();
+    // Pre-blurred once per leaf shape and cached (2026-12-06): a live
+    // ctx.filter blur per leaf per frame halved the frame rate in B1B/B1C.
+    const key = `${style}|${L}|${T}`;
+    this._doorShadows = this._doorShadows || {};
+    let sh = this._doorShadows[key];
+    if (!sh && typeof document !== 'undefined') {
+      const pad = 10;
+      sh = document.createElement('canvas');
+      sh.width = Math.ceil(L + pad * 2); sh.height = Math.ceil(T + pad * 2);
+      const c = sh.getContext('2d');
+      c.filter = 'blur(3px)';
+      c.translate(pad, pad + T / 2);
+      if (style === 'bars') {
+        // Light passes between the bars: a dashed shadow (rail + one blob per bar).
+        c.fillStyle = 'rgba(0,0,0,0.5)';
+        c.beginPath();
+        c.rect(0, -2, L, 4);
+        for (let x = 6; x < L - 3; x += 11) { c.moveTo(x + 3.4, 0); c.arc(x, 0, 3.4, 0, Math.PI * 2); }
+        c.fill();
+      } else {
+        c.fillStyle = 'rgba(0,0,0,0.65)';
+        leafPath(c); c.fill();
+      }
+      sh._pad = pad;
+      this._doorShadows[key] = sh;
     }
-    ctx.restore();
+    if (sh) {
+      ctx.save();
+      ctx.translate(hx + SX, hy + SY); ctx.rotate(a);
+      ctx.globalCompositeOperation = 'multiply';
+      ctx.drawImage(sh, -sh._pad, -sh._pad - T / 2);
+      ctx.restore();
+    }
     // --- leaf ---
     ctx.save();
     ctx.translate(hx, hy); ctx.rotate(a);

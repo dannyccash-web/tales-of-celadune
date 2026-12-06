@@ -519,6 +519,10 @@ async function boot() {
     'assets/images/cinderwing.png', // Kazharoth's summons
     'assets/images/emberwisp.png',
     'assets/images/B1B_Battle_Background.jpg', // the crypt's battle backdrop (scene battleBackground)
+    'assets/images/B1C_Battle_Background.jpg', // the lab's battle backdrop
+    'assets/images/gravewright.png', // B1C creature portraits
+    'assets/images/kindled_husk.png',
+    'assets/images/ossuary_amalgam.png',
     'assets/images/B4C_Battle_Background.jpg', // Molten Deep battle backdrops (scene battleBackground)
     'assets/images/B4D_Battle_Background.jpg',
     'assets/images/B4E_Battle_Background.jpg',
