@@ -700,7 +700,7 @@ export default {
     { id: 'b1b_amb_c', x: 2511, y: 1040, range: 150, enemies: ['blight_rat'], retreat: { x: 2460, y: 1290 } },
     { id: 'b1b_amb_d', x: 2436, y: 2278, range: 150, enemies: ['cave_bat', 'blight_rat', 'blight_rat'], retreat: { x: 2660, y: 2400 } },
     { id: 'b1b_amb_e', x: 683, y: 599, range: 150, enemies: ['necrotic_rat', 'necrotic_rat'], retreat: { x: 730, y: 850 } },
-    { id: 'b1b_amb_f', x: 1646, y: 762, range: 150, enemies: ['necrotic_bat', 'necrotic_rat', 'necrotic_bat'], retreat: { x: 1870, y: 640 } },
+    { id: 'b1b_amb_f', x: 1131, y: 367, range: 150, enemies: ['necrotic_bat', 'necrotic_rat', 'necrotic_bat'], retreat: { x: 1320, y: 170 } },
     { id: 'b1b_amb_g', x: 2138, y: 1101, range: 150, enemies: ['necrotic_bat'], retreat: { x: 2380, y: 1020 } },
   ],
 
@@ -712,8 +712,8 @@ export default {
       x: 1498, y: 1941, speed: 30, startsHome: false, rotation: 0, patrol: [{ x: 1498, y: 1941 }, { x: 1498, y: 1941 }],
       watchPlayer: 600, proximityTalk: true, talkRange: 230, noBody: true, ghostWalk: { x: 1493, y: 1660 } },
     { id: 'maelis_b1b_y', name: 'Lady Maelis Graymantle', role: '', sprite: 'assets/images/maelis_graymantle_overhead.png', portrait: 'assets/images/maelis_graymantle.png',
-      x: 1793, y: 377, speed: 30, startsHome: false, rotation: Math.PI / 2, patrol: [{ x: 1793, y: 377 }, { x: 1793, y: 377 }],
-      watchPlayer: 600, proximityTalk: true, talkRange: 230, noBody: true, ghostWalk: { x: 1480, y: 380 } },
+      x: 1519, y: 607, speed: 30, startsHome: false, rotation: Math.PI, patrol: [{ x: 1519, y: 607 }, { x: 1519, y: 607 }],
+      watchPlayer: 600, proximityTalk: true, talkRange: 230, noBody: true, ghostWalk: { x: 1519, y: 330 } }, // walks straight up into the chasm (2026-12-06)
   ],
   interactables: [
     { id: 'b1b_exit', x: 1500, y: 2900, range: 130, label: 'Climb to the Mausoleum', caveExit: true, exitTo: { scene: 'B1', x: 860, y: 770 } },

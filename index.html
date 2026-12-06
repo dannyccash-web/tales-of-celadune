@@ -334,13 +334,12 @@
            outside click, or choosing an action. The primary (top) action's
            label + data-action are set dynamically in openItemPopout(). -->
       <div id="item-popout">
-        <div class="popout-action" id="popout-primary" data-action="use">Use</div>
-        <!-- Shown only for consumable items (def.heal set — see the tile's
-             data-usable flag): usable items' primary action became Equip
-             (2026-07-10, battle Use slot), so out-of-battle drinking gets
-             its own row instead. -->
+        <!-- Order (2026-12-06, Danny): Use, Inspect, then Equip/Unequip.
+             "Use" shows for consumables and for items with no slot;
+             #popout-primary (Equip/Unequip) only for items with a slot. -->
         <div class="popout-action hidden" id="popout-use" data-action="use">Use</div>
         <div class="popout-action" data-action="inspect">Inspect</div>
+        <div class="popout-action" id="popout-primary" data-action="equip">Equip</div>
         <div class="popout-action" data-action="remove">Remove</div>
         <div class="popout-action" data-action="cancel">Cancel</div>
       </div>

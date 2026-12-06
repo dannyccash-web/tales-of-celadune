@@ -1598,8 +1598,12 @@ function openItemPopout(itemId, anchorEl) {
   const primaryEl = $('popout-primary');
   primaryEl.textContent = primary.label;
   primaryEl.dataset.action = primary.action;
-  // Consumables get a second "Use" row under Equip/Unequip (see index.html).
-  $('popout-use').classList.toggle('hidden', anchorEl.dataset.usable !== '1');
+  // Use / Inspect / Equip (2026-12-06): an item with no slot has only "Use"
+  // (top row); a slotted one shows Equip/Unequip below Inspect, plus "Use" on
+  // top when it's a consumable.
+  const noSlot = primary.action === 'use';
+  primaryEl.classList.toggle('hidden', noSlot);
+  $('popout-use').classList.toggle('hidden', !noSlot && anchorEl.dataset.usable !== '1');
   // An equipped item can't be removed out from under itself — unequip it
   // first, same spirit as the existing quest-item restriction below.
   document.querySelector('#item-popout .popout-action[data-action="remove"]')

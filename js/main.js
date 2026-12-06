@@ -3898,6 +3898,7 @@ async function boot() {
           // have no per-item reveal, so they just close.)
           if (act.itemId) {
             ui.updateDialogContent({ line: 'You take the last of it. The chest is empty now.', responses: ['Leave.'] });
+            acts = [null]; // the only option now is Leave. (the old list kept re-running the last take, so Leave never closed)
             return true;
           }
           ui.toast('The chest is empty.');
@@ -6407,7 +6408,7 @@ async function boot() {
     if (inventory.some((e) => e.id === gate.key && e.qty > 0)) {
       removeItem(gate.key, 1, true);
       openGate(gate);
-      ui.toast(`You used the ${keyDef ? keyDef.name : 'key'}.`);
+      ui.toast(`You used a ${keyDef ? keyDef.name : 'key'}.`);
       return;
     }
     if (inventory.some((e) => e.id === 'lockpicks' && e.qty > 0)) {
@@ -6836,7 +6837,10 @@ async function boot() {
     }, FISH_MS);
   }
 
-  window.addEventListener('keydown', (e) => {
+  // Enter and Space do the same thing everywhere (2026-12-06, Danny): every
+  // branch below reads `e.key`, so Enter is passed through as ' '.
+  window.addEventListener('keydown', (ev) => {
+    const e = { key: ev.key === 'Enter' ? ' ' : ev.key, preventDefault: () => ev.preventDefault() };
     if (!state.started) {
       // Keyboard-only start screen (2026-07-24): arrows move the highlight,
       // Enter/Space activates it, Escape backs out of the erase confirm.

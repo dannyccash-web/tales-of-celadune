@@ -2548,3 +2548,12 @@ Danny's new `B1B_Background.jpg` (walls, rubble, the north-west and east rooms r
 - **Candles:** seven `fires` on the wall sconces, B1B's look (scale 0.7, rise 30, width 3.5, count 11, glow 2.6).
 - **Green gas:** one floor wisp each on the two glowing cracks at the top and the stairwell (B1B's floor-wisp settings), and three plumes rising out of each of the eight chasm sections (B1B's chasm settings), 27 sources.
 - Verified: real-World BFS (spawn, Climb Up, the whole bottom band); headless Chrome: B1C at full speed, flames and gas on screen, B1C ↔ B1D by walking both ways. No errors.
+
+## Space/Enter, chest Leave bug, B1B tweaks, item popout order (2026-12-06)
+
+- **Chest "Leave." didn't close after taking the last item** (main.js `openChestContents`): the window swapped to "You take the last of it…" with one option, but the handler's `acts` list was still the old one, so index 0 re-ran the last take and kept the window open forever. Now `acts = [null]` after that swap. The other closure-indexed dialogs (well, Edras, Vozhik, the camp gate, lockpick prompts) already guard their last step.
+- **Enter = Space everywhere:** main.js's keydown handler wraps the event so `Enter` arrives as `' '` in every branch. Before, Enter worked in dialogs but not in battle, the Inventory/Menu panels or the world (interact).
+- **Key toast:** "You used a Halls of the Dead Key." (was "the").
+- **B1B:** the necrotic trio ambush `b1b_amb_f` moved to (1131,367), retreat (1320,170). Maelis's second appearance `maelis_b1b_y` moved to (1519,607), facing north; she walks straight up to (1519,330) into the chasm as she fades.
+- **Item popout order:** Use, Inspect, Equip/Unequip, Remove, Cancel (index.html + ui.js `openItemPopout`): `#popout-use` is on top and shows for consumables and for items with no slot; `#popout-primary` (Equip/Unequip) sits under Inspect and only shows for items with a slot.
+- Verified in headless Chrome: the B1B south-west chest opens, gives the key and closes with Space and with Enter; popout row order; Enter acting in battle; Maelis walking up into the chasm. No errors.
