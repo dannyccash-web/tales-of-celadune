@@ -2568,3 +2568,17 @@ Danny's new `B1B_Background.jpg` (walls, rubble, the north-west and east rooms r
 - **Ambushes (6):** 1-3 necrotic rats/bats, mostly on the cave ring.
 - **Speed fix (world.js `drawDoor`):** gate shadows are blurred once per leaf shape into a cached canvas and drawn as an image, instead of a live `ctx.filter` blur per leaf per frame. With gates on screen, B1B and B1C ran at about half speed in headless Chrome; now full speed.
 - Verified: engine BFS (every chest, enemy and gate reachable; the stairs only after the stairs gate); headless Chrome: full speed, a chest's contents, a Kindled Husk charging into a fight on the new backdrop, the gates and creatures drawn; no errors.
+
+## B1C art touch-up: top ledges closed, crystal moved (2026-12-06, round 2)
+
+- **New `B1C_Background.jpg`** (Danny). Three local changes, the rest pixel-identical: the dirt ledges along the top of the NW and NE chasms are now rock ridges (the chasms reach further up), and the bottom cave's big crystal moved up and left, leaving open floor where it stood.
+- **Collision:** re-predicted with the same model (rf_m5) only inside those three areas and merged into the existing collision, so everything else is cell-for-cell unchanged. The old crystal spot (x1845-1960, y2700-2810) was opened by hand. 990 rects.
+- **Reachability unchanged:** with every gate closed, all four chests, every creature and every gate are still reachable; only the stairs gate blocks the way down. Ambush f's trigger point sits on a 10px wall strip, as before (it fires by range).
+- Native overlay for markup: `assets/images/B1C_Walkable_Overlay.jpg` (gitignored).
+
+## Gravehearts + the Gravebound enchantment; Orris enchants only in Kingsreach (2026-12-07)
+
+- **New item `graveheart`** (Danny's `graveheart.png`, price 30, tradeable): Kindled Husks and Ossuary Amalgams each drop one 50% of the time, the same as the Slagkin's embercore.
+- **Gravebound** (`ENCHANTS.graveheart` in items.js, purple glow `#a35cff`): Orris binds **four gravehearts** into any plain weapon for **120 gold**, the most of any binding (rootweaver 1 / 30, fang 2 / 60, embercore 3 / 90). There's no proc roll. Whenever a foe dies in battle while a Gravebound weapon is in either hand, however it died, the player gets back 1-3 health (`reapOnKills`, called from `handleEnemyDeaths`; two Gravebound weapons don't double it). The line "Your X drinks in the death: +N health." is added to the battle message. Orris's explanation is `ORRIS_EXPLAIN.graveheart`. The generator now copies `heal` into each variant's `enchant`.
+- **Orris no longer enchants on the road (Danny):** after the highwaymen, his C2 dialog is just `ORRIS_THANKS`: he thanks the player, says he's going to Kingsreach to set up his workshop, asks them to bring a weapon there, and says the first enchantment is on him. Opening it sets `orrisDeparted` + `orrisLeaving`, so he leaves the moment it closes (the workshop door opens). The first enchantment at his Kingsreach bench is free (`orrisEnchants === 0`), every one after costs his usual fee. `ORRIS_FAREWELL` is gone; `applyEnchant` always gives the city line. Old saves that had rescued him but not enchanted get the thanks next time they talk to him.
+- Verified in headless Chrome: the ambush -> victory -> thanks (3 pages, Leave) -> he vanishes and `orrisDeparted` saves; at the B3 workshop the first Gravebound binding asks four gravehearts and no fee, and the gold is unchanged; a Gravebound Longsword kill at 2 HP heals +3 with the line shown. No page errors.

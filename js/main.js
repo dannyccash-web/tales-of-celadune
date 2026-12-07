@@ -3381,10 +3381,12 @@ async function boot() {
         : 'You found me! The bench is set up. Bring me something plain and honest that only knows how to be sharp, and we\u2019ll see what it can learn.';
       return { line: cityLine, responses, responseEffects: effects };
     }
-    const line = weapons.length
-      ? 'There he is. I have no coin \u2014 I said so and I meant it \u2014 but binding is what I am for, and I owe you. So: what would you like enchanted?'
-      : 'The offer stands, and it will keep standing. But I need a blade to work on \u2014 something plain and honest that only knows how to be sharp. Bring me one and the work is yours, free and gladly.';
-    return { line, responses, responseEffects: effects };
+    // On the Windmarch road (C2), once the highwaymen are beaten (2026-12-07,
+    // Danny): no enchanting out here any more. He thanks the player, asks them
+    // to visit his Kingsreach workshop, and promises the first enchantment free
+    // (orrisEnchants === 0 makes the fee 0). He leaves the moment this closes.
+    if (!orrisDeparted) { orrisDeparted = true; orrisLeaving = true; requestAutosave(); }
+    return { line: ORRIS_THANKS, responses: ['Leave.'] };
   }
 
   // Lily Farrow's rock is NOT a reagent (2026-09-19) — it's a lead. It sits in
@@ -3404,7 +3406,7 @@ async function boot() {
     const rockFx = rock ? [{ orrisRock: weaponId }] : [];
     if (!reagents.length) {
       return {
-        line: `The ${wName}. Good, honest steel. But I need something to bind INTO it \u2014 a thing with a nature strong enough to lend. A rootweaver\u2019s heart. A spider\u2019s fang. An embercore. Bring me one of those and come back.`,
+        line: `The ${wName}. Good, honest steel. But I need something to bind INTO it \u2014 a thing with a nature strong enough to lend. A rootweaver\u2019s heart. A spider\u2019s fang. An embercore. A graveheart. Bring me one of those and come back.`,
         responses: [...rockResp, 'Go back.', 'Leave.'],
         responseEffects: [...rockFx, { orrisMenu: true }, null],
       };
@@ -3421,14 +3423,16 @@ async function boot() {
   const ORRIS_EXPLAIN = {
     rootweaver_heart: (w) => `A rootweaver’s heart — oh, you absolute menace. That thing grew by taking hold, and it will teach the habit to your ${w}. Now and then, when you land a blow, roots will burst out of the ground and snare whatever you hit, and it will lose its next move fighting them off.`,
     embercore: (w) => `An embercore! Feel that, it’s still burning in there. Bind it into your ${w} and now and then a blow will set whatever you hit on fire, and it keeps burning every turn until it drops. Wood goes up faster. Anything that’s already made of fire just laughs at it, mind.`,
+    graveheart: (w) => `A graveheart. Ugh \u2014 listen, it\u2019s still beating. Bind four of them into your ${w} and it will drink from every death it sees. Whenever something falls in a fight while you\u2019re holding it, a little of that life comes to you instead. Not much. Enough to notice. It\u2019s the hardest binding I do, and I charge like it.`,
     spider_fang: (w) => `A spider’s fang, and still charged — see the bead on the tip? Bind it into your ${w} and every so often a cut will leave poison in the wound, and it keeps eating at the creature, turn after turn, until it drops. Some things will not take poison at all — wood and root just shrug it off.`,
   };
 
   // Materials and fee scale together (2026-12-02, Danny): one rootweaver heart
-  // and the smallest fee, two spider fangs, three embercores and the biggest.
+  // and the smallest fee, two spider fangs, three embercores; four gravehearts
+  // and the biggest fee of all (2026-12-07).
   // The first enchantment is free (the reagents are still needed).
   const COUNT_WORD = ['none', 'one', 'two', 'three', 'four'];
-  const REAGENT_PLURAL = { rootweaver_heart: 'rootweaver hearts', spider_fang: 'spider fangs', embercore: 'embercores' };
+  const REAGENT_PLURAL = { rootweaver_heart: 'rootweaver hearts', spider_fang: 'spider fangs', embercore: 'embercores', graveheart: 'gravehearts' };
   function orrisCostLine(reagentId) {
     const ench = ENCHANTS[reagentId];
     const mats = ench.need > 1 ? `${COUNT_WORD[ench.need]} ${REAGENT_PLURAL[reagentId]}` : `one ${ITEMS[reagentId].name.toLowerCase()}`;
@@ -3465,9 +3469,9 @@ async function boot() {
   const ORRIS_CITY_TAKEN = 'Leave it with me. Go on, off you go \u2014 bindings sulk if you watch them. Come back after you\u2019ve been a few places.';
   const ORRIS_NOT_YET = 'Not yet! It\u2019s still taking. You can hear it if you put your ear to the bench, a sort of slow grumble. Come back after you\u2019ve been a few more places.';
 
-  // His brief send-off once the work is done (2026-11-04): he leaves C2 for
-  // Kingsreach the moment this dialog closes.
-  const ORRIS_FAREWELL = 'A binding like this wants a proper bench and a quiet room, and I have neither out here. I\u2019m off to Kingsreach \u2014 I\u2019ll set up my workshop there and do the work. Give me a while, then come find me. Your blade will be waiting.';
+  // His thanks after the highwaymen (2026-12-07): he leaves C2 for Kingsreach
+  // the moment this dialog closes.
+  const ORRIS_THANKS = 'Oh, thank you. Thank you. I was certain that was the end of me and my tools both. Orris Fenwick \u2014 I bind things into blades. I was on my way to Kingsreach to set up a proper workshop, and I\u2019m going there now, before anyone else gets ideas. Come and find me there with a weapon you\u2019d like enchanted. The first one is on me \u2014 it\u2019s the least I owe you.';
 
   // Hands the weapon and reagents over (and the fee, after the first); the
   // enchanted weapon is ready three areas later at his Kingsreach workshop
@@ -3492,15 +3496,8 @@ async function boot() {
     ui.showGaveItem(ITEMS[weaponId]);
     orrisEnchants += 1;
     craftStart('orris_enchant', 'B3', 3, { item: enchantedId });
-    if (currentSceneId === 'B3') {
-      // Already moved to Kingsreach: he stays at his bench (2026-11-05).
-      ui.updateDialogContent({ line: ORRIS_CITY_TAKEN, responses: ['Leave.'] });
-    } else {
-      ui.updateDialogContent({ line: ORRIS_FAREWELL, responses: ['Leave.'] });
-      // He leaves C2 the moment this dialog closes (frame loop) — once per game.
-      orrisDeparted = true;
-      orrisLeaving = true;
-    }
+    // Enchanting only happens at his Kingsreach bench (2026-12-07).
+    ui.updateDialogContent({ line: ORRIS_CITY_TAKEN, responses: ['Leave.'] });
     refreshItemsUi();
     refreshStatsPanel();
     requestAutosave();
@@ -5577,15 +5574,36 @@ async function boot() {
   // tells ui.renderBattleEnemies to draw that slot empty from then on.
   function handleEnemyDeaths() {
     let died = false;
+    let kills = 0;
     for (const e of battleState.enemies) {
       if (e.health <= 0 && !e.deathPlayed) {
         e.deathPlayed = true;
         audio.sfx(audio.SFX.enemyDeath);
         ui.killEnemy(e);
         died = true;
+        kills += 1;
       }
     }
+    if (kills) reapOnKills(kills);
     return died;
+  }
+
+  // Gravebound weapons (graveheart, 2026-12-07): every foe that dies in battle
+  // while one is in either hand gives back 1-3 health, however it died. Two
+  // Gravebound weapons don't double it. The line is added to whatever the
+  // battle message already says.
+  function reapOnKills(kills) {
+    const reaper = ['mainhand', 'offhand'].map((sl) => equipment[sl] && ITEMS[equipment[sl]])
+      .find((d) => d?.enchant?.kind === 'reap');
+    if (!reaper || stats.health <= 0) return;
+    let amount = 0;
+    for (let i = 0; i < kills; i++) amount += battle.rollDamage(reaper.enchant.heal);
+    const healed = healPlayer(amount);
+    if (!healed) return;
+    audio.sfx(audio.SFX.magic);
+    const el = document.getElementById('battle-message');
+    const prev = el ? el.textContent.trim() : '';
+    ui.setBattleMessage(`${prev}${prev ? ' ' : ''}Your ${reaper.name} drinks in the death: +${healed} health.`);
   }
 
   // Advance to the next turn, optionally after a delay (used to hold on a
@@ -6085,7 +6103,7 @@ async function boot() {
         // are status effects that only matter on a LIVING target, so both are
         // applied after the damage, gated on `target.health > 0`.
         const ench = weapon?.enchant;
-        const procced = ench && Math.random() < ench.chance;
+        const procced = ench && ench.kind !== 'reap' && Math.random() < ench.chance;
         let procLine = '';
         target.health = Math.max(0, target.health - dmg);
         if (procced && ench.kind === 'ensnare' && target.health > 0) {

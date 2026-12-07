@@ -129,7 +129,7 @@ export default {
     defense: 2,
     speed: 9,
     damage: { min: 2, max: 4 },
-    drops: { gold: { min: 4, max: 8 } },
+    drops: { gold: { min: 4, max: 8 }, loot: [{ id: 'graveheart', chance: 0.5 }] },
   },
   ossuary_amalgam: {
     id: 'ossuary_amalgam',
@@ -140,7 +140,7 @@ export default {
     defense: 4,
     speed: 6,
     damage: { min: 3, max: 5 },
-    drops: { gold: { min: 12, max: 18 }, loot: [{ id: 'health_potion', chance: 0.4 }] },
+    drops: { gold: { min: 12, max: 18 }, loot: [{ id: 'health_potion', chance: 0.4 }, { id: 'graveheart', chance: 0.5 }] },
   },
 
   necrotic_rat: {

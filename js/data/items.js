@@ -141,6 +141,18 @@ export const ENCHANTS = {
     blurb: 'Embercore-forged steel: a 50% chance on any hit to set a foe alight, burning for 1 damage (2 against wood) at the start of each of your turns until it dies. Fire creatures won’t burn.',
     procMessage: (t) => `Flames catch — the ${t} is set alight!`,
   },
+  // Graveheart (2026-12-07, Danny): a 50% drop from Kindled Husks and Ossuary
+  // Amalgams (same as the Slagkin's embercore). Gravebound weapons don't roll a
+  // proc on a hit: whenever a foe dies in battle while one is in either hand,
+  // the player recovers 1-3 health (main.js handleEnemyDeaths). The most
+  // expensive binding: four gravehearts and 120 gold.
+  graveheart: {
+    id: 'gravebound', kind: 'reap', reagentId: 'graveheart', need: 4, price: 120,
+    heal: { min: 1, max: 3 },
+    prefix: 'Gravebound', chance: 1, glow: '#a35cff',
+    blurb: 'Graveheart-bound steel: whenever a foe dies while you hold it, you recover 1-3 health.',
+    procMessage: () => '',
+  },
 };
 
 export function statLineFor(item) {
@@ -581,6 +593,17 @@ const ITEMS = {
     description: 'A fist-sized lump of slag with fire still running in its cracks. It never cools, and it’s warm enough to light a pipe on.',
     questItem: false,
     price: 25,
+  },
+  // Graveheart (2026-12-07, Danny): the cold, still-beating core of a raised
+  // corpse, dropped 50% by Kindled Husks and Ossuary Amalgams. Orris binds four
+  // of them into a weapon (Gravebound).
+  graveheart: {
+    id: 'graveheart',
+    name: 'Graveheart',
+    image: 'assets/images/graveheart.png',
+    description: 'The cold, knotted heart that kept a raised corpse walking. It still gives a slow beat now and then, long after it should have stopped.',
+    questItem: false,
+    price: 30,
   },
   // Spider Fang (2026-07-31, Danny) — a general item (Items tab, `slot: 'item'`,
   // like the potions) that's OFFENSIVE: equip it to the battle Use slot and use
@@ -1027,7 +1050,7 @@ const ITEMS = {
         // Worth a little more than the plain weapon, so selling one back is not
         // a downgrade. Plain price + half again, rounded.
         price: base.price ? Math.round(base.price * 1.5) : undefined,
-        enchant: { kind: ench.kind, chance: ench.chance, amount: ench.amount, poison: ench.poison, burn: ench.burn, key: ench.id },
+        enchant: { kind: ench.kind, chance: ench.chance, amount: ench.amount, poison: ench.poison, burn: ench.burn, heal: ench.heal, key: ench.id },
         glow: ench.glow,
       };
     }
