@@ -1046,7 +1046,9 @@ async function boot() {
         collected: w.interactables.filter((it) => it.collected).map((it) => it.id),
         battles: w.battles.filter((b) => b.defeated).map((b) => b.id),
         ambushes: w.ambushes.filter((a) => a.defeated).map((a) => a.id),
-        npcsDefeated: w.npcs.filter((n) => n.defeated).map((n) => n.id),
+        // A ghost already walking off (`leaving`) counts as gone: saving during
+        // Maelis's fade-out must not bring her back on load (2026-12-10).
+        npcsDefeated: w.npcs.filter((n) => n.defeated || n.leaving).map((n) => n.id),
         npcsAppeased: w.npcs.filter((n) => n.appeased).map((n) => n.id),
         // Vendor inventory + purse (2026-07-31, Danny): limited stock counts
         // (npc.stockLeft), items resold to the vendor (npc.resale), and the

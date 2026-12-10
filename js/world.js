@@ -531,6 +531,21 @@ export class World {
     return [this.player, ...this.npcs].some((b) => !b.atHome && !b.defeated && !b.hidden
       && segPoint(b.x, b.y, ax, ay, bx, by).d < r - 1);
   }
+  // Is there a gate leaf (at its current swing) across the straight line from
+  // (ax,ay) to (bx,by)? (2026-12-10, Danny: enemies can't attack through
+  // gates.) Creatures won't chase or strike, chaseTalk NPCs won't close in,
+  // and ambushes won't spring while one stands between them and the player.
+  gateBetween(ax, ay, bx, by) {
+    if (!this.doors.length) return false;
+    const cross = (ox, oy, px, py, qx, qy) => (px - ox) * (qy - oy) - (py - oy) * (qx - ox);
+    for (const d of this.doors) {
+      const [cx, cy, dx, dy] = this.doorEnds(d);
+      const d1 = cross(cx, cy, dx, dy, ax, ay), d2 = cross(cx, cy, dx, dy, bx, by);
+      const d3 = cross(ax, ay, bx, by, cx, cy), d4 = cross(ax, ay, bx, by, dx, dy);
+      if (((d1 > 0) !== (d2 > 0)) && ((d3 > 0) !== (d4 > 0))) return true;
+    }
+    return false;
+  }
   // Open or shut a gate (and the rest of its group). Returns { ok, opening,
   // busy, blocked }. 'away' gates pick their side from where the player stands.
   // A swinging leaf stops when it bumps someone and carries on once they move
@@ -816,6 +831,7 @@ export class World {
       const range = a.range ?? 70;
       const d = Math.hypot(a.x - p.x, a.y - p.y);
       if (d < range) {
+        if (this.gateBetween(a.x, a.y, p.x, p.y)) continue; // can't spring through a shut gate
         if (!a.triggered && !this.pendingAmbush) { this.pendingAmbush = a; a.triggered = true; }
       } else if (d > range * 1.6) {
         a.triggered = false;
@@ -918,7 +934,8 @@ export class World {
         // lookahead (~14px) hold the chaser (~50px) so "reaching" the player
         // reliably starts the fight.
         const strike = npc.strikeRange ?? 70;
-        const chase = d < (npc.aggroRange ?? 400) && playerFromSpawn < (npc.giveUpRange ?? 500);
+        const chase = d < (npc.aggroRange ?? 400) && playerFromSpawn < (npc.giveUpRange ?? 500)
+          && !this.gateBetween(npc.x, npc.y, p.x, p.y); // a shut gate between them: no chase, no strike
         if (chase) {
           npc._chasing = true;
           if (d < strike && npc._strikeCd <= 0 && !this.pendingAggro) {
@@ -990,7 +1007,8 @@ export class World {
         // A smartChase royal that has started a chase keeps at it until the
         // player is past its giveUpRange (it doesn't drop the chase just
         // because the player stepped back out of the zone/circle).
-        const chase = ((npc.smartChase && npc._chasing) || d < range || inZone) && playerFromTerritory < (npc.giveUpRange ?? 500);
+        const chase = ((npc.smartChase && npc._chasing) || d < range || inZone) && playerFromTerritory < (npc.giveUpRange ?? 500)
+          && !this.gateBetween(npc.x, npc.y, p.x, p.y);
         if (npc._chaseArmed === false && npc._rearm > 0) { npc._rearm -= dt; if (npc._rearm <= 0) npc._chaseArmed = true; }
         if (chase) {
           npc._chasing = true;
