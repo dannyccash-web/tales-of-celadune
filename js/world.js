@@ -1757,7 +1757,7 @@ export class World {
     ctx.globalCompositeOperation = 'lighter';
 
     // Base glow pool
-    const glowR = 15 * f.scale * f.glow;
+    const glowR = 15 * f.scale * (f.glow ?? 1); // ad-hoc fires (the player's torch) carry no glow field
     const glow = ctx.createRadialGradient(baseX, baseY, 0, baseX, baseY, glowR);
     glow.addColorStop(0, 'rgba(255,170,70,0.45)');
     glow.addColorStop(1, 'rgba(255,120,40,0)');
@@ -1810,7 +1810,7 @@ export class World {
     this.drawFire({
       x: p.x + ox * cos - oy * sin,
       y: p.y + ox * sin + oy * cos,
-      rise: 18, width: 5, count: 10, speed: 1.3, scale: 0.5,
+      rise: 18, width: 5, count: 10, speed: 1.3, scale: 0.5, glow: 1,
       seed: 0.2,
     });
   }

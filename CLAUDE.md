@@ -2589,3 +2589,10 @@ Danny's new `B1B_Background.jpg` (walls, rubble, the north-west and east rooms r
 - Four ambush retreat points ended up inside new yellow and were moved to the nearest open floor: a (470,390)->(400,390), d (270,2150)->(310,2180), e (2670,1900)->(2700,1940), f (2280,2770)->(2250,2700).
 - Verified (engine BFS): every chest, creature, gate, ambush trigger and retreat reachable with all gates closed; the stairs only after the stairs gate; the exit band clear.
 - **D3:** Danny's new `D3_Background.jpg` only changes the grass strip between the lower-left field and the Old Barn (fewer pumpkins, the cabbages and pinwheel gone). That strip was already blocked, so no collision change. Recompressed q92 4:4:4.
+
+## Fixed: equipping the torch froze the game (2026-12-10)
+
+- **Cause:** the 2026-12-05 candle work added a `glow` field to fires. Scene fires get a default of 1 when the World copies them, but the flame on the player's torch (`drawPlayerTorchFire`) builds its own fire object with no `glow`, so `drawFire`'s glow radius was NaN and `createRadialGradient` threw on every frame. Equipping the torch anywhere froze the game (it showed up in D4B because that's where a torch matters). Fast travel looked like it worked ("You are here" moved) because it runs on a timer, but nothing was drawn after that.
+- **Fix:** `drawFire` uses `f.glow ?? 1`, and the torch flame passes `glow: 1`.
+- **Hardening (main.js):** the frame loop's body is now `frameBody(now)`, and `frame` wraps it in try/catch and ALWAYS schedules the next frame, so an error in one frame costs that frame plus a console error (each message logged once) instead of freezing the game. Before, `requestAnimationFrame` was the last line of `frame`, so any throw stopped the loop for good. **Any new ad-hoc object passed to `drawFire`/`drawSmoke` should still carry every field the scene-copy defaults supply.**
+- Verified in headless Chrome: on the live code, equipping the torch in D4B stopped `world.time` with the createRadialGradient error; with the fix, time runs, the player walks, torchlight draws, no errors.

@@ -7125,7 +7125,22 @@ async function boot() {
     if (battleState.active && stats.health <= 0) checkBattleEnd();
   }
 
+  // The loop always schedules its next frame, even if this one throws
+  // (2026-12-10): a single drawing error (the torch flame's missing glow field)
+  // used to kill the loop and freeze the whole game. Now it costs one frame and
+  // a console error (logged once per distinct message).
+  const frameErrorsSeen = new Set();
   function frame(now) {
+    try {
+      frameBody(now);
+    } catch (err) {
+      const key = String(err && err.message);
+      if (!frameErrorsSeen.has(key)) { frameErrorsSeen.add(key); console.error('Frame error:', err); }
+    }
+    requestAnimationFrame(frame);
+  }
+
+  function frameBody(now) {
     const dt = Math.min((now - last) / 1000, 0.05);
     last = now;
 
@@ -7275,8 +7290,6 @@ async function boot() {
       world.pendingChaseTalk = null;
       openNpcDialog(npc);
     }
-
-    requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
 }
