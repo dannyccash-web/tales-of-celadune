@@ -5,7 +5,8 @@
 // ringed by crystal ledges; the stairs down to the Soul Engine (B1E) leave at the
 // bottom centre. Eleven purple-gemmed coffins line the outer rooms, and green
 // lines run from them across the floor to the medallions and down the stairs.
-// No enemies yet.
+// Enemies, chests, two forcefield gates and their crystal switch added
+// 2026-12-12 from Danny's guide.
 //
 // Collision (2026-12-12, new art, no walkable guide): a random forest on
 // per-10px-cell colour/texture trained on hand boxes from THIS map; the coffin
@@ -914,8 +915,42 @@ export default {
     { d0: 94.6, end: 1, pts: [2528, 2286, 2526, 2295, 2522, 2303, 2519, 2311, 2515, 2317, 2510, 2321, 2503, 2324, 2497, 2327, 2491, 2329, 2484, 2331, 2481, 2332, 2473, 2333, 2465, 2333, 2457, 2333, 2448, 2333, 2440, 2333, 2432, 2333, 2424, 2333, 2416, 2333, 2408, 2333, 2400, 2333, 2391, 2333, 2383, 2333, 2375, 2333, 2367, 2333, 2359, 2333, 2351, 2333, 2343, 2333, 2334, 2333, 2326, 2333, 2318, 2333, 2310, 2332, 2302, 2331, 2294, 2328, 2286, 2325, 2277, 2321, 2269, 2316, 2261, 2311, 2254, 2307, 2246, 2303, 2238, 2300, 2229, 2299, 2221, 2298, 2213, 2297, 2205, 2297, 2197, 2297, 2189, 2297, 2181, 2297, 2173, 2297, 2165, 2297, 2157, 2297, 2149, 2297, 2141, 2297, 2133, 2297, 2125, 2297, 2117, 2297, 2109, 2297, 2101, 2297, 2093, 2297, 2085, 2297, 2077, 2297, 2069, 2297, 2061, 2297, 2053, 2297, 2045, 2297, 2037, 2297, 2029, 2297, 2021, 2297, 2013, 2297, 2005, 2297, 1997, 2297, 1989, 2297, 1981, 2297, 1973, 2297, 1964, 2297, 1956, 2297, 1948, 2297, 1940, 2297, 1932, 2297, 1924, 2297, 1916, 2297, 1908, 2297, 1900, 2297, 1892, 2297, 1884, 2298, 1876, 2298, 1868, 2298, 1860, 2298, 1852, 2298, 1844, 2297, 1836, 2297, 1828, 2297, 1820, 2297, 1812, 2297, 1804, 2297, 1796, 2297, 1788, 2297, 1780, 2297, 1772, 2298, 1764, 2298, 1756, 2297, 1748, 2297, 1740, 2298, 1732, 2298, 1724, 2298, 1716, 2298, 1708, 2297, 1700, 2298, 1692, 2298, 1684, 2298, 1676, 2298, 1668, 2298, 1660, 2298, 1652, 2299, 1644, 2300, 1636, 2303, 1628, 2307, 1621, 2312, 1614, 2317, 1608, 2324, 1603, 2331, 1600, 2340, 1598, 2348, 1597, 2356, 1598, 2365, 1600, 2374, 1603, 2382, 1607, 2388, 1613, 2395, 1619, 2400, 1625, 2405, 1632, 2411, 1637, 2417, 1642, 2425, 1646, 2433, 1650, 2441, 1654, 2450, 1656, 2459, 1657, 2468, 1657, 2476, 1657, 2484, 1656, 2492, 1656, 2500, 1654, 2508, 1654, 2516, 1653, 2524, 1653, 2532, 1654, 2540, 1654, 2548, 1654, 2556, 1654, 2564, 1655, 2572, 1656, 2580, 1657, 2588, 1658, 2596, 1659, 2604, 1660, 2612, 1661, 2621, 1662, 2629, 1662, 2638, 1662, 2646, 1663, 2654, 1663, 2663, 1663, 2671, 1664, 2679, 1664, 2688, 1664, 2696, 1663, 2704, 1662, 2713, 1661, 2721, 1660, 2730, 1658, 2738, 1657, 2747, 1656, 2756, 1655, 2764, 1654, 2772, 1654, 2780, 1654, 2788, 1654, 2796, 1654, 2804, 1654, 2813, 1655, 2821, 1657, 2829, 1658, 2837, 1658, 2845, 1659, 2854, 1662, 2863, 1663, 2867] },
     { d0: 0.0, src: 1, pts: [2618, 2281, 2610, 2281, 2602, 2281, 2594, 2281, 2586, 2281, 2578, 2281, 2569, 2281, 2561, 2281, 2553, 2281, 2545, 2282, 2537, 2283, 2529, 2287, 2528, 2286] },
   ],
-  npcs: [],
+  // Enemies (2026-12-12, placed from Danny's guide). Kindled Husks and Ossuary
+  // Amalgams mill about the room they're in; the three Gravewrights walk long
+  // loops from room to room (A*-planned on the collision, legs <=240px, round
+  // the forcefields), `leash: 'self'` so they chase until the player is 650px
+  // away and then rejoin the loop at its nearest point. All `smartChase`, so
+  // they path round the maze walls when they charge.
+  npcs: [
+    { id: 'b1d_kindled_husk_1', enemyId: 'kindled_husk', name: 'Kindled Husk', sprite: 'assets/images/kindled_husk_overhead.png', creature: true, smartChase: true, aggroRange: 260, chaseSpeed: 150, giveUpRange: 600, speed: 50, x: 1102, y: 1097, patrol: [{ x: 1102, y: 1097 }, { x: 1203, y: 1139 }, { x: 1059, y: 1198 }] },
+    { id: 'b1d_kindled_husk_2', enemyId: 'kindled_husk', name: 'Kindled Husk', sprite: 'assets/images/kindled_husk_overhead.png', creature: true, smartChase: true, aggroRange: 260, chaseSpeed: 150, giveUpRange: 600, speed: 50, x: 2158, y: 1283, patrol: [{ x: 2158, y: 1283 }, { x: 2268, y: 1283 }, { x: 2048, y: 1283 }] },
+    { id: 'b1d_kindled_husk_3', enemyId: 'kindled_husk', name: 'Kindled Husk', sprite: 'assets/images/kindled_husk_overhead.png', creature: true, smartChase: true, aggroRange: 260, chaseSpeed: 150, giveUpRange: 600, speed: 50, x: 547, y: 1704, patrol: [{ x: 547, y: 1704 }, { x: 469, y: 1781 }, { x: 445, y: 1746 }] },
+    { id: 'b1d_ossuary_amalgam_1', enemyId: 'ossuary_amalgam', name: 'Ossuary Amalgam', sprite: 'assets/images/ossuary_amalgam_overhead.png', creature: true, smartChase: true, aggroRange: 220, chaseSpeed: 100, giveUpRange: 600, speed: 30, x: 2246, y: 1689, patrol: [{ x: 2246, y: 1689 }, { x: 2356, y: 1689 }, { x: 2136, y: 1689 }] },
+    { id: 'b1d_ossuary_amalgam_2', enemyId: 'ossuary_amalgam', name: 'Ossuary Amalgam', sprite: 'assets/images/ossuary_amalgam_overhead.png', creature: true, smartChase: true, aggroRange: 220, chaseSpeed: 100, giveUpRange: 600, speed: 30, x: 1326, y: 2062, patrol: [{ x: 1326, y: 2062 }, { x: 1436, y: 2062 }, { x: 1216, y: 2062 }] },
+    { id: 'b1d_ossuary_amalgam_3', enemyId: 'ossuary_amalgam', name: 'Ossuary Amalgam', sprite: 'assets/images/ossuary_amalgam_overhead.png', creature: true, smartChase: true, aggroRange: 220, chaseSpeed: 100, giveUpRange: 600, speed: 30, x: 1677, y: 2062, patrol: [{ x: 1677, y: 2062 }, { x: 1719, y: 2163 }, { x: 1599, y: 1984 }] },
+    { id: 'b1d_gravewright_1', enemyId: 'gravewright', name: 'Gravewright', sprite: 'assets/images/gravewright_overhead.png', creature: true, smartChase: true, leash: 'self', patrolWait: 0.5, aggroRange: 230, chaseSpeed: 120, giveUpRange: 650, speed: 35, x: 585, y: 1115, patrol: [{ x: 585, y: 1115 }, { x: 725, y: 1245 }, { x: 955, y: 1215 }, { x: 1065, y: 1205 }, { x: 835, y: 1235 }, { x: 815, y: 1305 }, { x: 805, y: 1535 }, { x: 815, y: 1625 }, { x: 665, y: 1725 }, { x: 565, y: 1705 }, { x: 735, y: 1715 }, { x: 805, y: 1495 }, { x: 775, y: 1265 }, { x: 565, y: 1275 }, { x: 475, y: 1415 }, { x: 445, y: 1415 }, { x: 545, y: 1335 }] },
+    { id: 'b1d_gravewright_2', enemyId: 'gravewright', name: 'Gravewright', sprite: 'assets/images/gravewright_overhead.png', creature: true, smartChase: true, leash: 'self', patrolWait: 0.5, aggroRange: 230, chaseSpeed: 120, giveUpRange: 650, speed: 35, x: 805, y: 2185, patrol: [{ x: 805, y: 2185 }, { x: 575, y: 2215 }, { x: 475, y: 2225 }, { x: 495, y: 1995 }, { x: 455, y: 1915 }, { x: 475, y: 1755 }, { x: 705, y: 1725 }, { x: 905, y: 1725 }, { x: 1135, y: 1705 }, { x: 1285, y: 1725 }, { x: 1445, y: 1765 }, { x: 1395, y: 1995 }, { x: 1285, y: 2105 }, { x: 1445, y: 1935 }, { x: 1385, y: 1725 }, { x: 1155, y: 1705 }, { x: 915, y: 1705 }, { x: 685, y: 1725 }, { x: 455, y: 1775 }, { x: 485, y: 2005 }, { x: 595, y: 2115 }, { x: 815, y: 2195 }, { x: 1005, y: 2285 }] },
+    { id: 'b1d_gravewright_3', enemyId: 'gravewright', name: 'Gravewright', sprite: 'assets/images/gravewright_overhead.png', creature: true, smartChase: true, leash: 'self', patrolWait: 0.5, aggroRange: 230, chaseSpeed: 120, giveUpRange: 650, speed: 35, x: 2095, y: 2185, patrol: [{ x: 2095, y: 2185 }, { x: 2325, y: 2195 }, { x: 2555, y: 2205 }, { x: 2565, y: 2205 }, { x: 2335, y: 2195 }, { x: 2115, y: 2145 }, { x: 2065, y: 2005 }, { x: 2055, y: 1945 }, { x: 1975, y: 1915 }, { x: 1965, y: 1875 }, { x: 1965, y: 1685 }, { x: 2195, y: 1675 }, { x: 2255, y: 1695 }, { x: 2285, y: 1465 }, { x: 2155, y: 1295 }, { x: 2255, y: 1115 }, { x: 2305, y: 965 }, { x: 2425, y: 985 }, { x: 2265, y: 1015 }, { x: 2215, y: 1225 }, { x: 1985, y: 1285 }, { x: 1955, y: 1105 }, { x: 1975, y: 1085 }, { x: 1935, y: 1315 }, { x: 1955, y: 1475 }, { x: 1905, y: 1705 }, { x: 1885, y: 1725 }, { x: 1955, y: 1755 }, { x: 1965, y: 1795 }, { x: 1965, y: 1915 }, { x: 2055, y: 1945 }, { x: 2095, y: 2175 }] },
+  ],
+  // The green crystal by the brazier turns both forcefields on and off.
   interactables: [
+    { id: 'b1d_crystal', x: 677, y: 1914, range: 110, label: 'Crystal', forcefieldSwitch: true },
+  ],
+  // Forcefield gates (World.forcefields): the octagon's east doorway and the
+  // way south from the octagon down the spine. On at the start.
+  forcefields: [
+    { id: 'b1d_field_east', x1: 1729, y1: 1172, x2: 1729, y2: 1368 },
+    { id: 'b1d_field_south', x1: 1442, y1: 1558, x2: 1557, y2: 1558 },
+  ],
+  chests: [
+    { id: 'b1d_chest_cave', x: 252, y: 533, rotation: -39, locked: false, gold: { min: 4, max: 8 }, items: [{ id: 'health_potion', qty: 1 }] },
+    { id: 'b1d_chest_ne', x: 1812, y: 1078, locked: false, gold: { min: 4, max: 8 }, items: [{ id: 'arcana_potion', qty: 1 }] },
+    { id: 'b1d_chest_se', x: 1858, y: 1899, rotation: 90, locked: false, gold: { min: 4, max: 8 }, items: [{ id: 'health_potion', qty: 1 }] },
+  ],
+  // Necrotic rat/bat encounters on the two cave ledges.
+  ambushes: [
+    { id: 'b1d_amb_w', x: 575, y: 262, range: 150, enemies: ['necrotic_bat', 'necrotic_rat'], retreat: { x: 874, y: 278 } },
+    { id: 'b1d_amb_e', x: 2672, y: 442, range: 150, enemies: ['necrotic_rat', 'necrotic_bat', 'necrotic_rat'], retreat: { x: 2454, y: 236 } },
   ],
   exits: [
     { edge: 'top', xMin: 1448, xMax: 1562, toBand: [1438, 1561], to: 'B1C', note: 'the stairs up to the Caverns' },

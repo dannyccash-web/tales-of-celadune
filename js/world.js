@@ -240,6 +240,12 @@ export class World {
       min: scene.glyphGlow.min ?? 0.15,
       max: scene.glyphGlow.max ?? 0.65,
     } : null;
+    // Forcefield gates (2026-12-12, B1D): `forcefields: [{ id, x1, y1, x2, y2,
+    // on? }]` — straight green energy walls that block the player and every
+    // NPC while on, and (via gateBetween) stop chases, strikes and ambushes
+    // through them. Toggled together by an interactable with
+    // `forcefieldSwitch: true` (main.js). `a` fades the drawing in and out.
+    this.forcefields = (scene.forcefields || []).map((f) => ({ ...f, on: f.on !== false, a: f.on !== false ? 1 : 0 }));
     this.images = images; // { [src]: HTMLImageElement }
     this.silhouettes = new Map(); // img -> black-silhouette canvas for shadows
 
@@ -574,8 +580,14 @@ export class World {
   // gates.) Creatures won't chase or strike, chaseTalk NPCs won't close in,
   // and ambushes won't spring while one stands between them and the player.
   gateBetween(ax, ay, bx, by) {
-    if (!this.doors.length) return false;
     const cross = (ox, oy, px, py, qx, qy) => (px - ox) * (qy - oy) - (py - oy) * (qx - ox);
+    for (const f of this.forcefields) {
+      if (!f.on) continue;
+      const d1 = cross(f.x1, f.y1, f.x2, f.y2, ax, ay), d2 = cross(f.x1, f.y1, f.x2, f.y2, bx, by);
+      const d3 = cross(ax, ay, bx, by, f.x1, f.y1), d4 = cross(ax, ay, bx, by, f.x2, f.y2);
+      if (((d1 > 0) !== (d2 > 0)) && ((d3 > 0) !== (d4 > 0))) return true;
+    }
+    if (!this.doors.length) return false;
     for (const d of this.doors) {
       const [cx, cy, dx, dy] = this.doorEnds(d);
       const d1 = cross(cx, cy, dx, dy, ax, ay), d2 = cross(cx, cy, dx, dy, bx, by);
@@ -589,6 +601,18 @@ export class World {
   // A swinging leaf stops when it bumps someone and carries on once they move
   // (updateDoors), so the only refusal is shutting a gate on someone standing
   // in the doorway.
+  // Flip every forcefield in the scene (B1D's crystal). Returns the new state.
+  toggleForcefields() {
+    if (!this.forcefields.length) return null;
+    const on = !this.forcefields[0].on;
+    for (const f of this.forcefields) f.on = on;
+    this._nav = null; // smartChase paths must see the new walls
+    return on;
+  }
+  setForcefields(on) {
+    for (const f of this.forcefields) { f.on = !!on; f.a = on ? 1 : 0; }
+    this._nav = null;
+  }
   toggleDoor(d) {
     const leaves = this.doorGroup(d);
     if (leaves.some((l) => l.t !== l.target)) return { ok: false, busy: true };
@@ -639,6 +663,16 @@ export class World {
       if (c.emptied) continue;
       const rect = { x: c.x - c.w / 2, y: c.y - c.h / 2, w: c.w, h: c.h };
       if (circleRectOverlap(x, y, r, rect)) out.push({ id: c, cx: c.x, cy: c.y });
+    }
+    // Forcefields: circle vs the field's segment while it's on. A body already
+    // touching the line when it switches on isn't trapped: it may walk off it.
+    for (const f of this.forcefields) {
+      if (!f.on) continue;
+      const hit = segPoint(x, y, f.x1, f.y1, f.x2, f.y2);
+      if (hit.d < r + 6) {
+        if (self && segPoint(self.x, self.y, f.x1, f.y1, f.x2, f.y2).d < r + 6) continue;
+        out.push({ id: f, cx: hit.cx, cy: hit.cy });
+      }
     }
     // Hinged doors & gates: circle vs the leaf segment at its current angle.
     for (const d of this.doors) {
@@ -693,6 +727,7 @@ export class World {
     this.pendingApproach = null;
     this.pendingChaseTalk = null;
     this.updateDoors(dt);
+    for (const f of this.forcefields) f.a = Math.max(0, Math.min(1, f.a + (f.on ? dt / 0.35 : -dt / 0.5)));
     const p = this.player;
     const preX = p.x, preY = p.y; // pre-move position for the camp membrane clamp
     let dx = 0, dy = 0;
@@ -972,8 +1007,13 @@ export class World {
         // lookahead (~14px) hold the chaser (~50px) so "reaching" the player
         // reliably starts the fight.
         const strike = npc.strikeRange ?? 70;
-        const chase = d < (npc.aggroRange ?? 400) && playerFromSpawn < (npc.giveUpRange ?? 500)
-          && !this.gateBetween(npc.x, npc.y, p.x, p.y); // a shut gate between them: no chase, no strike
+        // `leash: 'self'` (B1D's roaming gravewrights, 2026-12-12): no home
+        // turf; once chasing it keeps on until the player is giveUpRange from
+        // the CREATURE. Otherwise giveUpRange counts from its spawn, as before.
+        const leashOk = npc.leash === 'self'
+          ? (d < (npc.aggroRange ?? 400) || (npc._chasing && npc._hunting && d < (npc.giveUpRange ?? 500)))
+          : (d < (npc.aggroRange ?? 400) && playerFromSpawn < (npc.giveUpRange ?? 500));
+        const chase = leashOk && !this.gateBetween(npc.x, npc.y, p.x, p.y); // a shut gate between them: no chase, no strike
         if (chase) {
           npc._chasing = true;
           if (d < strike && npc._strikeCd <= 0 && !this.pendingAggro) {
@@ -982,23 +1022,38 @@ export class World {
           } else {
             const sp = npc.speed;
             npc.speed = npc.chaseSpeed ?? 140; // race in (and stay on the player between strikes)
-            this.walkToward(npc, { x: p.x, y: p.y }, dt, 8);
+            // `smartChase` creatures (B1D, a maze) path round walls instead of
+            // pushing straight at the player.
+            this.walkToward(npc, npc.smartChase ? this.chaseWaypoint(npc, p, dt) : { x: p.x, y: p.y }, dt, 8);
             npc.speed = sp;
           }
+          npc._hunting = true;
           continue;
         }
+        npc._hunting = false;
         // Just gave up a chase: trot home, then resume patrol. Only runs while
         // `_chasing` — a calmly-patrolling creature skips this and mills below.
         if (npc._chasing) {
-          const dHome = Math.hypot(npc._spawnX - npc.x, npc._spawnY - npc.y);
+          // Home = its spawn; for a `leash: 'self'` roamer, the nearest point
+          // of its patrol loop (picked once, when it gives up), resuming the
+          // loop from there.
+          if (npc._homeIdx == null) {
+            npc._homeIdx = 0;
+            if (npc.leash === 'self' && npc.patrol && npc.patrol.length) {
+              let best = Infinity;
+              npc.patrol.forEach((pt, i) => { const dd = Math.hypot(pt.x - npc.x, pt.y - npc.y); if (dd < best) { best = dd; npc._homeIdx = i; } });
+            }
+          }
+          const home = npc.leash === 'self' && npc.patrol ? npc.patrol[npc._homeIdx] : { x: npc._spawnX, y: npc._spawnY };
+          const dHome = Math.hypot(home.x - npc.x, home.y - npc.y);
           if (dHome > 8) {
             const sp = npc.speed;
             npc.speed = npc.chaseSpeed ?? 140;
-            this.walkToward(npc, { x: npc._spawnX, y: npc._spawnY }, dt, 8);
+            this.walkToward(npc, npc.smartChase ? this.chaseWaypoint(npc, home, dt) : home, dt, 8);
             npc.speed = sp;
             continue;
           }
-          npc._chasing = false; npc._strikeCd = 0; npc.patrolIndex = 0; // home — resume patrol
+          npc._chasing = false; npc._strikeCd = 0; npc.patrolIndex = npc._homeIdx; npc._homeIdx = null; // home — resume patrol
         }
       }
 
@@ -1083,7 +1138,10 @@ export class World {
       const arrived = this.walkToward(npc, target, dt);
       if (arrived) {
         npc.patrolIndex = (npc.patrolIndex + 1) % npc.patrol.length;
-        npc.waitTimer = 2 + Math.random() * 3;
+        // A patrol point may carry its own `wait` (s); otherwise the npc's
+        // `patrolWait` (B1D's gravewrights walk their long loops without
+        // stopping at every bend), otherwise the old 2-5s pause.
+        npc.waitTimer = target.wait ?? npc.patrolWait ?? (2 + Math.random() * 3);
       }
     }
 
@@ -1110,6 +1168,16 @@ export class World {
       const y0 = Math.max(0, Math.floor((ob.y - r) / C)), y1 = Math.min(H - 1, Math.floor((ob.y + ob.h + r) / C));
       for (let gy = y0; gy <= y1; gy++) for (let gx = x0; gx <= x1; gx++) {
         if (circleRectOverlap(gx * C + C / 2, gy * C + C / 2, r, ob)) block[gy * W + gx] = 1;
+      }
+    }
+    for (const f of this.forcefields) {
+      if (!f.on) continue;
+      const L = Math.hypot(f.x2 - f.x1, f.y2 - f.y1), n = Math.ceil(L / (C / 2));
+      for (let i = 0; i <= n; i++) {
+        const fx = f.x1 + (f.x2 - f.x1) * (i / Math.max(1, n)), fy = f.y1 + (f.y2 - f.y1) * (i / Math.max(1, n));
+        for (let gy = Math.floor((fy - r - 6) / C); gy <= Math.floor((fy + r + 6) / C); gy++)
+          for (let gx = Math.floor((fx - r - 6) / C); gx <= Math.floor((fx + r + 6) / C); gx++)
+            if (gx >= 0 && gy >= 0 && gx < W && gy < H && Math.hypot(gx * C + C / 2 - fx, gy * C + C / 2 - fy) < r + 6) block[gy * W + gx] = 1;
       }
     }
     this._nav = { C, W, H, block };
@@ -1735,6 +1803,41 @@ export class World {
   // drawn ONCE into a quarter-size canvas (blurred strokes) and stretched over
   // the view; the pulses are a small cached radial sprite stamped every 5px
   // where a pulse is passing. `lighter` so it reads as light on the stone.
+  // A forcefield: emitter posts at both ends (always visible), and while on a
+  // glowing green line that throbs, with brighter pulses running along it.
+  drawForcefield(f) {
+    const ctx = this.ctx, t = this.time;
+    const x1 = f.x1 - this.cameraX, y1 = f.y1 - this.cameraY, x2 = f.x2 - this.cameraX, y2 = f.y2 - this.cameraY;
+    if (Math.max(x1, x2) < -60 || Math.min(x1, x2) > VIEW_W + 60 || Math.max(y1, y2) < -60 || Math.min(y1, y2) > VIEW_H + 60) return;
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.globalCompositeOperation = 'lighter';
+    const a = f.a;
+    if (a > 0.01) {
+      const throb = 0.78 + 0.22 * Math.sin(t * 4.2 + (f.x1 + f.y1) * 0.01);
+      for (const [w, al, col] of [[22, 0.10, '90,255,120'], [11, 0.22, '110,255,140'], [5, 0.55, '160,255,170'], [2, 0.95, '230,255,225']]) {
+        ctx.strokeStyle = `rgba(${col},${al * a * throb})`; ctx.lineWidth = w;
+        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+      }
+      // pulses sliding along the line, both ways
+      const L = Math.hypot(x2 - x1, y2 - y1);
+      for (const [sp, off] of [[90, 0], [-70, 0.5]]) {
+        let u = ((t * sp) / L + off) % 1; if (u < 0) u += 1;
+        const px = x1 + (x2 - x1) * u, py = y1 + (y2 - y1) * u;
+        const g = ctx.createRadialGradient(px, py, 0, px, py, 16);
+        g.addColorStop(0, `rgba(235,255,230,${0.9 * a})`); g.addColorStop(1, 'rgba(110,255,140,0)');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(px, py, 16, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    // emitter posts
+    for (const [px, py] of [[x1, y1], [x2, y2]]) {
+      const g = ctx.createRadialGradient(px, py, 0, px, py, 12);
+      g.addColorStop(0, `rgba(200,255,200,${0.35 + 0.55 * a})`); g.addColorStop(1, 'rgba(90,255,120,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(px, py, 12, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+  }
+
   drawGlyphGlow() {
     const g = this.glyphGlow, img = this.images[g.image];
     if (!img || !img.width) return;
@@ -2038,6 +2141,7 @@ export class World {
     for (const m of this.mists) this.drawMist(m);
 
     for (const d of this.doors) this.drawDoor(d);
+    for (const f of this.forcefields) this.drawForcefield(f);
 
     // Layer 2: treasure chests (on the ground, so under characters), then NPCs,
     // then the player on top. Emptied chests are gone. Drawn via drawSprite so

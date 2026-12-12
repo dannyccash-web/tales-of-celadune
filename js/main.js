@@ -704,6 +704,10 @@ async function boot() {
       const d = (w.doors || []).find((x) => x.id === s.id);
       if (d) { d.t = d.target = 1; d.dir = s.dir || 1; }
     });
+    (f.fields || []).forEach((s) => {
+      const ff = (w.forcefields || []).find((x) => x.id === s.id);
+      if (ff) { ff.on = !!s.on; ff.a = s.on ? 1 : 0; w._nav = null; }
+    });
     // Restore chest state (2026-07-24): locked/emptied + remaining gold/items.
     (f.chests || []).forEach((s) => {
       const c = w.chests.find((x) => x.id === s.id);
@@ -1062,6 +1066,8 @@ async function boot() {
         chests: (w.chests || []).map((c) => ({ id: c.id, locked: c.locked, gold: c.gold, items: c.items, emptied: c.emptied })),
         // Open gates (2026-12-05): which leaves are open and which way each swung.
         doors: (w.doors || []).filter((d) => d.target === 1).map((d) => ({ id: d.id, dir: d.dir })),
+        // Forcefields (2026-12-12, B1D): on/off by id.
+        fields: (w.forcefields || []).map((ff) => ({ id: ff.id, on: ff.on })),
         places,
       };
     }
@@ -6694,6 +6700,13 @@ async function boot() {
       if (item.sarcophagus) { openSarcophagus(item); return; }
       if (item.ghost === 'osric') { openOsricGhost(); return; }
       if (item.cornfield) { openCornfield(); return; }
+      // B1D's crystal (2026-12-12): switches every forcefield in the scene.
+      if (item.forcefieldSwitch) {
+        const on = world.toggleForcefields();
+        audio.sfx(audio.SFX.magic);
+        ui.toast(on ? 'The crystal flares. The green barriers hum back to life.' : 'The crystal dims. The green barriers flicker out.');
+        return;
+      }
       if (item.cave) { enterCave(item.cave, item.enterAt); return; }   // overworld -> cave (enterAt: a specific mouth)
       if (item.caveExit) { exitCave(item.exitTo); return; } // cave -> overworld (or a fixed exitTo)
       // Already-collected interactables with an emptyMessage (e.g. the silo
