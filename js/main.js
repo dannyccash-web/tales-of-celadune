@@ -550,6 +550,8 @@ async function boot() {
       // Static scenery props (2026-09-20, e.g. C3's lakewarden raft) — plain
       // decorative images drawn by world.js, so preload like any other sprite.
       ...(scene.props || []).map((pr) => pr.sprite),
+      // Pre-made floor-symbol glow image (2026-12-12, B1D's medallions).
+      ...(scene.glyphGlow ? [scene.glyphGlow.image] : []),
       // Every enemy portrait a scene's battles could use — battle art
       // shouldn't pop in mid-fight.
       ...(scene.battles || []).flatMap((b) => b.enemies).map((id) => ENEMIES[id].portrait),

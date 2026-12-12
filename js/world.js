@@ -230,6 +230,16 @@ export class World {
     this.veinColor = scene.veinColor || [110, 255, 140];
     this._veinGlow = null;   // built on first draw (needs a DOM canvas)
     this._veinDot = null;
+    // Pulsing floor-symbol glow (2026-12-12, B1D's medallions): `glyphGlow:
+    // { image, period?, min?, max? }` — a pre-made glow image (any size, scaled
+    // to the map) added over the floor with 'lighter', its strength easing
+    // between min and max every `period` seconds. See drawGlyphGlow().
+    this.glyphGlow = scene.glyphGlow ? {
+      image: scene.glyphGlow.image,
+      period: scene.glyphGlow.period ?? 6,
+      min: scene.glyphGlow.min ?? 0.15,
+      max: scene.glyphGlow.max ?? 0.65,
+    } : null;
     this.images = images; // { [src]: HTMLImageElement }
     this.silhouettes = new Map(); // img -> black-silhouette canvas for shadows
 
@@ -1725,6 +1735,19 @@ export class World {
   // drawn ONCE into a quarter-size canvas (blurred strokes) and stretched over
   // the view; the pulses are a small cached radial sprite stamped every 5px
   // where a pulse is passing. `lighter` so it reads as light on the stone.
+  drawGlyphGlow() {
+    const g = this.glyphGlow, img = this.images[g.image];
+    if (!img || !img.width) return;
+    const k = 0.5 - 0.5 * Math.cos((this.time / g.period) * Math.PI * 2);
+    const sx = img.width / this.scene.width, sy = img.height / this.scene.height;
+    const ctx = this.ctx;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = g.min + (g.max - g.min) * k;
+    ctx.drawImage(img, this.cameraX * sx, this.cameraY * sy, VIEW_W * sx, VIEW_H * sy, 0, 0, VIEW_W, VIEW_H);
+    ctx.restore();
+  }
+
   drawVeins() {
     const ctx = this.ctx;
     if (typeof document === 'undefined') return;
@@ -1744,8 +1767,8 @@ export class World {
           gx.stroke();
         }
       };
-      stroke(7, 0.55, 4);   // wide soft halo
-      stroke(3, 0.8, 1.5);  // tighter glow hugging the line
+      stroke(5, 0.42, 3);   // soft halo (thinned 2026-12-12)
+      stroke(2, 0.6, 1.2);  // tighter glow hugging the line
       gx.filter = 'none';
       this._veinGlow = c;
       const d = document.createElement('canvas'); d.width = d.height = 48;
@@ -1762,11 +1785,11 @@ export class World {
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
     // steady glow, slowly breathing
-    ctx.globalAlpha = 0.5 + 0.16 * Math.sin(t * 1.1);
+    ctx.globalAlpha = 0.38 + 0.12 * Math.sin(t * 1.1);
     const sx = this.cameraX / Q, sy = this.cameraY / Q;
     ctx.drawImage(this._veinGlow, sx, sy, VIEW_W / Q, VIEW_H / Q, 0, 0, VIEW_W, VIEW_H);
     // travelling pulses
-    const SPEED = 75, GAP = 190, TAIL = 70, SIZE = 30;
+    const SPEED = 75, GAP = 190, TAIL = 70, SIZE = 22;
     const front = t * SPEED;
     const vx0 = this.cameraX - 40, vy0 = this.cameraY - 40;
     const vx1 = this.cameraX + VIEW_W + 40, vy1 = this.cameraY + VIEW_H + 40;
@@ -1783,7 +1806,7 @@ export class World {
         if (v.end) a *= Math.min(1, (v.d1 - d) / 45);
         if (a < 0.03) continue;
         const k = SIZE * (0.55 + 0.45 * a);
-        ctx.globalAlpha = a * 0.85;
+        ctx.globalAlpha = a * 0.6;
         ctx.drawImage(this._veinDot, x - this.cameraX - k / 2, y - this.cameraY - k / 2, k, k);
       }
     }
@@ -1994,6 +2017,7 @@ export class World {
     // Ambient water animation (2026-10-12): flow streaks + shoreline lapping.
     this.drawWater();
     for (const w of this.waterRipples) this.drawWaterRipple(w);
+    if (this.glyphGlow) this.drawGlyphGlow();
     if (this.veins.length) this.drawVeins();
 
     // Static scenery props (2026-09-20, first user: the Lakewarden's raft on
