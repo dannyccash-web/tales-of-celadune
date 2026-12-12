@@ -687,6 +687,6 @@ export default {
   interactables: [
   ],
   exits: [
-    { edge: 'top', xMin: 1438, xMax: 1554, toBand: [1425, 1541], to: 'B1D', note: 'the stairs up to the Builder’s Halls' },
+    { edge: 'top', xMin: 1438, xMax: 1554, toBand: [1428, 1572], to: 'B1D', note: 'the stairs up to the Builder’s Halls' },
   ],
 };

@@ -202,6 +202,34 @@ export class World {
       color: m.color || '200,214,226',
       seed: m.seed ?? i * 0.53,
     }));
+    // Glowing veins (2026-12-12, B1D's green lines): `veins: [{ d0, pts:[x,y,...],
+    // src?, end? }]`, directed polylines (flow runs first point -> last). Resampled
+    // here every 5px with a running distance d (= d0 + arc length) so pulses keep
+    // one rhythm across junctions. A soft steady glow (pre-rendered once at a
+    // quarter of the map's size) breathes under bright pulses sliding along the
+    // flow. `src` fades pulses in at the start, `end` fades them out at the
+    // finish. Drawn over the floor, under every character. See drawVeins().
+    this.veins = (scene.veins || []).map((v) => {
+      const p = v.pts, xs = [], ys = [], ds = [];
+      let d = v.d0 || 0, x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+      for (let i = 0; i + 3 < p.length; i += 2) {
+        const ax = p[i], ay = p[i + 1], bx = p[i + 2], by = p[i + 3];
+        const len = Math.hypot(bx - ax, by - ay), n = Math.max(1, Math.round(len / 5));
+        for (let k = 0; k < n; k++) {
+          const t = k / n;
+          xs.push(ax + (bx - ax) * t); ys.push(ay + (by - ay) * t); ds.push(d + len * t);
+        }
+        d += len;
+      }
+      xs.push(p[p.length - 2]); ys.push(p[p.length - 1]); ds.push(d);
+      for (let i = 0; i < xs.length; i++) {
+        x0 = Math.min(x0, xs[i]); y0 = Math.min(y0, ys[i]); x1 = Math.max(x1, xs[i]); y1 = Math.max(y1, ys[i]);
+      }
+      return { pts: p, xs, ys, ds, d0: v.d0 || 0, d1: d, src: !!v.src, end: !!v.end, x0, y0, x1, y1 };
+    });
+    this.veinColor = scene.veinColor || [110, 255, 140];
+    this._veinGlow = null;   // built on first draw (needs a DOM canvas)
+    this._veinDot = null;
     this.images = images; // { [src]: HTMLImageElement }
     this.silhouettes = new Map(); // img -> black-silhouette canvas for shadows
 
@@ -1692,6 +1720,76 @@ export class World {
   // with a little vertical sway. Positions come from the shared clock, so
   // nothing is stored per frame. Faded towards the rect's top and bottom so
   // the band has no hard edge.
+  // Green veins (2026-12-12): a breathing glow along every line plus bright
+  // pulses travelling with the flow (away from the coffins). The glow layer is
+  // drawn ONCE into a quarter-size canvas (blurred strokes) and stretched over
+  // the view; the pulses are a small cached radial sprite stamped every 5px
+  // where a pulse is passing. `lighter` so it reads as light on the stone.
+  drawVeins() {
+    const ctx = this.ctx;
+    if (typeof document === 'undefined') return;
+    const [r, g, b] = this.veinColor;
+    const Q = 4;
+    if (!this._veinGlow) {
+      const c = document.createElement('canvas');
+      c.width = Math.ceil(this.scene.width / Q); c.height = Math.ceil(this.scene.height / Q);
+      const gx = c.getContext('2d');
+      gx.lineCap = 'round'; gx.lineJoin = 'round';
+      const stroke = (w, a, blur) => {
+        gx.filter = blur ? `blur(${blur}px)` : 'none';
+        gx.strokeStyle = `rgba(${r},${g},${b},${a})`; gx.lineWidth = w;
+        for (const v of this.veins) {
+          gx.beginPath(); gx.moveTo(v.pts[0] / Q, v.pts[1] / Q);
+          for (let i = 2; i < v.pts.length; i += 2) gx.lineTo(v.pts[i] / Q, v.pts[i + 1] / Q);
+          gx.stroke();
+        }
+      };
+      stroke(7, 0.55, 4);   // wide soft halo
+      stroke(3, 0.8, 1.5);  // tighter glow hugging the line
+      gx.filter = 'none';
+      this._veinGlow = c;
+      const d = document.createElement('canvas'); d.width = d.height = 48;
+      const dx = d.getContext('2d');
+      const grd = dx.createRadialGradient(24, 24, 0, 24, 24, 24);
+      grd.addColorStop(0, 'rgba(235,255,225,1)');
+      grd.addColorStop(0.18, `rgba(${Math.min(255, r + 80)},255,${Math.min(255, b + 60)},0.9)`);
+      grd.addColorStop(0.5, `rgba(${r},${g},${b},0.35)`);
+      grd.addColorStop(1, `rgba(${r},${g},${b},0)`);
+      dx.fillStyle = grd; dx.fillRect(0, 0, 48, 48);
+      this._veinDot = d;
+    }
+    const t = this.time;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    // steady glow, slowly breathing
+    ctx.globalAlpha = 0.5 + 0.16 * Math.sin(t * 1.1);
+    const sx = this.cameraX / Q, sy = this.cameraY / Q;
+    ctx.drawImage(this._veinGlow, sx, sy, VIEW_W / Q, VIEW_H / Q, 0, 0, VIEW_W, VIEW_H);
+    // travelling pulses
+    const SPEED = 75, GAP = 190, TAIL = 70, SIZE = 30;
+    const front = t * SPEED;
+    const vx0 = this.cameraX - 40, vy0 = this.cameraY - 40;
+    const vx1 = this.cameraX + VIEW_W + 40, vy1 = this.cameraY + VIEW_H + 40;
+    for (const v of this.veins) {
+      if (v.x1 < vx0 || v.x0 > vx1 || v.y1 < vy0 || v.y0 > vy1) continue;
+      for (let i = 0; i < v.xs.length; i++) {
+        const x = v.xs[i], y = v.ys[i];
+        if (x < vx0 || x > vx1 || y < vy0 || y > vy1) continue;
+        const d = v.ds[i];
+        let s = (front - d) % GAP; if (s < 0) s += GAP;   // how far behind a pulse head
+        if (s > TAIL) continue;
+        let a = Math.pow(1 - s / TAIL, 1.6);
+        if (v.src) a *= Math.min(1, (d - v.d0) / 35);
+        if (v.end) a *= Math.min(1, (v.d1 - d) / 45);
+        if (a < 0.03) continue;
+        const k = SIZE * (0.55 + 0.45 * a);
+        ctx.globalAlpha = a * 0.85;
+        ctx.drawImage(this._veinDot, x - this.cameraX - k / 2, y - this.cameraY - k / 2, k, k);
+      }
+    }
+    ctx.restore();
+  }
+
   drawMist(m) {
     const ctx = this.ctx;
     if (m.y + m.h - this.cameraY < -m.size || m.y - this.cameraY > VIEW_H + m.size) return;
@@ -1896,6 +1994,7 @@ export class World {
     // Ambient water animation (2026-10-12): flow streaks + shoreline lapping.
     this.drawWater();
     for (const w of this.waterRipples) this.drawWaterRipple(w);
+    if (this.veins.length) this.drawVeins();
 
     // Static scenery props (2026-09-20, first user: the Lakewarden's raft on
     // C3's lake). `scene.props: [{ sprite, x, y, rotation? }]` — a plain

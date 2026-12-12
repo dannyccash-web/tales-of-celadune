@@ -1036,6 +1036,6 @@ export default {
     { id: 'b1c_up', x: 1495, y: 190, range: 140, label: 'Climb Up', caveExit: true, exitTo: { scene: 'B1B', x: 1450, y: 620 } },
   ],
   exits: [
-    { edge: 'bottom', xMin: 1438, xMax: 1561, toBand: [1438, 1554], to: 'B1D', note: 'the stairs down to the Builder’s Halls' },
+    { edge: 'bottom', xMin: 1438, xMax: 1561, toBand: [1448, 1562], to: 'B1D', note: 'the stairs down to the Builder’s Halls' },
   ],
 };
