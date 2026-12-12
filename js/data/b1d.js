@@ -36,7 +36,7 @@ export default {
   spawn: { x: 1495, y: 330 },
   returns: 'B1',
   music: 'cave',
-  battleBackground: 'assets/images/cave_background.jpg',
+  battleBackground: 'assets/images/B1D_Battle_Background.jpg',
   obstacles: [
     { x: 1580, y: 0, w: 1420, h: 20 },
     { x: 1570, y: 20, w: 1430, h: 130 },

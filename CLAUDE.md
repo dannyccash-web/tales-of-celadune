@@ -2625,3 +2625,7 @@ Placed from Danny's guide (guide coords were 2576px; ×3000/2576).
 - **The crystal** (the green crystal brazier, 677,1914): interactable `forcefieldSwitch: true`, label "Crystal", range 110 (nearest standable floor 46px away). main.js `interact()`: toggles the fields, plays `SFX.magic`, toasts.
 - **Chests:** cave west ledge (252,533, rotation -39) health potion; NE room (1812,1078) arcana potion; SE (1858,1899, rotation 90) health potion; each 4-8 gold, unlocked.
 - **Ambushes:** west cave ledge (575,262) necrotic bat + rat; east ledge (2672,442) rat, bat, rat; range 150.
+
+## B1D battle backdrop (2026-12-12)
+
+- B1D fights use Danny's `B1D_Battle_Background.jpg` via the scene's `battleBackground` (was `cave_background.jpg`); added to main.js's explicit preload list next to B1B/B1C's. The file arrived at 1919x1080 and 2.4MB, so it was resized to 1920x1080 and saved q90 4:4:4 (0.95MB) like the other backdrops. No B1D creature, ambush or boss carries its own backdrop, so every B1D fight uses it.
