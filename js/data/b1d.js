@@ -972,6 +972,6 @@ export default {
   ],
   exits: [
     { edge: 'top', xMin: 1448, xMax: 1562, toBand: [1438, 1561], to: 'B1C', note: 'the stairs up to the Caverns' },
-    { edge: 'bottom', xMin: 1418, xMax: 1581, toBand: [1438, 1554], to: 'B1E', note: 'the stairs down to the Soul Engine' },
+    { edge: 'bottom', xMin: 1418, xMax: 1581, toBand: [1420, 1590], to: 'B1E', note: 'the stairs down to the Soul Engine' },
   ],
 };

@@ -225,7 +225,7 @@ export class World {
       for (let i = 0; i < xs.length; i++) {
         x0 = Math.min(x0, xs[i]); y0 = Math.min(y0, ys[i]); x1 = Math.max(x1, xs[i]); y1 = Math.max(y1, ys[i]);
       }
-      return { pts: p, xs, ys, ds, d0: v.d0 || 0, d1: d, src: !!v.src, end: !!v.end, x0, y0, x1, y1 };
+      return { pts: p, xs, ys, ds, d0: v.d0 || 0, d1: d, src: !!v.src, end: !!v.end, x0, y0, x1, y1, crystal: v.crystal || null, a: 1 };
     });
     this.veinColor = scene.veinColor || [110, 255, 140];
     this._veinGlow = null;   // built on first draw (needs a DOM canvas)
@@ -245,7 +245,15 @@ export class World {
     // NPC while on, and (via gateBetween) stop chases, strikes and ambushes
     // through them. Toggled together by an interactable with
     // `forcefieldSwitch: true` (main.js). `a` fades the drawing in and out.
+    // A forcefield may instead be a RING (2026-12-14, B1E's coffin barrier):
+    // `{ id, ring: { x, y, r }, crystals?: [interactable ids] }`. With
+    // `crystals` it stays on until every one of those interactables is
+    // `collected` (main.js's ringCrystal), and a vein carrying `crystal: id`
+    // fades out once that crystal is used. Both are derived each frame in
+    // update(), so saving needs nothing beyond the interactables' collected flags.
     this.forcefields = (scene.forcefields || []).map((f) => ({ ...f, on: f.on !== false, a: f.on !== false ? 1 : 0 }));
+    for (const f of this.forcefields) if (f.crystals) { f.on = !this.ringCrystalsDone(f); f.a = f.on ? 1 : 0; }
+    for (const v of this.veins) if (v.crystal) v.a = this.interactables?.find?.((i) => i.id === v.crystal)?.collected ? 0 : 1;
     this.images = images; // { [src]: HTMLImageElement }
     this.silhouettes = new Map(); // img -> black-silhouette canvas for shadows
 
@@ -583,6 +591,14 @@ export class World {
     const cross = (ox, oy, px, py, qx, qy) => (px - ox) * (qy - oy) - (py - oy) * (qx - ox);
     for (const f of this.forcefields) {
       if (!f.on) continue;
+      if (f.ring) {
+        // across the ring = one end inside and one outside, or the line passing through it
+        const { x: cx, y: cy, r } = f.ring;
+        const ia = Math.hypot(ax - cx, ay - cy) < r, ib = Math.hypot(bx - cx, by - cy) < r;
+        if (ia !== ib) return true;
+        if (!ia && segPoint(cx, cy, ax, ay, bx, by).d < r) return true;
+        continue;
+      }
       const d1 = cross(f.x1, f.y1, f.x2, f.y2, ax, ay), d2 = cross(f.x1, f.y1, f.x2, f.y2, bx, by);
       const d3 = cross(ax, ay, bx, by, f.x1, f.y1), d4 = cross(ax, ay, bx, by, f.x2, f.y2);
       if (((d1 > 0) !== (d2 > 0)) && ((d3 > 0) !== (d4 > 0))) return true;
@@ -601,6 +617,19 @@ export class World {
   // A swinging leaf stops when it bumps someone and carries on once they move
   // (updateDoors), so the only refusal is shutting a gate on someone standing
   // in the doorway.
+  // Ring barrier (B1E): are all of its crystals used?
+  ringCrystalsDone(f) {
+    return (f.crystals || []).every((id) => (this.interactables || []).find((i) => i.id === id)?.collected);
+  }
+  // Distance from (x,y) to a forcefield (segment or ring), and the contact point.
+  fieldPoint(f, x, y) {
+    if (f.ring) {
+      const { x: cx, y: cy, r } = f.ring;
+      const dc = Math.hypot(x - cx, y - cy) || 1e-6;
+      return { d: Math.abs(dc - r), cx: cx + ((x - cx) / dc) * r, cy: cy + ((y - cy) / dc) * r };
+    }
+    return segPoint(x, y, f.x1, f.y1, f.x2, f.y2);
+  }
   // Flip every forcefield in the scene (B1D's crystal). Returns the new state.
   toggleForcefields() {
     if (!this.forcefields.length) return null;
@@ -668,9 +697,9 @@ export class World {
     // touching the line when it switches on isn't trapped: it may walk off it.
     for (const f of this.forcefields) {
       if (!f.on) continue;
-      const hit = segPoint(x, y, f.x1, f.y1, f.x2, f.y2);
+      const hit = this.fieldPoint(f, x, y);
       if (hit.d < r + 6) {
-        if (self && segPoint(self.x, self.y, f.x1, f.y1, f.x2, f.y2).d < r + 6) continue;
+        if (self && this.fieldPoint(f, self.x, self.y).d < r + 6) continue;
         out.push({ id: f, cx: hit.cx, cy: hit.cy });
       }
     }
@@ -727,7 +756,18 @@ export class World {
     this.pendingApproach = null;
     this.pendingChaseTalk = null;
     this.updateDoors(dt);
-    for (const f of this.forcefields) f.a = Math.max(0, Math.min(1, f.a + (f.on ? dt / 0.35 : -dt / 0.5)));
+    for (const f of this.forcefields) {
+      if (f.crystals) {
+        const on = !this.ringCrystalsDone(f);
+        if (on !== f.on) { f.on = on; this._nav = null; }
+      }
+      f.a = Math.max(0, Math.min(1, f.a + (f.on ? dt / 0.35 : -dt / (f.ring ? 1.4 : 0.5))));
+    }
+    for (const v of this.veins) {
+      if (!v.crystal) continue;
+      const used = this.interactables.find((i) => i.id === v.crystal)?.collected;
+      v.a = Math.max(0, Math.min(1, v.a + (used ? -dt / 1.2 : dt / 0.4)));
+    }
     const p = this.player;
     const preX = p.x, preY = p.y; // pre-move position for the camp membrane clamp
     let dx = 0, dy = 0;
@@ -1172,6 +1212,16 @@ export class World {
     }
     for (const f of this.forcefields) {
       if (!f.on) continue;
+      if (f.ring) {
+        const { x: cx, y: cy, r: R } = f.ring, n = Math.ceil((2 * Math.PI * R) / (C / 2));
+        for (let i = 0; i < n; i++) {
+          const fx = cx + Math.cos((i / n) * 2 * Math.PI) * R, fy = cy + Math.sin((i / n) * 2 * Math.PI) * R;
+          for (let gy = Math.floor((fy - r - 6) / C); gy <= Math.floor((fy + r + 6) / C); gy++)
+            for (let gx = Math.floor((fx - r - 6) / C); gx <= Math.floor((fx + r + 6) / C); gx++)
+              if (gx >= 0 && gy >= 0 && gx < W && gy < H && Math.hypot(gx * C + C / 2 - fx, gy * C + C / 2 - fy) < r + 6) block[gy * W + gx] = 1;
+        }
+        continue;
+      }
       const L = Math.hypot(f.x2 - f.x1, f.y2 - f.y1), n = Math.ceil(L / (C / 2));
       for (let i = 0; i <= n; i++) {
         const fx = f.x1 + (f.x2 - f.x1) * (i / Math.max(1, n)), fy = f.y1 + (f.y2 - f.y1) * (i / Math.max(1, n));
@@ -1806,6 +1856,7 @@ export class World {
   // A forcefield: emitter posts at both ends (always visible), and while on a
   // glowing green line that throbs, with brighter pulses running along it.
   drawForcefield(f) {
+    if (f.ring) { this.drawRingField(f); return; }
     const ctx = this.ctx, t = this.time;
     const x1 = f.x1 - this.cameraX, y1 = f.y1 - this.cameraY, x2 = f.x2 - this.cameraX, y2 = f.y2 - this.cameraY;
     if (Math.max(x1, x2) < -60 || Math.min(x1, x2) > VIEW_W + 60 || Math.max(y1, y2) < -60 || Math.min(y1, y2) > VIEW_H + 60) return;
@@ -1838,6 +1889,31 @@ export class World {
     ctx.restore();
   }
 
+  // A ring forcefield (B1E): the same layered green glow drawn as a circle,
+  // throbbing, with bright pulses chasing round it in both directions.
+  drawRingField(f) {
+    const a = f.a;
+    if (a <= 0.01) return;
+    const ctx = this.ctx, t = this.time;
+    const cx = f.ring.x - this.cameraX, cy = f.ring.y - this.cameraY, R = f.ring.r;
+    if (cx + R < -60 || cx - R > VIEW_W + 60 || cy + R < -60 || cy - R > VIEW_H + 60) return;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const throb = 0.78 + 0.22 * Math.sin(t * 3.4);
+    for (const [w, al, col] of [[26, 0.10, '90,255,120'], [13, 0.22, '110,255,140'], [6, 0.55, '160,255,170'], [2.5, 0.95, '230,255,225']]) {
+      ctx.strokeStyle = `rgba(${col},${al * a * throb})`; ctx.lineWidth = w;
+      ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.stroke();
+    }
+    for (let k = 0; k < 6; k++) {
+      const dir = k % 2 ? -1 : 1, ang = dir * t * 0.55 + (k * Math.PI) / 3;
+      const px = cx + Math.cos(ang) * R, py = cy + Math.sin(ang) * R;
+      const g = ctx.createRadialGradient(px, py, 0, px, py, 20);
+      g.addColorStop(0, `rgba(235,255,230,${0.9 * a})`); g.addColorStop(1, 'rgba(110,255,140,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(px, py, 20, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+  }
+
   drawGlyphGlow() {
     const g = this.glyphGlow, img = this.images[g.image];
     if (!img || !img.width) return;
@@ -1865,6 +1941,7 @@ export class World {
         gx.filter = blur ? `blur(${blur}px)` : 'none';
         gx.strokeStyle = `rgba(${r},${g},${b},${a})`; gx.lineWidth = w;
         for (const v of this.veins) {
+          if (v.crystal) continue; // switchable veins are drawn live (they fade out)
           gx.beginPath(); gx.moveTo(v.pts[0] / Q, v.pts[1] / Q);
           for (let i = 2; i < v.pts.length; i += 2) gx.lineTo(v.pts[i] / Q, v.pts[i + 1] / Q);
           gx.stroke();
@@ -1891,6 +1968,18 @@ export class World {
     ctx.globalAlpha = 0.38 + 0.12 * Math.sin(t * 1.1);
     const sx = this.cameraX / Q, sy = this.cameraY / Q;
     ctx.drawImage(this._veinGlow, sx, sy, VIEW_W / Q, VIEW_H / Q, 0, 0, VIEW_W, VIEW_H);
+    // switchable (crystal) veins: their glow drawn live, faded by v.a
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    for (const v of this.veins) {
+      if (!v.crystal || v.a <= 0.01) continue;
+      for (const [w, al] of [[12, 0.16], [6, 0.32], [2.5, 0.7]]) {
+        ctx.globalAlpha = 1;
+        ctx.strokeStyle = `rgba(${r},${g},${b},${al * v.a * (0.8 + 0.2 * Math.sin(t * 1.6))})`; ctx.lineWidth = w;
+        ctx.beginPath(); ctx.moveTo(v.pts[0] - this.cameraX, v.pts[1] - this.cameraY);
+        for (let i = 2; i < v.pts.length; i += 2) ctx.lineTo(v.pts[i] - this.cameraX, v.pts[i + 1] - this.cameraY);
+        ctx.stroke();
+      }
+    }
     // travelling pulses
     const SPEED = 75, GAP = 190, TAIL = 70, SIZE = 22;
     const front = t * SPEED;
@@ -1907,6 +1996,7 @@ export class World {
         let a = Math.pow(1 - s / TAIL, 1.6);
         if (v.src) a *= Math.min(1, (d - v.d0) / 35);
         if (v.end) a *= Math.min(1, (v.d1 - d) / 45);
+        if (v.crystal) a *= v.a;
         if (a < 0.03) continue;
         const k = SIZE * (0.55 + 0.45 * a);
         ctx.globalAlpha = a * 0.6;

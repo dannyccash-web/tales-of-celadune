@@ -6701,6 +6701,20 @@ async function boot() {
       if (item.sarcophagus) { openSarcophagus(item); return; }
       if (item.ghost === 'osric') { openOsricGhost(); return; }
       if (item.cornfield) { openCornfield(); return; }
+      // B1E's crystals (2026-12-14): each one used cuts its line of energy to the
+      // ring round the coffin; when all four are used the ring goes down for
+      // good. `collected` (saved per scene) is all the state there is: world.js
+      // derives the lines and the ring from it every frame.
+      if (item.ringCrystal) {
+        item.collected = true;
+        audio.sfx(audio.SFX.magic);
+        const ring = world.forcefields.find((f) => f.crystals?.includes(item.id));
+        const left = ring ? ring.crystals.filter((id) => !world.interactables.find((i) => i.id === id)?.collected).length : 0;
+        const words = ['', 'One crystal still burns.', 'Two crystals still burn.', 'Three crystals still burn.'];
+        ui.toast(left ? `The crystal’s light gutters out, and its line of energy fades. ${words[left] || ''}` : 'The last crystal goes dark. The green barrier around the coffin flickers and dies.');
+        requestAutosave();
+        return;
+      }
       // B1D's crystal (2026-12-12): switches every forcefield in the scene.
       if (item.forcefieldSwitch) {
         const on = world.toggleForcefields();
