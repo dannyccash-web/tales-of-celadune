@@ -156,7 +156,12 @@ function equipItem(id) {
   refreshStatsPanel(); // gear changed -> Stats tab reflects the new bonuses
   audio.sfx(audio.SFX.item);
   // The demon-royal weapons (2026-12-02): the frame loop drains 1 HP every 5s.
-  if (def.bloodDrain) ui.toast(`The ${def.name} burns in your grip. Every moment you hold it, it takes a little more.`);
+  if (def.bloodDrain) {
+    const the = /’s /.test(def.name) ? def.name : `The ${def.name}`; // "Morvessa’s Diadem", not "The Morvessa’s Diadem"
+    ui.toast(def.slot === 'head'
+      ? `${the} tightens cold around your brow. Every moment you wear it, it takes a little more.`
+      : `${the} burns in your grip. Every moment you hold it, it takes a little more.`);
+  }
   requestAutosave();
 }
 

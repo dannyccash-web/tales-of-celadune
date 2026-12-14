@@ -812,8 +812,14 @@ const ITEMS = {
     id: 'morvessas_diadem',
     name: 'Morvessa’s Diadem',
     image: 'assets/images/morvessas_diadem.png',
-    description: 'The diadem of Queen Morvessa, black silver set with a cold green stone. It still hums faintly, as if something inside it hasn’t heard she is gone.',
-    questItem: true, // 2026-12-14 (Danny): a quest item that does nothing yet
+    description: 'The diadem of Queen Morvessa, black silver set with a cold green stone. It turns blows like the finest helm, but it still hums with her hunger: worn, it drinks your life a little at a time.',
+    // 2026-12-14 (Danny): head armour (not a quest item), the best helm in the
+    // game, but it carries bloodDrain like the demon-royal weapons: 1 HP every
+    // 5s while worn (main.js updateBloodDrain checks every equip slot).
+    slot: 'head',
+    defenseBonus: 4,
+    bloodDrain: true,
+    price: 150,
   },
   kazharoth_crown: {
     id: 'kazharoth_crown',
