@@ -2629,3 +2629,13 @@ Placed from Danny's guide (guide coords were 2576px; ×3000/2576).
 ## B1D battle backdrop (2026-12-12)
 
 - B1D fights use Danny's `B1D_Battle_Background.jpg` via the scene's `battleBackground` (was `cave_background.jpg`); added to main.js's explicit preload list next to B1B/B1C's. The file arrived at 1919x1080 and 2.4MB, so it was resized to 1920x1080 and saved q90 4:4:4 (0.95MB) like the other backdrops. No B1D creature, ambush or boss carries its own backdrop, so every B1D fight uses it.
+
+## B1D gates, floor keys, locked chest, Large Shield; smaller floor keys (2026-12-13)
+
+From Danny's guide (`_B1D_guide.jpg`, gitignored; blue = gates, yellow = keys, red = chest).
+- **Three keyed double bar gates** (`doors` in b1d.js, `halls_of_the_dead_key`, B1B's style), every leaf swinging SOUTH (left leaf `swing: 1`, right leaf `swing: -1`; angle 0 east, 90 south): the **spine gate** across the passage south of the T junction (hinges 1380/1610, y1785) is now the ONLY way to the stairs down to B1E; the **chest-room top door** (988/1072, y1785) and the **corridor's south door** (1187/1302, y1912) both lead into the locked chest's room.
+- **Keys on the floor:** `b1d_key_w` (806,2174) in the bottom-left hall, `b1d_key_e` (2580,2180) in the bottom-right hall. Both reachable with every gate shut, so one opens the spine and the other the chest room (no softlock; the chest is optional).
+- **Locked chest** `b1d_chest_locked` (949,1935): 4-8 gold, health potion, arcana potion, **Large Shield** (new item `large_shield`, Danny's `large_shield.png`: off-hand, damage 1, Defense +2, price 60).
+- Gravewright 2's loop used to dip south through the spine gap; the four points past it were dropped (it now turns back at 1285,1725). The south half (chest_se, the two Ossuary Amalgams there) is behind the spine gate.
+- **Floor key sprite halved:** `halls_of_the_dead_key_overhead.png` is now 23x23 (regenerated from the full key art), so B1B's floor key is smaller too.
+- Verified: `_verify_b1d_gates.mjs` (gitignored; real World): with gates shut both keys reachable, exit and chest not; spine open = exit reachable; all open = chest reachable; 1800s sim, gravewright 2 visits all 18 points, never still >0.6s. Headless Chrome: gates drawn shut across the gaps and swinging south when opened, keys on the floor, no page errors.

@@ -929,12 +929,28 @@ export default {
     { id: 'b1d_ossuary_amalgam_2', enemyId: 'ossuary_amalgam', name: 'Ossuary Amalgam', sprite: 'assets/images/ossuary_amalgam_overhead.png', creature: true, smartChase: true, aggroRange: 220, chaseSpeed: 100, giveUpRange: 600, speed: 30, x: 1326, y: 2062, patrol: [{ x: 1326, y: 2062 }, { x: 1436, y: 2062 }, { x: 1216, y: 2062 }] },
     { id: 'b1d_ossuary_amalgam_3', enemyId: 'ossuary_amalgam', name: 'Ossuary Amalgam', sprite: 'assets/images/ossuary_amalgam_overhead.png', creature: true, smartChase: true, aggroRange: 220, chaseSpeed: 100, giveUpRange: 600, speed: 30, x: 1677, y: 2062, patrol: [{ x: 1677, y: 2062 }, { x: 1719, y: 2163 }, { x: 1599, y: 1984 }] },
     { id: 'b1d_gravewright_1', enemyId: 'gravewright', name: 'Gravewright', sprite: 'assets/images/gravewright_overhead.png', creature: true, smartChase: true, leash: 'self', patrolWait: 0.5, aggroRange: 230, chaseSpeed: 120, giveUpRange: 650, speed: 35, x: 585, y: 1115, patrol: [{ x: 585, y: 1115 }, { x: 725, y: 1245 }, { x: 955, y: 1215 }, { x: 1065, y: 1205 }, { x: 835, y: 1235 }, { x: 815, y: 1305 }, { x: 805, y: 1535 }, { x: 815, y: 1625 }, { x: 665, y: 1725 }, { x: 565, y: 1705 }, { x: 735, y: 1715 }, { x: 805, y: 1495 }, { x: 775, y: 1265 }, { x: 565, y: 1275 }, { x: 475, y: 1415 }, { x: 445, y: 1415 }, { x: 545, y: 1335 }] },
-    { id: 'b1d_gravewright_2', enemyId: 'gravewright', name: 'Gravewright', sprite: 'assets/images/gravewright_overhead.png', creature: true, smartChase: true, leash: 'self', patrolWait: 0.5, aggroRange: 230, chaseSpeed: 120, giveUpRange: 650, speed: 35, x: 805, y: 2185, patrol: [{ x: 805, y: 2185 }, { x: 575, y: 2215 }, { x: 475, y: 2225 }, { x: 495, y: 1995 }, { x: 455, y: 1915 }, { x: 475, y: 1755 }, { x: 705, y: 1725 }, { x: 905, y: 1725 }, { x: 1135, y: 1705 }, { x: 1285, y: 1725 }, { x: 1445, y: 1765 }, { x: 1395, y: 1995 }, { x: 1285, y: 2105 }, { x: 1445, y: 1935 }, { x: 1385, y: 1725 }, { x: 1155, y: 1705 }, { x: 915, y: 1705 }, { x: 685, y: 1725 }, { x: 455, y: 1775 }, { x: 485, y: 2005 }, { x: 595, y: 2115 }, { x: 815, y: 2195 }, { x: 1005, y: 2285 }] },
+    { id: 'b1d_gravewright_2', enemyId: 'gravewright', name: 'Gravewright', sprite: 'assets/images/gravewright_overhead.png', creature: true, smartChase: true, leash: 'self', patrolWait: 0.5, aggroRange: 230, chaseSpeed: 120, giveUpRange: 650, speed: 35, x: 805, y: 2185, patrol: [{ x: 805, y: 2185 }, { x: 575, y: 2215 }, { x: 475, y: 2225 }, { x: 495, y: 1995 }, { x: 455, y: 1915 }, { x: 475, y: 1755 }, { x: 705, y: 1725 }, { x: 905, y: 1725 }, { x: 1135, y: 1705 }, { x: 1285, y: 1725 }, { x: 1155, y: 1705 }, { x: 915, y: 1705 }, { x: 685, y: 1725 }, { x: 455, y: 1775 }, { x: 485, y: 2005 }, { x: 595, y: 2115 }, { x: 815, y: 2195 }, { x: 1005, y: 2285 }] },
     { id: 'b1d_gravewright_3', enemyId: 'gravewright', name: 'Gravewright', sprite: 'assets/images/gravewright_overhead.png', creature: true, smartChase: true, leash: 'self', patrolWait: 0.5, aggroRange: 230, chaseSpeed: 120, giveUpRange: 650, speed: 35, x: 2095, y: 2185, patrol: [{ x: 2095, y: 2185 }, { x: 2325, y: 2195 }, { x: 2555, y: 2205 }, { x: 2565, y: 2205 }, { x: 2335, y: 2195 }, { x: 2115, y: 2145 }, { x: 2065, y: 2005 }, { x: 2055, y: 1945 }, { x: 1975, y: 1915 }, { x: 1965, y: 1875 }, { x: 1965, y: 1685 }, { x: 2195, y: 1675 }, { x: 2255, y: 1695 }, { x: 2285, y: 1465 }, { x: 2155, y: 1295 }, { x: 2255, y: 1115 }, { x: 2305, y: 965 }, { x: 2425, y: 985 }, { x: 2265, y: 1015 }, { x: 2215, y: 1225 }, { x: 1985, y: 1285 }, { x: 1955, y: 1105 }, { x: 1975, y: 1085 }, { x: 1935, y: 1315 }, { x: 1955, y: 1475 }, { x: 1905, y: 1705 }, { x: 1885, y: 1725 }, { x: 1955, y: 1755 }, { x: 1965, y: 1795 }, { x: 1965, y: 1915 }, { x: 2055, y: 1945 }, { x: 2095, y: 2175 }] },
   ],
   // The green crystal by the brazier turns both forcefields on and off.
   interactables: [
     { id: 'b1d_crystal', x: 677, y: 1914, range: 110, label: 'Crystal', forcefieldSwitch: true },
+    // Halls of the Dead keys on the floor (2026-12-13, Danny's guide): one in
+    // the bottom-left hall, one in the bottom-right hall.
+    { id: 'b1d_key_w', x: 806, y: 2174, range: 90, label: 'Key', sprite: 'assets/images/halls_of_the_dead_key_overhead.png', reward: { item: 'halls_of_the_dead_key', qty: 1 }, message: 'You pick up a Halls of the Dead Key.' },
+    { id: 'b1d_key_e', x: 2580, y: 2180, range: 90, label: 'Key', sprite: 'assets/images/halls_of_the_dead_key_overhead.png', reward: { item: 'halls_of_the_dead_key', qty: 1 }, message: 'You pick up a Halls of the Dead Key.' },
+  ],
+  // Keyed iron gates (2026-12-13, Danny's guide), B1B's double bar gates, both
+  // leaves swinging SOUTH (left leaf swing +1, right leaf -1). The spine gate
+  // (y1785, x1380-1610) is the only way to the stairs down; the other two both
+  // open the locked chest's room (top doorway, and the corridor's south door).
+  doors: [
+    { id: 'b1d_chestroom_w', group: 'b1d_chestroom', key: 'halls_of_the_dead_key', style: 'bars', hinge: { x: 988, y: 1785 }, angle: 0, length: 42, swing: 1 },
+    { id: 'b1d_chestroom_e', group: 'b1d_chestroom', key: 'halls_of_the_dead_key', style: 'bars', hinge: { x: 1072, y: 1785 }, angle: 180, length: 42, swing: -1 },
+    { id: 'b1d_spine_w', group: 'b1d_spine', key: 'halls_of_the_dead_key', style: 'bars', hinge: { x: 1380, y: 1785 }, angle: 0, length: 115, swing: 1 },
+    { id: 'b1d_spine_e', group: 'b1d_spine', key: 'halls_of_the_dead_key', style: 'bars', hinge: { x: 1610, y: 1785 }, angle: 180, length: 115, swing: -1 },
+    { id: 'b1d_corridor_w', group: 'b1d_corridor', key: 'halls_of_the_dead_key', style: 'bars', hinge: { x: 1187, y: 1912 }, angle: 0, length: 58, swing: 1 },
+    { id: 'b1d_corridor_e', group: 'b1d_corridor', key: 'halls_of_the_dead_key', style: 'bars', hinge: { x: 1302, y: 1912 }, angle: 180, length: 57, swing: -1 },
   ],
   // Forcefield gates (World.forcefields): the octagon's east doorway and the
   // way south from the octagon down the spine. On at the start.
@@ -946,6 +962,8 @@ export default {
     { id: 'b1d_chest_cave', x: 252, y: 533, rotation: -39, locked: false, gold: { min: 4, max: 8 }, items: [{ id: 'health_potion', qty: 1 }] },
     { id: 'b1d_chest_ne', x: 1812, y: 1078, locked: false, gold: { min: 4, max: 8 }, items: [{ id: 'arcana_potion', qty: 1 }] },
     { id: 'b1d_chest_se', x: 1858, y: 1899, rotation: 90, locked: false, gold: { min: 4, max: 8 }, items: [{ id: 'health_potion', qty: 1 }] },
+    // Locked chest in the gated room south-west of the spine (2026-12-13).
+    { id: 'b1d_chest_locked', x: 949, y: 1935, locked: true, gold: { min: 4, max: 8 }, items: [{ id: 'health_potion', qty: 1 }, { id: 'arcana_potion', qty: 1 }, { id: 'large_shield', qty: 1 }] },
   ],
   // Necrotic rat/bat encounters on the two cave ledges.
   ambushes: [

@@ -448,6 +448,16 @@ const ITEMS = {
   // `damageReduction`, a NEW field read by main.js's damagePlayer — every point
   // of damage the player takes, from any source, is reduced by the total across
   // their equipped gear. First item in the game to carry it.
+  large_shield: {
+    id: 'large_shield',
+    name: 'Large Shield',
+    image: 'assets/images/large_shield.png',
+    description: 'A heavy iron-rimmed shield, big enough to hide behind. Defense +2 while it’s on your arm.',
+    slot: 'offhand',
+    damage: 1,
+    defenseBonus: 2,
+    price: 60,
+  },
   small_shield: {
     id: 'small_shield',
     name: 'Small Shield',
