@@ -536,6 +536,7 @@ async function boot() {
     'assets/images/gloamkin_moonwretch.png',
     'assets/images/gloamkin_sentinel.png',
     'assets/images/Morrowvane_the_Eclipsed.png',
+    'assets/images/queen_morvessa.png', // B1E's queen: her challenge opens on approach
     'assets/images/C3B1_Battle_Background.jpg',
     'assets/images/C3B2_Battle_Background.jpg',
     'assets/images/C3B3_Battle_Background.jpg',
@@ -2206,6 +2207,10 @@ async function boot() {
     // closes this window itself (mirrors fightCampMember's shape).
     if (effect.ysraAttack) {
       fightYsra();
+      return;
+    }
+    if (effect.morvessaAttack) {
+      fightMorvessa();
       return;
     }
     if (effect.morrowvaneAttack) {
@@ -5431,6 +5436,25 @@ async function boot() {
     }), 0);
   }
 
+  // ---- Queen Morvessa (B1E, 2026-12-14) ----
+  // Circles the coffin inside the crystal barrier; once it's down, coming near
+  // her opens this locked boast and the only answer is to fight (Morrowvane's shape).
+  function buildMorvessaDialog() {
+    return {
+      line: 'So, the crystals have gone dark. How industrious of you, and how pointless. You are far too late. My ritual is complete. Every soul this engine ever drank has poured into me, and I can feel them singing in my veins. I will never wither, never weaken, never die. I am immortal now, little mortal. Come, and I will show you what forever means.',
+      responses: ['Draw your weapon.'],
+      responseEffects: [{ morvessaAttack: true }],
+      lockDialog: true,
+    };
+  }
+  function fightMorvessa() {
+    const live = world.npcs.find((n) => n.id === 'queen_morvessa');
+    setTimeout(() => startBattle(['queen_morvessa'], (result) => {
+      if (result === 'victory' && live) { live.defeated = true; }
+      else if (result === 'fled' && live) { live.pause = 2; }
+    }), 0);
+  }
+
   function fightYsra() {
     const live = world.npcs.find((n) => n.id === 'ysra_nineshells');
     setTimeout(() => startBattle(['ysra_nineshells'], (result) => {
@@ -5526,6 +5550,7 @@ async function boot() {
     else if (npc.id === 'lily_farrow') dialog = buildLilyDialog();
     else if (npc.id === 'ysra_nineshells') dialog = buildYsraDialog();
     else if (npc.id === 'morrowvane') dialog = buildMorrowvaneDialog();
+    else if (npc.id === 'queen_morvessa') dialog = buildMorvessaDialog();
     else if (npc.id === 'lakewarden') dialog = buildLakewardenDialog();
     else if (npc.id === 'abena_stoneward') dialog = buildAbenaDialog(npc);
     else if (npc.id === 'bastian_crowe') dialog = buildBastianDialog(npc);

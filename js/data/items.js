@@ -808,6 +808,13 @@ const ITEMS = {
     noResale: true,
     failsQuest: 'c1_crown_coin',
   },
+  morvessas_diadem: {
+    id: 'morvessas_diadem',
+    name: 'Morvessa’s Diadem',
+    image: 'assets/images/morvessas_diadem.png',
+    description: 'The diadem of Queen Morvessa, black silver set with a cold green stone. It still hums faintly, as if something inside it hasn’t heard she is gone.',
+    questItem: true, // 2026-12-14 (Danny): a quest item that does nothing yet
+  },
   kazharoth_crown: {
     id: 'kazharoth_crown',
     name: 'Crown of Kazharoth',

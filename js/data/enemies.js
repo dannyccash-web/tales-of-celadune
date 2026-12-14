@@ -564,6 +564,22 @@ export default {
   // Every turn he takes, a 50% chance he calls an Emberwisp or a Cinderwing
   // instead of attacking (`summon.chance`, main.js takeEnemyTurn; still capped
   // by MAX_BATTLE_ENEMIES).
+  // Queen Morvessa (B1E, 2026-12-14): the Land of the Dead's queen, fought at the
+  // coffin once the crystal barrier is down. Kazharoth's tier, a little less
+  // armour; summons Kindled Husks and Ossuary Amalgams (40% a turn, roster cap 3).
+  queen_morvessa: {
+    id: 'queen_morvessa',
+    name: 'Queen Morvessa',
+    portrait: 'assets/images/queen_morvessa.png',
+    health: 55,
+    royal: true, // big centred battle portrait, summons either side
+    attack: 6,
+    defense: 6,
+    speed: 10,
+    damage: { min: 5, max: 9 },
+    summon: { chance: 0.4, pool: ['kindled_husk', 'ossuary_amalgam'], line: 'Morvessa spreads her hands, and a {name} claws its way up out of the floor!' },
+    drops: { gold: { min: 120, max: 160 }, loot: [{ id: 'arcana_potion', chance: 1 }, { id: 'vitality_potion', chance: 1 }, { id: 'morvessas_diadem', chance: 1 }] },
+  },
   kazharoth_unburnt: {
     id: 'kazharoth_unburnt',
     name: 'Kazharoth the Unburnt',

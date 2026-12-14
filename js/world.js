@@ -962,6 +962,7 @@ export class World {
     const p = this.player;
     for (const npc of this.npcs) {
       if (npc.defeated || npc.atHome || !npc.proximityTalk) continue;
+      if (this.gateBetween(npc.x, npc.y, p.x, p.y)) continue; // not through a shut gate or a forcefield (2026-12-14, Morvessa)
       const range = npc.talkRange ?? 150;
       const d = Math.hypot(npc.x - p.x, npc.y - p.y);
       if (d < range) {
