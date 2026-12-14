@@ -10,7 +10,7 @@
 // player. speed drives this round's turn order (battle.turnOrder) alongside
 // the player's stats.speed.
 //
-// `fire: true` (the Molten Deep, 2026-11-20) marks a fire creature: its attacks are FIRE
+// `fire: true` (the Emberhold, 2026-11-20) marks a fire creature: its attacks are FIRE
 // damage (cut by 1 per Coldforge piece worn, main.js damagePlayer; set
 // `fireDamage: false` for a fire creature that hits with something else, or
 // `fireDamage: true` on a non-fire creature that breathes fire), and the Mireman King's
@@ -454,7 +454,7 @@ export default {
     drops: { gold: { min: 35, max: 50 }, loot: [{ id: 'vitality_potion', chance: 1 }, { id: 'health_potion', chance: 1, qty: 2 }] },
   },
 
-  // ---- The Molten Deep (B4C-B4F, 2026-11-20) ----
+  // ---- The Emberhold (B4C-B4F, 2026-11-20) ----
   // Every foe down here is a FIRE creature (`fire: true`): its hits are fire
   // damage, cut by 1 per Coldforge piece worn (main.js damagePlayer), and the
   // Mireman King's Trident and Nythsurge do extra against it. Damage is set
@@ -463,7 +463,7 @@ export default {
   // Rebalanced 2026-11-20 (round 6, Danny's numbers): damage lowered so a
   // full Coldforge set (4 fire soaked) + shield can shrug most hits off
   // entirely, which Danny accepted. Vargoth 25hp, Sythra 22hp / attack 5.
-  // Every Molten Deep foe drops gold scaled to difficulty and has a chance of
+  // Every Emberhold foe drops gold scaled to difficulty and has a chance of
   // ONE health-or-magic potion (`oneOf` loot, main.js computeBattleRewards):
   // Emberwisp 10%, Cinderwing 20%, Stalker 35%, Brute 50%, Vargoth 65%,
   // Sythra 75%, Kazharoth 100%.
@@ -540,7 +540,7 @@ export default {
     name: 'Vargoth Ashcleaver',
     portrait: 'assets/images/vargoth_ashcleaver.png',
     health: 45,
-    royal: true, // Molten Deep royal: big centred battle portrait (ui renderBattleEnemies)
+    royal: true, // Emberhold royal: big centred battle portrait (ui renderBattleEnemies)
     attack: 4,
     defense: 6,
     speed: 7,
@@ -553,7 +553,7 @@ export default {
     name: 'Sythra Embercoil',
     portrait: 'assets/images/sythra_embercoil.png',
     health: 42,
-    royal: true, // Molten Deep royal: big centred battle portrait (ui renderBattleEnemies)
+    royal: true, // Emberhold royal: big centred battle portrait (ui renderBattleEnemies)
     attack: 5,
     defense: 4,
     speed: 11,
@@ -569,7 +569,7 @@ export default {
     name: 'Kazharoth the Unburnt',
     portrait: 'assets/images/kazharoth_unburnt.png',
     health: 50,
-    royal: true, // Molten Deep royal: big centred battle portrait (ui renderBattleEnemies)
+    royal: true, // Emberhold royal: big centred battle portrait (ui renderBattleEnemies)
     attack: 6,
     defense: 7,
     speed: 10,

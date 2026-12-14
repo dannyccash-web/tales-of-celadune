@@ -1092,7 +1092,7 @@ export class World {
         const d = Math.hypot(p.x - npc.x, p.y - npc.y);
         const range = npc.aggroRange ?? 300;
         const playerFromTerritory = Math.hypot(p.x - npc._territoryX, p.y - npc._territoryY);
-        // `aggroZone` (2026-11-20, the Molten Deep royals): a rect that sets
+        // `aggroZone` (2026-11-20, the Emberhold royals): a rect that sets
         // the chase off wherever the player stands inside it, on top of the
         // ordinary aggroRange circle (B4E's great hall, so nobody walks past).
         const z = npc.aggroZone;
@@ -1115,7 +1115,7 @@ export class World {
           } else {
             const sp = npc.speed;
             npc.speed = npc.chaseSpeed ?? 140;
-            // `smartChase` (the Molten Deep royals, 2026-11-20): their aggro
+            // `smartChase` (the Emberhold royals, 2026-11-20): their aggro
             // range reaches across rooms, so a straight-line walk would pin
             // them against a wall. They follow a grid path round the walls.
             const goal = npc.smartChase ? this.chaseWaypoint(npc, p, dt) : p;

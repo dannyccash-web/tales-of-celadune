@@ -1,4 +1,4 @@
-// Scene B4C — THE MOLTEN DEEP, LEVEL 1 (2026-11-19, Danny)
+// Scene B4C — THE EMBERHOLD, LEVEL 1 (2026-11-19, Danny)
 // The first level below the Cairnfolk Cave. Reached from B4B's root tunnel in
 // its north-east corner (the `cave: 'B4C'` interactable there); the player
 // arrives at the foot of the stone stairs in this map's top-right corner, and
@@ -17,7 +17,7 @@
 
 export default {
   id: 'B4C',
-  name: 'The Molten Deep — Level 1',
+  name: 'The Emberhold — Level 1',
   background: 'assets/images/B4C_Background.jpg',
   width: 3000,
   height: 3000,

@@ -750,7 +750,7 @@ const ITEMS = {
     bonusDamageVs: { tags: ['fire'], amount: 3, label: 'fire creatures' },
     price: 70,
   },
-  // ---- Demon royal regalia (Molten Deep, 2026-11-20) ----
+  // ---- Demon royal regalia (Emberhold, 2026-11-20) ----
   // Dropped by the three royals (enemies.js). Vargoth's sword is the stronger
   // blade with a little extra against ice; Sythra's spear is weaker but bites
   // ice harder. No ice creatures exist yet: give future ones `ice: true`.
@@ -785,7 +785,7 @@ const ITEMS = {
     id: 'scythe_of_kazharoth',
     name: 'Scythe of Kazharoth',
     image: 'assets/images/scythe_of_kazharoth.png',
-    description: 'The King of the Molten Deep’s own scythe, its black blade lit from within like a cooling flow. It is the finest of the three royal weapons, and it hungers the worst.',
+    description: 'The King of the Emberhold’s own scythe, its black blade lit from within like a cooling flow. It is the finest of the three royal weapons, and it hungers the worst.',
     questItem: false,
     slot: 'mainhand',
     damage: { min: 9, max: 12 },
@@ -812,7 +812,7 @@ const ITEMS = {
     id: 'kazharoth_crown',
     name: 'Crown of Kazharoth',
     image: 'assets/images/crown of kazharoth.png',
-    description: 'The burning crown of Kazharoth the Unburnt, King of the Molten Deep. It is still hot to the touch, and it will not cool.',
+    description: 'The burning crown of Kazharoth the Unburnt, King of the Emberhold. It is still hot to the touch, and it will not cool.',
     questItem: true, // 2026-11-21 (Danny): a quest item, so it can't be sold or dropped (was price 400)
   },
   royal_summons: {

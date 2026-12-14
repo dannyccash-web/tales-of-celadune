@@ -21,6 +21,9 @@ export default {
   width: 3000,
   height: 3000,
   spawn: { x: 1500, y: 2700 },
+  // Fast-travel stop (2026-12-13, Danny): the foot of the stairs down from
+  // the mausoleum, where you first arrive.
+  travel: { name: 'Halls of the Dead', x: 1500, y: 2700 },
   returns: 'B1',
   music: 'cave',
   battleBackground: 'assets/images/B1B_Battle_Background.jpg', // every fight here (2026-12-05)

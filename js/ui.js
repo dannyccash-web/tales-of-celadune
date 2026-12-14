@@ -2003,7 +2003,7 @@ export function renderBattleEnemies(enemies) {
   battleUiState.enemies = enemies;
   const box = $('battle-enemies');
   box.innerHTML = '';
-  // A royal (the Molten Deep's demon family, 2026-11-20) stands in the middle
+  // A royal (the Emberhold's demon family, 2026-11-20) stands in the middle
   // with everyone else at their sides, alternating right / left, and sits
   // BEHIND them (its big portrait is wider than a slot). The slot list is
   // built in this visual order, so targeting Left/Right follows the screen.

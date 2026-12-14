@@ -1,4 +1,4 @@
-// Scene B4D — THE MOLTEN DEEP, LEVEL 2 (2026-11-19, Danny)
+// Scene B4D — THE EMBERHOLD, LEVEL 2 (2026-11-19, Danny)
 // Black volcanic crust split by lava. Two tunnels come in at the top from
 // B4C's two bottom tunnels; a single wide tunnel leaves the bottom edge into
 // B4E. In the middle, a sunlit cavern under a hole in the roof, with the
@@ -14,11 +14,14 @@
 
 export default {
   id: 'B4D',
-  name: 'The Molten Deep — Level 2',
+  name: 'The Emberhold — Level 2',
   background: 'assets/images/B4D_Background.jpg',
   width: 3000,
   height: 3000,
   spawn: { x: 748, y: 61 },
+  // Fast-travel stop (2026-12-13, Danny): where you land climbing down the
+  // burning chasm from the King's Road.
+  travel: { name: 'The Emberhold', x: 1330, y: 1350 },
   returns: 'B4B',
   music: 'cave',
   battleBackground: 'assets/images/B4D_Battle_Background.jpg',

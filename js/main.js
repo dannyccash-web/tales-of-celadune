@@ -511,10 +511,10 @@ async function boot() {
     'assets/images/Edras Holloweye.png', // D4B hermit — dialog auto-opens on approach, so preload the portrait
     'assets/images/osric_graymantle.png', // D2 graveyard ghost — appears the instant his headstone is read
     'assets/images/Corn.png', // the D3 cornfield's dialog picture
-    'assets/images/kazharoth_unburnt.png', // Molten Deep royals — their dialogs open on approach too
+    'assets/images/kazharoth_unburnt.png', // Emberhold royals — their dialogs open on approach too
     'assets/images/sythra_embercoil.png',
     'assets/images/vargoth_ashcleaver.png',
-    'assets/images/slagkin_stalker.png', // Molten Deep fire creatures (not in any `battles` list)
+    'assets/images/slagkin_stalker.png', // Emberhold fire creatures (not in any `battles` list)
     'assets/images/slagkin_brute.png',
     'assets/images/cinderwing.png', // Kazharoth's summons
     'assets/images/emberwisp.png',
@@ -524,7 +524,7 @@ async function boot() {
     'assets/images/gravewright.png', // B1C creature portraits
     'assets/images/kindled_husk.png',
     'assets/images/ossuary_amalgam.png',
-    'assets/images/B4C_Battle_Background.jpg', // Molten Deep battle backdrops (scene battleBackground)
+    'assets/images/B4C_Battle_Background.jpg', // Emberhold battle backdrops (scene battleBackground)
     'assets/images/B4D_Battle_Background.jpg',
     'assets/images/B4E_Battle_Background.jpg',
     'assets/images/B4F_Battle_Background.jpg',
@@ -4893,7 +4893,7 @@ async function boot() {
     };
   }
 
-  // ---- The demon royals of the Molten Deep (2026-11-20, Danny) ----
+  // ---- The demon royals of the Emberhold (2026-11-20, Danny) ----
   // Kazharoth the Unburnt (B4F), his brother Vargoth Ashcleaver and his sister
   // Sythra Embercoil (B4E) stop the player to talk when they come near
   // (proximityTalk). Their topics are ordinary chatter (with `more`); the
@@ -6358,7 +6358,7 @@ async function boot() {
       for (const l of drops.loot || []) {
         const chance = Math.min(1, l.chance ?? 1);
         // `oneOf: [ids]` (2026-11-20): one roll, then one of the listed items
-        // at random (the Molten Deep's "a health OR a magic potion").
+        // at random (the Emberhold's "a health OR a magic potion").
         const id = l.oneOf ? l.oneOf[Math.floor(Math.random() * l.oneOf.length)] : l.id;
         if (Math.random() <= chance) items[id] = (items[id] || 0) + (l.qty || 1);
       }

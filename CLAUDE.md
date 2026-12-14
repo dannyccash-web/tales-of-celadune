@@ -2639,3 +2639,10 @@ From Danny's guide (`_B1D_guide.jpg`, gitignored; blue = gates, yellow = keys, r
 - Gravewright 2's loop used to dip south through the spine gap; the four points past it were dropped (it now turns back at 1285,1725). The south half (chest_se, the two Ossuary Amalgams there) is behind the spine gate.
 - **Floor key sprite halved:** `halls_of_the_dead_key_overhead.png` is now 23x23 (regenerated from the full key art), so B1B's floor key is smaller too.
 - Verified: `_verify_b1d_gates.mjs` (gitignored; real World): with gates shut both keys reachable, exit and chest not; spine open = exit reachable; all open = chest reachable; 1800s sim, gravewright 2 visits all 18 points, never still >0.6s. Headless Chrome: gates drawn shut across the gaps and swinging south when opened, keys on the floor, no page errors.
+
+## Two dungeon fast-travel stops; the Molten Deep is now the Emberhold (2026-12-13)
+
+- **Halls of the Dead** (B1B `travel`, 1500,2700): the foot of the stairs down from the mausoleum, i.e. B1B's spawn.
+- **The Emberhold** (B4D `travel`, 1330,1350): where the burning-chasm climb from B4 lands.
+- Both checked with the real World: standable, far from every ambush/creature/talk trigger, nothing fires in 60s parked there. Both levels' exits back up use fixed `exitTo`s, so arriving by fast travel (which clears `caveReturn`) can't strand the player. Saves that already visited B1B/B4D get them in the list (loadGame unions the world snapshot).
+- **Rename (Danny asked for a better name): "the Molten Deep" → "the Emberhold" everywhere** in js (scene names, Kazharoth's title KING OF THE EMBERHOLD, his and Vargoth's lines, the scythe/crown descriptions, code comments). Older sections of this file still say "Molten Deep": same place (B4C-B4F).
