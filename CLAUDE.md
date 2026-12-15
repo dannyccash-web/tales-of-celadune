@@ -2690,3 +2690,12 @@ Danny's new `B1E_Background.jpg` (completely new layout; recompressed q92 4:4:4)
 - **Overhead:** Danny's new 120x120 `queen_morvessa_overhead.png`.
 - **Two more Ossuary Amalgams** on the lower crystal ledges: `b1e_ossuary_amalgam_3` (510,2370, SW) and `_4` (2480,2350, SE), short patrols, B1D stats.
 - Verified in headless Chrome: Morvessa hidden and silent before; using the fourth crystal plays the sequence (pan, spotlight, lid sliding off, gas, cackle requested), she's walking the loop afterwards, camera back on the player; no page errors.
+
+## B1E glow + gas; roaming enemies chase from 50% further; crafting lines say "come back later" (2026-12-15)
+
+- **B1E lab lines:** 14 `veins` traced from the art (polylines snapped to the painted green, coverage checked) with B1D's breathing glow and travelling pulses, flowing toward the walkway node and the two lines that dive into the chasm. The four crystal veins are unchanged.
+- **B1E symbols:** `glyphGlow` = `assets/images/B1E_Glyph_Glow.png` (1500px; lime pixels of the art on the platform's rune circle, the lab medallion and the line junctions, with the lab lines ±7px, crystals and coffin masked out), pulsing 0.15-0.65 every 6s like B1D.
+- **B1E chasm gas:** 11 green plumes spread over the mist round the platform (B1D's chasm settings: count 12, baseR 16, growR 62, alpha 0.2, rise 210-300).
+- **Chase range +50% (Danny):** world.js `CREATURE_RANGE_SCALE = 1.5` multiplies every roaming enemy's (`creature: true`) `aggroRange` AND `giveUpRange` (so the ratio and each scene's tuning stay as they were). Data values are unchanged. Not affected: chase-and-talk NPCs (Lily, Ysra, the demon royals, Hagen, Dessa, the guards), ambush ranges, proximity talk. A scan of every scene's arrival points: B4F's `slagkin_brute_3` would now wake the moment you arrive, so its `aggroRange` went 260 → 230. **C2's thornback boars (420 → effectively 630) will now notice a player on the main road**, which their placement had been tuned to avoid; left as is.
+- **Crafting dialogue:** nobody mentions travelling any more, just coming back later (the area-count rule is unchanged): Orris (step-3 offer, hand-over, not-ready), Namira (stone taken, stone/staff waiting, staff broken), Rodrigo (not ready, has all three), Durgan (gauntlets, brigandine), Sorcha (longsword), Perrin (stew), Kenric (pastry baking / not ready).
+- Verified: syntax sweep; headless Chrome render of the lab lines glowing with pulses, the platform runes pulsing and gas over the chasm, no page errors.

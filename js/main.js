@@ -1906,7 +1906,7 @@ async function boot() {
       craftStart('sorcha_longsword', 'D2', 3); // forged over three areas (2026-12-02)
       requestAutosave(); // persist the completion (the longsword unlocks off it)
       ui.updateDialogContent({
-        line: 'Now THAT’S proper iron. A longsword takes days, mind: the forging, the folding, the quench, the grind. Go on about your business and come back in a while. When it’s on the rack it’s yours, for a fair price. What, you didn’t think I was going to give it away, did you? Steel like that pays for the coal, and then some.',
+        line: 'Now THAT’S proper iron. A longsword takes days, mind: the forging, the folding, the quench, the grind. Come back later. When it’s on the rack it’s yours, for a fair price. What, you didn’t think I was going to give it away, did you? Steel like that pays for the coal, and then some.',
         responses: ['Leave.'],
       });
       return true;
@@ -1987,7 +1987,7 @@ async function boot() {
       ui.showGaveItem(ITEMS.crimson_sailback);
       craftStart('perrin_stew', 'C1', 1); // it simmers while the player's away (2026-12-02)
       requestAutosave();
-      ui.updateDialogContent({ line: 'Look at the colour on that sailback. Into the pot it goes, eggs and all. Now, a proper stew wants time. It has to simmer down slow until the whole harbour can smell it. Go on about your business and come back once it’s done.', responses: ['Leave.'] });
+      ui.updateDialogContent({ line: 'Look at the colour on that sailback. Into the pot it goes, eggs and all. Now, a proper stew wants time. It has to simmer down slow until the whole harbour can smell it. Come back later, once it’s done.', responses: ['Leave.'] });
       return true;
     }
     if (effect.perrinPickup) {
@@ -3460,7 +3460,7 @@ async function boot() {
     const ench = ENCHANTS[reagentId];
     const mats = ench.need > 1 ? `${COUNT_WORD[ench.need]} ${REAGENT_PLURAL[reagentId]}` : `one ${ITEMS[reagentId].name.toLowerCase()}`;
     const fee = orrisEnchants === 0 ? 'and since I still owe you, no fee' : `and ${ench.price} gold for my time`;
-    return `It takes ${mats}, all spent in the binding, ${fee}. And binding is slow: you\u2019ll have to go a few places before it\u2019s ready.`;
+    return `It takes ${mats}, all spent in the binding, ${fee}. And binding is slow work, so come back later for it.`;
   }
   function orrisExplainMenu(weaponId, reagentId) {
     const ench = ENCHANTS[reagentId];
@@ -3489,8 +3489,8 @@ async function boot() {
   // street instead of up the road — this re-homes the `kingsreach_rock` hook.
   const ORRIS_ROCK_LINE_CITY = 'He goes quiet, which he does not do. He holds it up, turns it, and holds it up again. \u201cWhere did you \u2014 no. Don\u2019t tell me.\u201d He gives it back with both hands, the way you hand back something that is not yours. \u201cI have bound hearts and fangs and ore and once, memorably, a tooth. I cannot read this at all. It is very rare indeed, and those two facts sitting together are going to keep me up tonight. There are people in this city who read things for a living. Start with old Quillfeather, along the high street. Do not sell it to the first one who offers.\u201d';
   const ORRIS_CITY_DONE = 'There. Mind the edge \u2014 it remembers now. The bench is here whenever you have something worth binding.';
-  const ORRIS_CITY_TAKEN = 'Leave it with me. Go on, off you go \u2014 bindings sulk if you watch them. Come back after you\u2019ve been a few places.';
-  const ORRIS_NOT_YET = 'Not yet! It\u2019s still taking. You can hear it if you put your ear to the bench, a sort of slow grumble. Come back after you\u2019ve been a few more places.';
+  const ORRIS_CITY_TAKEN = 'Leave it with me. Go on, off you go \u2014 bindings sulk if you watch them. Come back later.';
+  const ORRIS_NOT_YET = 'Not yet! It\u2019s still taking. You can hear it if you put your ear to the bench, a sort of slow grumble. Come back later.';
 
   // His thanks after the highwaymen (2026-12-07): he leaves C2 for Kingsreach
   // the moment this dialog closes.
@@ -4183,12 +4183,12 @@ async function boot() {
     coldforge_gauntlets: {
       ask: 'Could you make more Coldforge armor?',
       offer: 'Helm and boots are on the rack. The rest of the set needs iron I don’t have. Mountain ore, the good stuff, from the deep places. Bring me three chunks and I’ll forge the gauntlets.',
-      done: 'Good iron. Gauntlets take time. Go away. Come back when you have been somewhere else a while, and they will be on the rack. You still pay for them. Ore is not labour.',
+      done: 'Good iron. Gauntlets take time. Come back later and they will be on the rack. You still pay for them. Ore is not labour.',
     },
     coldforge_brigandine: {
       ask: 'Could you forge the brigandine?',
       offer: 'Gauntlets held up? Good. The brigandine takes more steel than both. Three more chunks of ore. Same as before.',
-      done: 'Heavy. Good. The brigandine takes longer than anything. Go. Come back in a while and it will be on the rack. That is the whole set.',
+      done: 'Heavy. Good. The brigandine takes longer than anything. Come back later and it will be on the rack. That is the whole set.',
     },
   };
   function durganOreOption(ore) {
@@ -4213,13 +4213,13 @@ async function boot() {
   // the official story. Spoiler line: she must NOT know the truth, only doubt.
   const NKEMI_WIZARD = 'I knew him before he was anybody’s court wizard. We were students together at the Collegium at Wyrmcrest, up in the mountains northwest of the castle. Seven years of cold stone floors and colder masters. He was the best of us, and the least interested in being told so. Now this whole city says he stole the king’s daughter. I don’t believe it. The man I knew wouldn’t take a book off a shelf without asking. Something happened up there, and nobody is asking what. So I am. I mean to find out what really happened.';
   const NKEMI_STONE_KEEP = 'Then keep it close, and keep it dry. Don’t show it to anyone who smiles too quickly. The offer stands.';
-  const NKEMI_STONE_TAKEN = 'Thank you. I’ll take better care of it than whoever lost it did. Go on, go and do whatever it is you do. Come back once you’ve been away a while. These things don’t like being watched while they wake.';
-  const NKEMI_STONE_WAIT = 'Not yet. It’s still waking. Go and be somewhere else for a while. Staring at my door won’t make it faster. I’ve tried.';
+  const NKEMI_STONE_TAKEN = 'Thank you. I’ll take better care of it than whoever lost it did. Come back later. These things don’t like being watched while they wake.';
+  const NKEMI_STONE_WAIT = 'Not yet. It’s still waking. Come back later. Staring at my door won’t make it faster. I’ve tried.';
   const NKEMI_STONE_READY = `It’s an Ithrel. Old Aelunic for heart-seed. Before Aldermoor had a king, the priests of Aeluna learned to set a working into crystal, the way you’d press a flower in a book. When their temple fell, the Ithrel scattered. A few were set into staffs and rings by people who never understood them. Most are simply lost, in the ground and under the water. This one holds a ward. Vael, in the old tongue: turn back. Take it into yourself and any blow that lands on you lands on whoever threw it. Opening it for you will cost ${VAELWARD_PRICE} gold. The books weren’t cheap, and neither am I.`;
   const NKEMI_STAFF_SHOW = 'Put that down. Slowly. On the counter, not near the lantern. That’s Drownweft work, and whoever has been carrying it knows it bites. See the sea-glass at the top? That isn’t glass. It’s an Ithrel, a heart-seed, and she bound her own working around it like a hook through a lip. The curse is in the binding, not the stone. Free it and the stone is clean. But there’s only one way to free it. The staff has to break.';
   const NKEMI_STAFF_KEEP = 'Your choice, and your arm. Every swing of that thing takes a little more out of you than it gives back. Come and see me when you’ve had enough of it.';
-  const NKEMI_STAFF_BROKEN = 'There. Hear that? The hum has stopped. That was the curse, and it’s gone. What’s left is Nyth, the deep tide: a surge of freezing brine that strikes everything in front of you at once. But the binding left its teeth in the stone, and drawing them out clean is slow, careful work. Go away for a while. Come back when you’ve been a few places, and I’ll tell you what it costs.';
-  const NKEMI_STAFF_WAIT = 'Not yet. There are still splinters of her working in it, and I am taking them out one at a time. Go and be somewhere else for a while.';
+  const NKEMI_STAFF_BROKEN = 'There. Hear that? The hum has stopped. That was the curse, and it’s gone. What’s left is Nyth, the deep tide: a surge of freezing brine that strikes everything in front of you at once. But the binding left its teeth in the stone, and drawing them out clean is slow, careful work. Come back later, and I’ll tell you what it costs.';
+  const NKEMI_STAFF_WAIT = 'Not yet. There are still splinters of her working in it, and I am taking them out one at a time. Come back later.';
   const NKEMI_STAFF_OFFER = `It’s clean. The Nyth-stone is sitting on my shelf, humming to itself like a kettle. Setting it in you is the last of the work. ${NYTHSURGE_PRICE} gold and it’s yours.`;
   const NKEMI_LEARNED = {
     vaelward: 'Hold still. There. Feel that, like cold water under the skin? That’s the ward, and it’s yours now. It draws on the same well as any other magic, so mind your strength. A ward you can’t raise is just a nice idea. (Vaelward is ready in your Magic slot.)',
@@ -4248,9 +4248,9 @@ async function boot() {
   const RODRIGO_KEEP_NO = 'Suit yourself. But it’s eating you a little every time you hold it, and I can see it on your face. When you’re tired of bleeding for it, you know where the forge is.';
   const RODRIGO_BRING_MORE = 'Thank you. I won’t sleep tonight. Listen: if there is one of these, there are others. If you come across anything like it, anything strange, anything that hums and bites the hand that holds it, bring it to me. I’ll make it worth your while.';
   const RODRIGO_BRING_MORE_AGAIN = 'Two of them. They’re humming at each other. I swear they are. If there’s another, bring it. I don’t think I can stop now.';
-  const RODRIGO_HAVE_ALL = 'Three. That’s it. That’s all of them, I can feel it. They’ve stopped humming at each other and started humming together. I have what I need. This is not a job for an afternoon. I need the forge hotter than it has ever been and a week of nights to work in. Go away. Go a long way away, and come back later. Then we’ll talk price.';
+  const RODRIGO_HAVE_ALL = 'Three. That’s it. That’s all of them, I can feel it. They’ve stopped humming at each other and started humming together. I have what I need. This is not a job for an afternoon. I need the forge hotter than it has ever been and a week of nights to work in. Come back later. Then we’ll talk price.';
   const RODRIGO_SOLD = 'It’s yours. Hold it. Go on. Feel that? No bite. I hammered every last scrap of the hunger out of those three and left the fire in. Forty years, and that is the best thing I have ever made, and the best thing anyone in Aldermoor ever will. Take it somewhere that deserves it. And when people ask who forged it, you tell them Rodrigo Valdane.';
-  const RODRIGO_NOT_YET = 'Finished? I have barely started arguing with it. Every time I quench it, it boils the barrel dry. Go somewhere else. Several somewheres. Come back.';
+  const RODRIGO_NOT_YET = 'Finished? I have barely started arguing with it. Every time I quench it, it boils the barrel dry. Come back later.';
   function buildVendorDialog(npc) {
     // A vendor with a SHOP is only open behind their counter. A vendor with no
     // `home` at all (2026-09-16, the Reedwalkers) is a travelling trader who
@@ -5084,8 +5084,8 @@ async function boot() {
   const KWAME_OFFER = 'Distracted? Me? No. Well. Yes. It’s Adaline — Adaline Beaumont, the seamstress. She walks past the bakery every morning, and every morning I mean to say something and every morning I say “good bread today” like a fool. I had it all planned. My honey-cream pastry, the one folk come from Tidewrack for. I’d hand it to her and the pastry would say what I can’t. Only I’m out of eggs. Not one in the village. Can’t make it without an egg, and I can’t make it with a substitute, not for her.';
   const KWAME_ACCEPT = 'You would? Bless you. One egg, that’s all it needs. I’ll keep the oven hot.';
   const KWAME_WAITING = 'No egg yet? I keep telling myself it’s for the best, that she’d only laugh. Then she walks past the window and I’m back to wishing I had one.';
-  const KWAME_BAKING = 'An egg! A real one! Right. The dough has to prove, then the oven, then it has to cool or the cream runs, and I am not rushing it, not for her. Go on about your business and come back after I’ve baked it.';
-  const KWAME_NOT_YET = 'Not yet! It’s still in the oven. You can’t hurry honey-cream. Go and do something else and come back.';
+  const KWAME_BAKING = 'An egg! A real one! Right. The dough has to prove, then the oven, then it has to cool or the cream runs, and I am not rushing it, not for her. Come back later, once it’s baked.';
+  const KWAME_NOT_YET = 'Not yet! It’s still in the oven. You can’t hurry honey-cream. Come back later.';
   const KWAME_BAKED = 'There you are! Look at it. Honey-cream, still warm, the best I’ve ever made. I can’t give it to her myself, my hands are shaking just thinking about it. Would you take it to her? Don’t tell her I said any of this. Actually, do. No, don’t. Just give it to her.';
   const KWAME_GO_ON = 'Go on, take it to her before it cools! She’ll be at home or out walking past the bakery. Mostly walking past the bakery.';
   const KWAME_AFTER = 'She came by this morning. Didn’t buy a thing. Just stood at the counter and talked for an hour while the second batch burned. Best morning of my life.';

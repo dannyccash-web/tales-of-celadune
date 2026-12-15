@@ -677,11 +677,32 @@ export default {
   ],
   // The lines of energy from each crystal to the ring (Danny's yellow lines).
   veins: [
+    // The painted green lines in the labs (2026-12-15): B1D's glow + flowing pulses,
+    // traced from the art (snapped to the painted line), flowing toward the walkway and the
+    // two lines that dive into the chasm, i.e. into the Soul Engine.
+    { d0: 0, src: true, end: false, pts: [305, 710, 489, 712, 831, 715, 995, 715] },
+    { d0: 690, src: false, end: true, pts: [995, 715, 1060, 715, 1075, 700, 1083, 643, 1100, 632, 1325, 633, 1418, 631] },
+    { d0: 690, src: false, end: true, pts: [995, 718, 995, 1044, 1010, 1055, 1168, 1057, 1186, 1081, 1204, 1130] },
+    { d0: 0, src: true, end: true, pts: [858, 319, 858, 395, 808, 400, 800, 464] },
+    { d0: 0, src: false, end: true, pts: [858, 395, 979, 399, 991, 413, 992, 485] },
+    { d0: 0, src: true, end: false, pts: [1350, 255, 1348, 479, 1328, 520, 1328, 632] },
+    { d0: 0, src: false, end: true, pts: [1501, 701, 1497, 1053] },
+    { d0: 0, src: true, end: false, pts: [1655, 255, 1656, 470, 1683, 497] },
+    { d0: 0, src: true, end: false, pts: [1960, 285, 1959, 470, 1940, 495, 1683, 497] },
+    { d0: 473, src: false, end: true, pts: [1683, 497, 1680, 632, 1580, 632] },
+    { d0: 0, src: true, end: false, pts: [1725, 632, 1680, 632] },
+    { d0: 0, src: true, end: false, pts: [2464, 750, 2464, 701, 2439, 679, 2301, 682, 2280, 700, 2280, 894, 2255, 916, 2050, 916] },
+    { d0: 0, src: true, end: false, pts: [2050, 820, 2050, 916] },
+    { d0: 680, src: false, end: true, pts: [2050, 916, 1999, 922, 1975, 935, 1984, 1044, 1955, 1058, 1830, 1055, 1806, 1080, 1790, 1130] },
     { crystal: 'b1e_crystal_ne', src: true, pts: [2169, 1531,2128, 1543,2078, 1555,2028, 1566,1978, 1583,1928, 1597,1878, 1610,1823, 1632] },
     { crystal: 'b1e_crystal_nw', src: true, pts: [836, 1535,886, 1542,936, 1558,986, 1580,1036, 1594,1086, 1607,1134, 1620,1168, 1637] },
     { crystal: 'b1e_crystal_sw', src: true, pts: [759, 2369,808, 2340,858, 2315,908, 2287,958, 2250,1008, 2217,1058, 2187,1106, 2164] },
     { crystal: 'b1e_crystal_se', src: true, pts: [2250, 2372,2205, 2344,2155, 2326,2105, 2302,2055, 2267,2005, 2225,1955, 2199,1888, 2168] },
   ],
+  // Pulsing glow on the symbols (2026-12-15, B1D's glyphGlow): the platform's rune
+  // circle, the lab medallion and the line junctions. Lime pixels of the art with
+  // the lab lines, crystals and coffin masked out, blurred into a 1500px glow layer.
+  glyphGlow: { image: 'assets/images/B1E_Glyph_Glow.png', period: 6, min: 0.15, max: 0.65 },
   // The barrier round the coffin (Danny's red ring).
   forcefields: [
     { id: 'b1e_ring', ring: { x: 1498, y: 1943, r: 450 }, crystals: ['b1e_crystal_nw', 'b1e_crystal_ne', 'b1e_crystal_sw', 'b1e_crystal_se'] },
@@ -713,6 +734,18 @@ export default {
   ],
   // Green gas seeping out from under the lid once it moves (hidden until then).
   smoke: [
+    // Green gas rising out of the chasm round the platform (2026-12-15, B1D's chasm plumes).
+    { x: 1230, y: 1320, count: 12, rise: 251, drift: -47, baseR: 16, growR: 62, speed: 0.083, alpha: 0.2, color: [120, 225, 140], seed: 0.0 },
+    { x: 1880, y: 1370, count: 12, rise: 219, drift: -46, baseR: 16, growR: 62, speed: 0.082, alpha: 0.2, color: [120, 225, 140], seed: 0.37 },
+    { x: 1030, y: 1450, count: 12, rise: 274, drift: -36, baseR: 16, growR: 62, speed: 0.072, alpha: 0.2, color: [120, 225, 140], seed: 0.74 },
+    { x: 2260, y: 1900, count: 12, rise: 263, drift: -42, baseR: 16, growR: 62, speed: 0.072, alpha: 0.2, color: [120, 225, 140], seed: 0.11 },
+    { x: 660, y: 1990, count: 12, rise: 264, drift: -38, baseR: 16, growR: 62, speed: 0.089, alpha: 0.2, color: [120, 225, 140], seed: 0.48 },
+    { x: 2500, y: 1990, count: 12, rise: 290, drift: -47, baseR: 16, growR: 62, speed: 0.071, alpha: 0.2, color: [120, 225, 140], seed: 0.85 },
+    { x: 1950, y: 2470, count: 12, rise: 238, drift: -39, baseR: 16, growR: 62, speed: 0.076, alpha: 0.2, color: [120, 225, 140], seed: 0.22 },
+    { x: 1060, y: 2540, count: 12, rise: 228, drift: -44, baseR: 16, growR: 62, speed: 0.081, alpha: 0.2, color: [120, 225, 140], seed: 0.59 },
+    { x: 1770, y: 2640, count: 12, rise: 297, drift: -38, baseR: 16, growR: 62, speed: 0.082, alpha: 0.2, color: [120, 225, 140], seed: 0.96 },
+    { x: 1280, y: 2670, count: 12, rise: 291, drift: -46, baseR: 16, growR: 62, speed: 0.072, alpha: 0.2, color: [120, 225, 140], seed: 0.33 },
+    { x: 1530, y: 2720, count: 12, rise: 218, drift: -41, baseR: 16, growR: 62, speed: 0.08, alpha: 0.2, color: [120, 225, 140], seed: 0.7 },
     { id: 'b1e_coffin_gas', hidden: true, x: 1430, y: 1960, count: 10, rise: 150, drift: 22, baseR: 12, growR: 40, speed: 0.07, alpha: 0.22, color: [120, 225, 140], seed: 0.1 },
     { id: 'b1e_coffin_gas', hidden: true, x: 1575, y: 1930, count: 10, rise: 150, drift: -22, baseR: 12, growR: 40, speed: 0.08, alpha: 0.22, color: [120, 225, 140], seed: 0.4 },
     { id: 'b1e_coffin_gas', hidden: true, x: 1500, y: 2075, count: 10, rise: 130, drift: 26, baseR: 12, growR: 40, speed: 0.07, alpha: 0.22, color: [120, 225, 140], seed: 0.7 },

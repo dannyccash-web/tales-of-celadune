@@ -9,6 +9,9 @@ const VIEW_H = 1080;
 const PLAYER_SPEED = 130; // px/sec
 const WALK_FLIP_INTERVAL = 0.25; // s — icon mirrors while walking to suggest steps
 const COLLIDER = 36; // character collider diameter — a CIRCLE (radius 18) centred on the body; see circleRectOverlap
+// Roaming enemies (`creature: true`) start chasing at aggroRange x this and
+// give up at giveUpRange x this (2026-12-15, Danny: chase from 50% further).
+const CREATURE_RANGE_SCALE = 1.5;
 const INTERACT_RANGE = 141; // 90 ×1.5625 — scaled for the 3000×3000 world (2026-08-15)
 // Treasure chests (2026-07-24) share one overhead sprite, drawn with the same
 // drop shadow as characters. A chest blocks movement (footprint = sprite size)
@@ -1053,9 +1056,14 @@ export class World {
         // `leash: 'self'` (B1D's roaming gravewrights, 2026-12-12): no home
         // turf; once chasing it keeps on until the player is giveUpRange from
         // the CREATURE. Otherwise giveUpRange counts from its spawn, as before.
+        // CREATURE_RANGE_SCALE (2026-12-15, Danny: +50%) widens every roaming
+        // enemy's aggro AND give-up range together, so the ratio between them
+        // (and every scene's tuning relative to the others) is unchanged.
+        const aggro = (npc.aggroRange ?? 400) * CREATURE_RANGE_SCALE;
+        const giveUp = (npc.giveUpRange ?? 500) * CREATURE_RANGE_SCALE;
         const leashOk = npc.leash === 'self'
-          ? (d < (npc.aggroRange ?? 400) || (npc._chasing && npc._hunting && d < (npc.giveUpRange ?? 500)))
-          : (d < (npc.aggroRange ?? 400) && playerFromSpawn < (npc.giveUpRange ?? 500));
+          ? (d < aggro || (npc._chasing && npc._hunting && d < giveUp))
+          : (d < aggro && playerFromSpawn < giveUp);
         const chase = leashOk && !this.gateBetween(npc.x, npc.y, p.x, p.y); // a shut gate between them: no chase, no strike
         if (chase) {
           npc._chasing = true;
