@@ -429,6 +429,8 @@ export class World {
       maxAlpha: s.alpha ?? 0.26,
       seed: s.seed ?? 0,
       color: s.color || [202, 202, 194], // [r,g,b] of the plume's core (2026-12-01: green gas in B1B)
+      id: s.id || null,
+      hidden: !!s.hidden, // 2026-12-14: switched on by a story beat (B1E's coffin gas)
     }));
     // Torch/campfire flames from scene data ({x, y}) — small flickering fire
     // rising from the base point, drawn additively in drawFire(). Tunable per
@@ -2043,6 +2045,7 @@ export class World {
   }
 
   drawSmoke(s) {
+    if (s.hidden) return;
     const ctx = this.ctx;
     const baseScreenY = s.y - this.cameraY;
     // Cull if the whole plume (source + full rise) is off-screen.

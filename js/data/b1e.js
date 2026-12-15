@@ -696,11 +696,28 @@ export default {
     { id: 'b1e_ossuary_amalgam_2', enemyId: 'ossuary_amalgam', name: 'Ossuary Amalgam', sprite: 'assets/images/ossuary_amalgam_overhead.png', creature: true, smartChase: true, aggroRange: 220, chaseSpeed: 100, giveUpRange: 600, speed: 30, x: 2609, y: 1104, patrol: [{ x: 2609, y: 1104 }, { x: 2719, y: 1104 }, { x: 2573, y: 1164 }, { x: 2555, y: 1008 }] },
     { id: 'b1e_gravewright_1', enemyId: 'gravewright', name: 'Gravewright', sprite: 'assets/images/gravewright_overhead.png', creature: true, smartChase: true, leash: 'self', patrolWait: 0.5, aggroRange: 230, chaseSpeed: 120, giveUpRange: 650, speed: 35, x: 545, y: 865, patrol: [{ x: 545, y: 865 }, { x: 345, y: 815 }, { x: 325, y: 935 }, { x: 325, y: 965 }, { x: 335, y: 825 }, { x: 455, y: 845 }, { x: 525, y: 1075 }, { x: 475, y: 1155 }, { x: 315, y: 1225 }, { x: 525, y: 1185 }, { x: 555, y: 985 }, { x: 725, y: 945 }, { x: 755, y: 775 }, { x: 835, y: 735 }, { x: 1015, y: 825 }, { x: 1015, y: 965 }, { x: 1035, y: 765 }, { x: 1185, y: 645 }, { x: 985, y: 715 }, { x: 905, y: 705 }, { x: 775, y: 745 }, { x: 605, y: 745 }] },
     { id: 'b1e_gravewright_2', enemyId: 'gravewright', name: 'Gravewright', sprite: 'assets/images/gravewright_overhead.png', creature: true, smartChase: true, leash: 'self', patrolWait: 0.5, aggroRange: 230, chaseSpeed: 120, giveUpRange: 650, speed: 35, x: 2265, y: 825, patrol: [{ x: 2265, y: 825 }, { x: 2295, y: 585 }, { x: 2295, y: 405 }, { x: 2145, y: 315 }, { x: 2115, y: 335 }, { x: 2065, y: 335 }, { x: 2035, y: 405 }, { x: 2095, y: 485 }, { x: 2035, y: 365 }, { x: 2065, y: 345 }, { x: 2255, y: 335 }, { x: 2495, y: 305 }, { x: 2575, y: 305 }, { x: 2635, y: 365 }, { x: 2525, y: 295 }, { x: 2335, y: 365 }, { x: 2335, y: 545 }, { x: 2415, y: 645 }, { x: 2485, y: 645 }, { x: 2545, y: 615 }, { x: 2455, y: 645 }, { x: 2375, y: 665 }, { x: 2265, y: 885 }, { x: 2305, y: 1015 }, { x: 2375, y: 1035 }, { x: 2395, y: 995 }, { x: 2565, y: 1165 }, { x: 2625, y: 1265 }, { x: 2535, y: 1135 }, { x: 2445, y: 1095 }, { x: 2365, y: 1025 }, { x: 2315, y: 1035 }, { x: 2135, y: 925 }, { x: 2075, y: 925 }] },
+    // Two more Ossuary Amalgams (2026-12-14), one beside each lower crystal.
+    { id: 'b1e_ossuary_amalgam_3', enemyId: 'ossuary_amalgam', name: 'Ossuary Amalgam', sprite: 'assets/images/ossuary_amalgam_overhead.png', creature: true, smartChase: true, aggroRange: 220, chaseSpeed: 100, giveUpRange: 600, speed: 30, x: 510, y: 2370, patrol: [{ x: 510, y: 2370 }, { x: 570, y: 2300 }, { x: 560, y: 2410 }] },
+    { id: 'b1e_ossuary_amalgam_4', enemyId: 'ossuary_amalgam', name: 'Ossuary Amalgam', sprite: 'assets/images/ossuary_amalgam_overhead.png', creature: true, smartChase: true, aggroRange: 220, chaseSpeed: 100, giveUpRange: 600, speed: 30, x: 2480, y: 2350, patrol: [{ x: 2480, y: 2350 }, { x: 2400, y: 2320 }, { x: 2410, y: 2400 }] },
     // Queen Morvessa (2026-12-14): circles the coffin inside the barrier. Not a
     // creature: she proximityTalks (main.js buildMorvessaDialog, a locked boast
     // whose only answer is to fight). world.js won't fire an approach talk across
     // the ring, so she only speaks once the four crystals have brought it down.
-    { id: 'queen_morvessa', name: 'Queen Morvessa', role: 'QUEEN OF THE DEAD', sprite: 'assets/images/queen_morvessa_overhead.png', portrait: 'assets/images/queen_morvessa.png', speed: 32, startsHome: false, patrolWait: 0.3, proximityTalk: true, talkRange: 380, x: 1498, y: 2263, patrol: [{ x: 1498, y: 2263 }, { x: 1658, y: 2220 }, { x: 1775, y: 2103 }, { x: 1818, y: 1943 }, { x: 1775, y: 1783 }, { x: 1658, y: 1666 }, { x: 1498, y: 1623 }, { x: 1338, y: 1666 }, { x: 1221, y: 1783 }, { x: 1178, y: 1943 }, { x: 1221, y: 2103 }, { x: 1338, y: 2220 }] },
+    { id: 'queen_morvessa', name: 'Queen Morvessa', role: 'QUEEN OF THE DEAD', sprite: 'assets/images/queen_morvessa_overhead.png', portrait: 'assets/images/queen_morvessa.png', speed: 32, startsHome: false, patrolWait: 0.3, hidden: true, proximityTalk: false, talkRange: 380, x: 1498, y: 2263, patrol: [{ x: 1498, y: 2263 }, { x: 1658, y: 2220 }, { x: 1775, y: 2103 }, { x: 1818, y: 1943 }, { x: 1775, y: 1783 }, { x: 1658, y: 1666 }, { x: 1498, y: 1623 }, { x: 1338, y: 1666 }, { x: 1221, y: 1783 }, { x: 1178, y: 1943 }, { x: 1221, y: 2103 }, { x: 1338, y: 2220 }] },
+  ],
+  // The closed coffin lid (2026-12-14, Danny's coffin_lid.png, cropped to its
+  // 140x270 footprint as coffin_lid_sprite.png). main.js slides it off to the
+  // left in Morvessa's reveal and leaves it there once the barrier is down.
+  props: [
+    { id: 'b1e_coffin_lid', sprite: 'assets/images/coffin_lid_sprite.png', x: 1501, y: 1932 },
+  ],
+  // Green gas seeping out from under the lid once it moves (hidden until then).
+  smoke: [
+    { id: 'b1e_coffin_gas', hidden: true, x: 1430, y: 1960, count: 10, rise: 150, drift: 22, baseR: 12, growR: 40, speed: 0.07, alpha: 0.22, color: [120, 225, 140], seed: 0.1 },
+    { id: 'b1e_coffin_gas', hidden: true, x: 1575, y: 1930, count: 10, rise: 150, drift: -22, baseR: 12, growR: 40, speed: 0.08, alpha: 0.22, color: [120, 225, 140], seed: 0.4 },
+    { id: 'b1e_coffin_gas', hidden: true, x: 1500, y: 2075, count: 10, rise: 130, drift: 26, baseR: 12, growR: 40, speed: 0.07, alpha: 0.22, color: [120, 225, 140], seed: 0.7 },
+    { id: 'b1e_coffin_gas', hidden: true, x: 1470, y: 1805, count: 8, rise: 130, drift: -24, baseR: 10, growR: 36, speed: 0.09, alpha: 0.2, color: [120, 225, 140], seed: 0.25 },
+    { id: 'b1e_coffin_gas', hidden: true, x: 1540, y: 1810, count: 8, rise: 130, drift: 24, baseR: 10, growR: 36, speed: 0.08, alpha: 0.2, color: [120, 225, 140], seed: 0.55 },
   ],
   interactables: [
     { id: 'b1e_crystal_nw', x: 780, y: 1517, range: 125, label: 'Crystal', ringCrystal: true },

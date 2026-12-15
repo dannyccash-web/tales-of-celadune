@@ -768,6 +768,7 @@ async function boot() {
     // the craft 'nkemi_stone', three areas.)
     if (id === 'B3' && arjunMet) { const a = world.npcs.find((n) => n.id === 'arjun_talwar'); if (a) { a.chaseTalk = false; a._chasing = false; } }
     if (id === 'B4B') applyB4BState();
+    if (id === 'B1E') applyMorvessaState(world);
     if (id === 'B2' && brigidMet) { const b = world.npcs.find((n) => n.id === 'brigid_fallow'); if (b) { b.chaseTalk = false; b._chasing = false; } }
     if (id === 'B4C' && hagenMet) { const h = world.npcs.find((n) => n.id === 'hagen_ironshale'); if (h) { h.chaseTalk = false; h._chasing = false; } }
     if (id === 'B1') applyMaelisState();
@@ -1299,7 +1300,7 @@ async function boot() {
   function requestSave() {
     if (!state.started || ui.isSaveOpen()) return;
     const busy = ui.isDialogOpen() || ui.isBattleOpen() || battleState.active || ui.isVictoryOpen() || ui.isGameOverOpen()
-      || deathFading || fastTraveling || fishing || (ferry && !ferry.empty) || !!liveSong;
+      || deathFading || fastTraveling || fishing || (ferry && !ferry.empty) || !!liveSong || !!morvessaReveal;
     if (busy) { audio.sfx(audio.SFX.denied); ui.toast('You can’t save right now.'); return; }
     ui.closeAllPanels();
     for (const k of Object.keys(input)) input[k] = false; // no held key carries through the pause
@@ -6704,6 +6705,7 @@ async function boot() {
 
   function interact() {
     if (liveSong && !liveSong.ending) return; // listening; walk away to stop
+    if (morvessaReveal) return; // the coffin cutscene owns the screen
     const npc = world.nearestNpcInRange();
     if (npc) { openNpcDialog(npc); return; }
 
@@ -6743,6 +6745,7 @@ async function boot() {
         const left = ring ? ring.crystals.filter((id) => !world.interactables.find((i) => i.id === id)?.collected).length : 0;
         const words = ['', 'One crystal still burns.', 'Two crystals still burn.', 'Three crystals still burn.'];
         ui.toast(left ? `The crystal’s light gutters out, and its line of energy fades. ${words[left] || ''}` : 'The last crystal goes dark. The green barrier around the coffin flickers and dies.');
+        if (!left && currentSceneId === 'B1E') startMorvessaReveal();
         requestAutosave();
         return;
       }
@@ -7127,6 +7130,81 @@ async function boot() {
     if (w) { w.cameraFocus = null; w.spotlight = null; }
     liveSong = null;
   }
+  // ---- Queen Morvessa's reveal (B1E, 2026-12-14) ----
+  // The fourth crystal brings the ring down. A second's pause, the camera pans
+  // to the coffin under a spotlight (the bards' effect), the lid slides off to
+  // the left with her cackle while green gas seeps out, the camera pans back,
+  // and only then does Morvessa appear, circling the coffin. Time-driven like
+  // the ferry (no waiting on an NPC to arrive). The player is locked (the world
+  // keeps ticking so the gas moves); creatures are held off for the duration.
+  // State afterwards is derived from the crystals (applyMorvessaState), so a
+  // save needs nothing new.
+  const COFFIN_AT = { x: 1501, y: 1932 };
+  const LID_SLIDE = 175;            // px the lid moves left
+  const REVEAL = { pause: 1.0, panIn: 1.4, hold1: 0.4, slide: 4.2, hold2: 1.0, panOut: 1.4 };
+  let morvessaReveal = null; // { t }
+  function revealLidOpen(w, k) {
+    const lid = w.props.find((p) => p.id === 'b1e_coffin_lid');
+    if (!lid) return;
+    lid.x = COFFIN_AT.x - LID_SLIDE * k;
+    lid.rotation = -7 * k;
+  }
+  function revealGas(w, alphaK) {
+    for (const s of w.smokes) {
+      if (s.id !== 'b1e_coffin_gas') continue;
+      if (s._base == null) s._base = s.maxAlpha;
+      s.hidden = alphaK <= 0;
+      s.maxAlpha = s._base * Math.max(0, Math.min(1, alphaK));
+    }
+  }
+  function ringDown(w) {
+    const ring = w.forcefields.find((f) => f.crystals);
+    return !!ring && w.ringCrystalsDone(ring);
+  }
+  // On every B1E entry (and when the cutscene ends): lid, gas and Morvessa as
+  // the crystals say. Before the ring falls she isn't there at all.
+  function applyMorvessaState(w) {
+    const open = ringDown(w);
+    revealLidOpen(w, open ? 1 : 0);
+    revealGas(w, open ? 1 : 0);
+    const m = w.npcs.find((n) => n.id === 'queen_morvessa');
+    if (m) { m.hidden = !open; m.proximityTalk = open; }
+  }
+  function startMorvessaReveal() {
+    if (morvessaReveal) return;
+    morvessaReveal = { t: 0, cackled: false };
+    for (const k of Object.keys(input)) input[k] = false;
+  }
+  function updateMorvessaReveal(dt) {
+    const r = morvessaReveal;
+    if (!r) return;
+    if (currentSceneId !== 'B1E') { morvessaReveal = null; return; }
+    r.t += dt;
+    const ease = (u) => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
+    const R = REVEAL, t1 = R.pause, t2 = t1 + R.panIn, t3 = t2 + R.hold1, t4 = t3 + R.slide, t5 = t4 + R.hold2, t6 = t5 + R.panOut;
+    for (const n of world.npcs) if (n.creature) n.pause = Math.max(n.pause || 0, 0.25); // nothing attacks during it
+    let k = 0;
+    if (r.t < t1) k = 0;
+    else if (r.t < t2) k = ease((r.t - t1) / R.panIn);
+    else if (r.t < t5) k = 1;
+    else k = 1 - ease((r.t - t5) / R.panOut);
+    if (k > 0) {
+      world.cameraFocus = { x: COFFIN_AT.x, y: COFFIN_AT.y, k };
+      world.spotlight = { x: COFFIN_AT.x, y: COFFIN_AT.y, alpha: k };
+    } else if (r.t >= t2) { world.cameraFocus = null; world.spotlight = null; }
+    if (r.t >= t3) {
+      if (!r.cackled) { r.cackled = true; audio.sfx(audio.SFX.cackle); }
+      const u = ease((r.t - t3) / R.slide);
+      revealLidOpen(world, u);
+      revealGas(world, Math.min(1, (r.t - t3) / 1.2));
+    }
+    if (r.t >= t6) {
+      world.cameraFocus = null; world.spotlight = null;
+      applyMorvessaState(world); // she's there now, circling the coffin
+      for (const n of world.npcs) if (n.creature) n.pause = Math.max(n.pause || 0, 2); // a moment's grace before anything nearby charges
+      morvessaReveal = null;
+    }
+  }
   function updatePerformance(dt) {
     const pf = liveSong;
     if (!pf) return;
@@ -7215,7 +7293,7 @@ async function boot() {
     // the player, the Lakewarden and the raft itself, so input has to be off
     // but the world must keep ticking (the camera follows the raft across).
     const ridingFerry = !!ferry && !ferry.empty; // an empty crossing (he's fetching you) doesn't lock
-    const locked = modalLock || fishing || ridingFerry;
+    const locked = modalLock || fishing || ridingFerry || !!morvessaReveal;
     // Camp membrane state (no-op in scenes without a camp): sealed until the
     // player has passage (paid this visit OR did the Chief's favor) — and never
     // sealed once the camp's hostile, since then the guards attack rather than
@@ -7238,7 +7316,7 @@ async function boot() {
     world.playerTorch = state.started && hasTorch;
     // Hide proximity labels while any modal (dialog/panel/battle/…) is open so
     // they don't render over the overlay (2026-07-28, the "Old Barn" label bug).
-    world.suppressLabels = modalLock || ridingFerry || !!liveSong; // no name labels over the crossing or a song
+    world.suppressLabels = modalLock || ridingFerry || !!liveSong || !!morvessaReveal; // no name labels over the crossing, a song or a cutscene
     world.update(dt, input, locked, modalLock);
     if (!modalLock) updateGhostWalks(dt); // Maelis's ghost walking off in B1B
     // Runs AFTER world.update, which zeroes player.moving/walkTimer every frame
@@ -7248,6 +7326,7 @@ async function boot() {
     if (!modalLock) maybeCallFerry();
     if (!modalLock && !liveSong) animalCalls(dt);
     updatePerformance(dt);
+    if (!modalLock) updateMorvessaReveal(dt);
     if (orrisLeaving && !ui.isDialogOpen()) { orrisLeaving = false; hideOrris(); requestAutosave(); }
     updateBloodDrain(dt);
     if (!(ferry?.empty && modalLock)) updateFerry(dt); // a fetch pauses with the world; a ride never has a modal open

@@ -48,6 +48,8 @@ export const SFX = {
   // future spells); miss = a whiffed swing; enemyDeath = an enemy dissolving.
   punch: 'assets/audio/universfield-punch-03-352040.mp3',
   magic: 'assets/audio/rescopicsound-elemental-magic-spell-impact-outgoing-228342.mp3',
+  // Queen Morvessa's cackle (2026-12-14): the coffin opening, and her voice.
+  cackle: 'assets/audio/freesound_community-the-cackle-45693.mp3',
   // Spell sounds (2026-11-06): Vaelward on cast and on every blow it turns
   // back; Nythsurge on cast.
   spellWind: 'assets/audio/yodguard-wind-magic-1-378628.mp3',
@@ -103,7 +105,7 @@ export const DIALOGUE_SFX = {
   maelis_graymantle: 'assets/audio/freesound_community-reverb-89603.mp3', // the ghostly enemy-death reverb
   maelis_b1b_x: 'assets/audio/freesound_community-reverb-89603.mp3', // Maelis's ghost in the crypt (B1B), same voice
   maelis_b1b_y: 'assets/audio/freesound_community-reverb-89603.mp3',
-  queen_morvessa: 'assets/audio/freesound_community-reverb-89603.mp3', // B1E's queen (2026-12-14), the ghostly reverb
+  queen_morvessa: 'assets/audio/freesound_community-the-cackle-45693.mp3', // B1E's queen (2026-12-14): her cackle
   osric_graymantle: 'assets/audio/freesound_community-reverb-89603.mp3', // Millmere's ghost (D2 headstone, 2026-11-24): same shock as Maelis
   // The King's Castle town (B2, 2026-11-17)
   bastian_crowe: 'assets/audio/mrstokes302-hmmm-sound-male-sfx-mrstokes302-420028.mp3',
