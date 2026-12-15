@@ -2672,3 +2672,10 @@ Danny's new `B1E_Background.jpg` (completely new layout; recompressed q92 4:4:4)
 - No longer a quest item (Danny): `morvessas_diadem` is head armour (`slot: 'head'`, Equipment > Head) with **Defense +4**, the best helm in the game (Steel Helm +2, Coldforge Helm +3), sellable (price 150).
 - It carries **`bloodDrain`** like the three demon-royal weapons: while worn the red curse pulse shows and the player loses 1 HP every 5 s (main.js `updateBloodDrain` already checks every equip slot, so no engine change). The equip warning has a helm wording ("tightens cold around your brow… while you wear it") and drops the "The" before a possessive name.
 - Verified in headless Chrome: equip from Inventory > Equipment, Defense 1 → 5, 5 HP → 3 HP over ~11 s, the warning toast, no page errors.
+
+## B1E: new art (open coffin), Danny's collision markup, battle backdrop (2026-12-14, round 3)
+
+- **New `B1E_Background.jpg`** (Danny): the coffin is now painted open with purple lining and smaller; a west wall stub redrawn. Recompressed q92 4:4:4.
+- **Collision from Danny's markup** (`B1E_collision.jpg`, painted on the overlay; **yellow = blocked, blue = walkable**). Paint isolated by channel separation + a difference from the overlay (so the overlay's yellow grid labels don't count), specks dropped, closed yellow loops filled; 10px cells, yellow >=40% blocks, blue >=30% opens; spawn/NPC/crystal points protected; reachability pass from the stairs. 881 cells opened, 2090 blocked, 634 rects. The east halves of the two northern crystal ledges are now cut off by his yellow (unreachable floor, dropped); all four crystals are still usable from their reachable side.
+- **Battle backdrop:** `B1E_Battle_Background.jpg` (Danny's, q90) via the scene's `battleBackground`, preloaded with B1B-B1D's.
+- **Verified** (real World): all four crystals in range from reachable floor, top band reachable, coffin unreachable with the ring up and reachable with it down, Morvessa's loop reachable, every NPC/patrol point clear, 1200s sim with every enemy and Morvessa visiting every point (worst idle = the 5s pause).
