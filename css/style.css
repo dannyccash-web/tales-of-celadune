@@ -414,7 +414,7 @@ html, body {
 #dialog-name { font: 400 36px/1.1 var(--font-medieval); }
 #dialog-role { font: 600 17px/1.2 var(--font-lato); letter-spacing: 3px; text-transform: uppercase; color: var(--role-gold); margin-top: 8px; }
 #dialog-role:empty { display: none; }
-#dialog-line { font-size: 22px; line-height: 36px; margin-top: 16px; white-space: pre-line; }
+#dialog-line { font-size: 19px; line-height: 32px; margin-top: 16px; white-space: pre-line; }
 
 #dialog-replies {
   position: relative;
@@ -599,7 +599,25 @@ html, body {
   box-shadow: 0 0 0 3px rgba(20, 12, 4, 0.85), 0 2px 6px rgba(0, 0, 0, 0.6);
   cursor: pointer;
 }
-.map-pin.here { background: #fff; cursor: default; z-index: 1; }
+.map-here { /* where the player is: a red triangle, its point just above the spot */
+  position: absolute;
+  width: 30px;
+  height: 26px;
+  margin: -28px 0 0 -15px;
+  z-index: 3;
+  pointer-events: none;
+  filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.6));
+  animation: map-here-bounce 0.6s ease-out infinite alternate;
+}
+.map-here::before, .map-here::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  background: #240503;
+}
+.map-here::after { inset: 3px 5px 5px; background: linear-gradient(180deg, #ff5a45, #c9170c); }
+@keyframes map-here-bounce { to { transform: translateY(-9px); } }
 .map-pin.selected {
   width: 22px;
   height: 22px;
@@ -620,7 +638,6 @@ html, body {
   line-height: 1.2;
   white-space: nowrap;
 }
-.map-pin-label span { color: var(--role-gold); }
 .map-pin.selected .map-pin-label { border-color: var(--gold-bright); font-size: 19px; }
 .map-side { flex: 1; min-width: 0; margin-left: 34px; padding: 34px 28px; border-left: 1px solid var(--frame-dark); display: flex; flex-direction: column; }
 .map-side .menu-cap { margin: 0 18px 12px; }

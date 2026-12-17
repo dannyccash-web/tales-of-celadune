@@ -1,6 +1,6 @@
 // Where each scene sits on the Map of Celadune (assets/images/map_of_celadune.png,
 // 1600 x 900), for the Menu's Map tab (2026-12-17). Fast-travel stops are pinned
-// here; any other scene only uses its spot for the "You are here" marker. A cave
+// here; any other scene only uses its spot for the red "you are here" triangle. A cave
 // or dungeon level with no entry of its own uses the place it's entered from
 // (its scene's `returns`).
 export const MAP_SIZE = { w: 1600, h: 900 };

@@ -114,11 +114,11 @@ function renderMap() {
   };
   const pin = (p, name, cls) => {
     const n = at(el('div', `map-pin ${cls}`), p);
-    const label = el('div', 'map-pin-label', name);
-    if (cls.includes('here')) label.appendChild(el('span', null, name ? ' · You are here' : 'You are here'));
-    n.appendChild(label);
+    n.appendChild(el('div', 'map-pin-label', name));
     return n;
   };
+  // The delay keeps the bounce going smoothly when the map is redrawn.
+  const youAreHere = (p) => { at(el('div', 'map-here'), p).style.animationDelay = `-${Math.round(performance.now() % 1200)}ms`; };
   if (!places.stops.length) list.appendChild(el('p', 'menu-empty', 'You haven’t visited any towns yet.'));
   places.stops.forEach((s, i) => {
     const on = i === st.index && !s.here;
@@ -128,7 +128,8 @@ function renderMap() {
       st.index = i; st.zone = again ? 'button' : 'list';
       render();
     };
-    pin(s, s.name, `${s.here ? 'here' : ''}${on ? ' selected' : ''}`).addEventListener('click', pick);
+    if (s.here) youAreHere(s);
+    else pin(s, s.name, on ? 'selected' : '').addEventListener('click', pick);
     const row = el('div', `menu-row${s.here ? ' here' : ''}${on ? ' selected' : ''}${on && st.zone !== 'tabs' ? ' focused' : ''}`);
     row.appendChild(el('div', null, s.name));
     if (s.here) row.appendChild(el('span', 'quest-count', 'You are here'));
@@ -136,7 +137,7 @@ function renderMap() {
     list.appendChild(row);
   });
   // Somewhere that isn't a travel stop: just mark the spot.
-  if (places.here) pin(places.here, '', 'here');
+  if (places.here) youAreHere(places.here);
   const btn = $('btn-travel');
   btn.classList.toggle('hidden', st.index < 0);
   btn.classList.toggle('focused', st.zone === 'button');
