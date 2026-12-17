@@ -1,7 +1,8 @@
 // Layer 4: fixed UI — HUD, interaction hint, placeholder dialog, toasts.
 // Also handles scaling the 1920x1080 stage to fit the browser window.
 
-import { categoryFor, CATEGORY_SLOTS, SLOT_LABEL, statLineFor } from './data/items.js';
+import { inventoryKey, openInventory, closeInventory } from './inventory.js';
+export { updateItemsPanel, initInventory } from './inventory.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -600,7 +601,7 @@ function applyGlow(el, color) {
     el.classList.remove('enchant-glow');
   }
 }
-function applyItemGlow(img, def) { applyGlow(img, def?.glow || null); }
+export function applyItemGlow(img, def) { applyGlow(img, def?.glow || null); }
 
 // An enemy hit by an enchanted weapon glows in that enchantment's colour for
 // as long as the effect lasts (main.js sets/clears enemy.statusGlow and calls
@@ -880,21 +881,19 @@ function setActiveTab(panelEl, tabName) {
   // Start each tab scrolled to the top (2026-07-26).
   const content = panelEl.querySelector('.panel-content');
   if (content) content.scrollTop = 0;
-  closeItemPopout();
 }
 
 function openPanel(name) {
   panelState[name] = true;
   const root = $(name);
   root.classList.remove('hidden');
+  if (name === 'inventory') { openInventory(); return; } // its own layout + keys: js/inventory.js
   // Always land on the top tab, tab-list focus (Level 0) — a fresh,
   // predictable starting point every time the panel opens, regardless of
   // where the player left off last time.
   const firstTab = root.querySelector('.panel-tab');
   if (firstTab) setActiveTab(root, firstTab.dataset.tab);
   audioFocusIndex = 0;
-  gridFocusIndex = 0;
-  sectionIndex = 0;
   travelFocusIndex = firstSelectableTravel();
   setNavLevel(root, 'tabs');
 }
@@ -902,38 +901,26 @@ function openPanel(name) {
 function closePanel(name) {
   panelState[name] = false;
   $(name).classList.add('hidden');
-  closeItemPopout();
+  if (name === 'inventory') closeInventory();
   if (name === 'menu') closeTravelConfirm();
   navLevel = 'tabs';
 }
 
 // ---- Keyboard-only navigation ----
-// A panel is navigated in levels, each one step deeper than the last, and
-// Escape always steps back exactly one level (I/M can still close from
-// anywhere):
+// The Menu is navigated in levels, and Escape always steps back one (I/M can
+// still close from anywhere):
 //   Level 0 "tabs"    Up/Down cycle the active tab. Space enters it.
 //                      Escape closes the whole panel.
-//   Level 1 "content"  varies per tab — Audio: Up/Down move between the
-//                      Music/Effects rows, Left/Right adjust the focused
-//                      one. Items: Left/Right move tile focus, Space opens
-//                      the action popout (Level 2). Escape returns to the
-//                      tab list (Level 0).
-//   Level 2 "popout"   (Items only) Up/Down move between the popout's
-//                      enabled actions, Space confirms. Escape closes just
-//                      the popout, back to the item grid (Level 1).
-// The gold arrow indicator lives on whichever level currently has focus:
-// on the active tab at Level 0, on the focused row/tile at Level 1 — see
-// setNavLevel() and the .content-mode CSS toggle.
+//   Level 1 "content"  varies per tab. Audio: Up/Down move between the rows,
+//                      Left/Right adjust. Travel: Up/Down pick a town, Space
+//                      asks to go. The rest just scroll. Escape returns to
+//                      the tab list (Level 0).
+// The gold arrow lives on whichever level has focus (setNavLevel() and the
+// .content-mode CSS toggle). The Inventory has no levels: see js/inventory.js.
 
 const SLIDER_STEP = 5; // percent, per arrow key press
 let audioFocusIndex = 0; // 0 = music, 1 = sfx
-let navLevel = 'tabs'; // 'tabs' | 'content' — Level 2 (popout) is tracked separately via isPopoutOpen()
-
-// Equipment/Weapons are a stack of subcategory sections (one per equip slot
-// — see items.js's CATEGORY_SLOTS), each with its own item grid; Up/Down
-// switch which section has focus (sectionIndex), Left/Right walk that
-// section's grid. Magic/Items have exactly one implicit section (their
-// single flat grid), so sectionIndex is simply unused/always 0 there.
+let navLevel = 'tabs'; // 'tabs' | 'content' (Menu only)
 
 function activePanelName() {
   if (panelState.menu) return 'menu';
@@ -952,7 +939,6 @@ function setNavLevel(root, level) {
   navLevel = level;
   root.querySelector('.panel-tabs').classList.toggle('content-mode', level === 'content');
   refreshAudioFocus();
-  refreshGridFocus();
   refreshTravelFocus();
 }
 
@@ -962,11 +948,8 @@ function cycleTab(root, dir) {
   const next = tabs[(idx + dir + tabs.length) % tabs.length];
   setActiveTab(root, next.dataset.tab);
   audioFocusIndex = 0;
-  gridFocusIndex = 0;
-  sectionIndex = 0;
   travelFocusIndex = firstSelectableTravel();
   refreshAudioFocus();
-  refreshGridFocus();
   refreshTravelFocus();
 }
 
@@ -987,15 +970,7 @@ export function panelKey(key) {
   if (!name) return;
   const root = $(name);
 
-  // Level 2: the item action popout, when open, owns the keyboard entirely.
-  if (isPopoutOpen()) {
-    const actions = popoutActionEls();
-    if (key === 'Escape') { closeItemPopout(); return; }
-    if (key === 'ArrowUp') { popoutActionIndex = (popoutActionIndex + actions.length - 1) % actions.length; refreshPopoutFocus(); return; }
-    if (key === 'ArrowDown') { popoutActionIndex = (popoutActionIndex + 1) % actions.length; refreshPopoutFocus(); return; }
-    if (key === ' ' || key === 'Enter') { runPopoutAction(actions[popoutActionIndex].dataset.action); return; }
-    return;
-  }
+  if (name === 'inventory') { if (inventoryKey(key)) closePanel('inventory'); return; }
 
   // Fast-travel confirm box, when open, owns the keyboard (like the popout):
   // any arrow flips Yes/No, Space/Enter confirms, Escape backs out to the list.
@@ -1035,25 +1010,6 @@ export function panelKey(key) {
       return;
     }
 
-    // Item grids (Items, Magic, Equipment, Weapons) all use one 2D navigator
-    // (2026-08-02): Left/Right within a row, Up/Down between rows preserving the
-    // column, crossing subcategory sections (Equipment/Weapons) at the grid
-    // edges and clamping at the ends — no infinite subcategory scroll. Space
-    // opens the focused tile's action popout.
-    if (tab === 'items' || tab === 'magic' || tab === 'equipment' || tab === 'weapons') {
-      if (key === 'ArrowLeft') { navGrid(-1, 0); return; }
-      if (key === 'ArrowRight') { navGrid(1, 0); return; }
-      if (key === 'ArrowUp') { navGrid(0, -1); return; }
-      if (key === 'ArrowDown') { navGrid(0, 1); return; }
-      if (key === ' ' || key === 'Enter') {
-        const els = currentGridEls(tab);
-        if (!els.length) return;
-        const t = els[gridFocusIndex];
-        if (t) openItemPopout(t.dataset.itemId, t);
-      }
-      return;
-    }
-
     // Stats/Quests/Controls have no focusable content — Up/Down just scroll
     // the (possibly long) list so it doesn't get cut off (2026-07-26).
     const content = root.querySelector('.panel-content');
@@ -1069,10 +1025,6 @@ export function panelKey(key) {
   if (key === 'ArrowUp') { cycleTab(root, -1); return; }
   if (key === 'ArrowDown') { cycleTab(root, 1); return; }
   if (key === ' ' || key === 'Enter') {
-    // Enter the tab's content on the first NON-EMPTY subcategory (Equipment/
-    // Weapons often have empty sections), focused on its first tile.
-    gridFocusIndex = 0;
-    sectionIndex = firstNonEmptySection(sectionGridEls(tab));
     travelFocusIndex = firstSelectableTravel();
     setNavLevel(root, 'content');
     return;
@@ -1198,451 +1150,6 @@ export function travelFadeOut(onDone) {
 export function travelFadeIn(onDone) {
   $('travel-fade').classList.remove('show');
   setTimeout(() => { if (onDone) onDone(); }, TRAVEL_FADE_MS);
-}
-
-// ---- Inventory tabs (Equipment / Weapons / Magic / Items, 2026-07-09) ----
-// Every owned item belongs to exactly one of these four categories (derived
-// from its catalog `slot` via items.js's categoryFor()) and only ever
-// renders in that one tab's grid — an equippable item like the dagger does
-// NOT also show up in Items. Equipment/Weapons additionally break their
-// items down into per-slot sections (Head, Clothing, Main Hand, ... — see
-// renderCategoryTab, below); Magic/Items have one flat grid each. Tile
-// layout within any one grid is a flattened, row-major list (not true 2D
-// nav) so Left/Right can walk it without conflicting with Up/Down's
-// tab-cycling (Level 0) / section-switching (Level 1) role.
-
-// Magic/Items each have one flat grid with a fixed id; Equipment/Weapons
-// instead have N per-slot grids built dynamically into their #<tab>-sections
-// container (see renderCategoryTab), so they're looked up by DOM position
-// (sectionIndex) rather than a fixed id — see activeGridEl().
-const CATEGORY_GRID_ID = { magic: 'magic-items-grid', items: 'items-grid' };
-
-let gridFocusIndex = 0;
-let sectionIndex = 0; // which subcategory section has focus, Equipment/Weapons only
-let itemsHandlers = null; // { onAction(itemId, action) }, set via initItemsPanel
-let popoutActionIndex = 0;
-
-function activeGridEl(tab) {
-  if (tab === 'equipment' || tab === 'weapons') {
-    const grids = Array.from(document.querySelectorAll(`#${tab}-sections .item-grid`));
-    return grids[Math.min(sectionIndex, grids.length - 1)] || null;
-  }
-  return $(CATEGORY_GRID_ID[tab]) || null;
-}
-
-function currentGridEls(tab) {
-  const grid = activeGridEl(tab);
-  return grid ? Array.from(grid.querySelectorAll('.item-tile')) : [];
-}
-
-// All the grids in the current tab, in display order. Magic/Items have exactly
-// one; Equipment/Weapons have one per subcategory section (Head/Clothing/… or
-// Main Hand/Off Hand).
-function sectionGridEls(tab) {
-  if (tab === 'equipment' || tab === 'weapons') {
-    return Array.from(document.querySelectorAll(`#${tab}-sections .item-grid`));
-  }
-  const g = $(CATEGORY_GRID_ID[tab]);
-  return g ? [g] : [];
-}
-function tilesOf(gridEl) {
-  return gridEl ? Array.from(gridEl.querySelectorAll('.item-tile')) : [];
-}
-// Column count of a grid, read from the live layout (tiles sharing the first
-// tile's offsetTop = the top row). The item grid is a fixed 5-col CSS grid, but
-// deriving it keeps this correct if that ever changes. Only valid while the
-// panel is visible (offsetTop is 0 for a hidden pane) — nav only runs when open.
-function gridColsOf(gridEl) {
-  const tiles = tilesOf(gridEl);
-  if (tiles.length <= 1) return Math.max(1, tiles.length);
-  const top0 = tiles[0].offsetTop;
-  let c = 0;
-  for (const t of tiles) { if (t.offsetTop === top0) c++; else break; }
-  return Math.max(1, c);
-}
-function firstNonEmptySection(grids) {
-  for (let i = 0; i < grids.length; i++) if (tilesOf(grids[i]).length) return i;
-  return 0;
-}
-
-// True 2D grid navigation (2026-08-02, Danny): Left/Right move within the
-// focused row (clamped at its ends); Up/Down move by whole rows, PRESERVING the
-// column (row 1 item 4 + Down -> row 2 item 4). At a grid's top/bottom edge,
-// Up/Down cross into the adjacent subcategory section (skipping empty ones),
-// landing in the same column — and CLAMP (no wrap) at the very first/last
-// section, so you can't scroll subcategories forever. (dx OR dy, never both.)
-function navGrid(dx, dy) {
-  const tab = currentTabName($(activePanelName()));
-  const grids = sectionGridEls(tab);
-  if (!grids.length) return;
-  let sec = Math.min(sectionIndex, grids.length - 1);
-  if (!tilesOf(grids[sec]).length) { sec = firstNonEmptySection(grids); sectionIndex = sec; }
-  const tiles = tilesOf(grids[sec]);
-  if (!tiles.length) return;
-  const cols = gridColsOf(grids[sec]);
-  const i = Math.min(gridFocusIndex, tiles.length - 1);
-  const row = Math.floor(i / cols), col = i % cols;
-
-  if (dx) {
-    const rowStart = row * cols;
-    const rowEnd = Math.min(rowStart + cols, tiles.length) - 1; // last item in this (possibly partial) row
-    gridFocusIndex = Math.max(rowStart, Math.min(rowEnd, i + dx));
-    refreshGridFocus();
-    return;
-  }
-  if (dy < 0) { // Up
-    if (row > 0) {
-      gridFocusIndex = (row - 1) * cols + col;
-    } else {
-      let ps = -1;
-      for (let s = sec - 1; s >= 0; s--) if (tilesOf(grids[s]).length) { ps = s; break; }
-      if (ps >= 0) {
-        sectionIndex = ps;
-        const t2 = tilesOf(grids[ps]), c2 = gridColsOf(grids[ps]);
-        const lastRow = Math.floor((t2.length - 1) / c2);
-        gridFocusIndex = Math.min(lastRow * c2 + col, t2.length - 1);
-      } // else: top of the first section — clamp (stay put)
-    }
-    refreshGridFocus();
-    return;
-  }
-  if (dy > 0) { // Down
-    const lastRow = Math.floor((tiles.length - 1) / cols);
-    if (row < lastRow) {
-      gridFocusIndex = Math.min((row + 1) * cols + col, tiles.length - 1);
-    } else {
-      let ns = -1;
-      for (let s = sec + 1; s < grids.length; s++) if (tilesOf(grids[s]).length) { ns = s; break; }
-      if (ns >= 0) {
-        sectionIndex = ns;
-        const t2 = tilesOf(grids[ns]);
-        gridFocusIndex = Math.min(col, t2.length - 1);
-      } // else: bottom of the last section — clamp (stay put)
-    }
-    refreshGridFocus();
-    return;
-  }
-}
-
-// Clears focus across every tile in the tab (all sections, for Equipment/
-// Weapons — only one section is ever focused at a time) then marks the
-// currently-focused one, if the panel is at Level 1 content.
-function refreshGridFocus() {
-  const name = activePanelName();
-  if (!name) return;
-  const tab = currentTabName($(name));
-  const allSelector = (tab === 'equipment' || tab === 'weapons')
-    ? `#${tab}-sections .item-tile`
-    : `#${CATEGORY_GRID_ID[tab]} .item-tile`;
-  document.querySelectorAll(allSelector).forEach((el) => el.classList.remove('focused'));
-  if (navLevel !== 'content') return;
-  const els = currentGridEls(tab);
-  els.forEach((el, i) => el.classList.toggle('focused', i === gridFocusIndex));
-  // Scroll the focused tile into view so keyboard nav can reach content below
-  // the fold (2026-07-26 — the panel content area is fixed-height + scrollable,
-  // but the mouse-only scrollbar didn't help a controller/keyboard player).
-  // Landing on the first tile of an Equipment/Weapons section scrolls that
-  // section's header in too, so the header + its items show together.
-  const cur = els[gridFocusIndex];
-  if (cur) {
-    // Landing on the first tile of an Equipment/Weapons section: reveal the
-    // range from the section header down through the (tall) tile, so both show.
-    const header = (tab === 'equipment' || tab === 'weapons') && gridFocusIndex === 0
-      ? cur.closest('.item-grid')?.previousElementSibling : null;
-    scrollIntoPanel(cur, header);
-  }
-}
-
-// Scroll a panel's `.panel-content` so `el` (its full height) is visible; if
-// `topEl` is given, keep ITS top visible too (e.g. a section header above a
-// tall tile). Uses offset math, NOT el.scrollIntoView, because the game runs
-// inside a CSS-scaled #stage which makes scrollIntoView mis-compute the scroll
-// (2026-07-26). offsetTop is in the element's own un-transformed space, so this
-// is scale-independent.
-function scrollIntoPanel(el, topEl) {
-  const c = el && el.closest('.panel-content');
-  if (!c) return;
-  const offTop = (n) => { let t = 0; for (let x = n; x && x !== c && c.contains(x); x = x.offsetParent) t += x.offsetTop; return t; };
-  const top = offTop(topEl || el);
-  const bottom = offTop(el) + el.offsetHeight;
-  const pad = 16;
-  if (top < c.scrollTop + pad) c.scrollTop = Math.max(0, top - pad);
-  else if (bottom > c.scrollTop + c.clientHeight - pad) c.scrollTop = bottom - c.clientHeight + pad;
-}
-
-// Renders the whole Inventory panel — Equipment/Weapons as per-slot
-// subcategory sections, Magic/Items as one flat grid each — from inventory
-// state + the item catalog. inventory: [{id, qty}], catalog:
-// { id: {name, image, description, questItem, slot?, heal?, damage?,
-// attackBonus?, defenseBonus?} }. equipment (2026-07-08): { slot: itemId |
-// null } — used only to mark which tile is currently equipped (a gold-
-// outlined frame + .equipped-badge) and to feed openItemPopout()'s
-// Equip/Unequip toggle; still read straight off the tile's dataset, same as
-// the existing quest flag, keeping this module presentation-only
-// (categoryFor()/CATEGORY_SLOTS/statLineFor() are small pure functions,
-// imported for their logic, not game data — same spirit).
-export function updateItemsPanel(inventory, catalog, equipment = {}) {
-  renderCategoryTab('equipment', inventory, catalog, equipment);
-  renderCategoryTab('weapons', inventory, catalog, equipment);
-  renderCategoryGrid('magic', inventory, catalog, equipment);
-  renderCategoryGrid('items', inventory, catalog, equipment);
-  const name = activePanelName();
-  if (name) {
-    const count = currentGridEls(currentTabName($(name))).length;
-    if (count) gridFocusIndex = Math.min(gridFocusIndex, count - 1);
-  }
-  refreshGridFocus();
-}
-
-// Equipment/Weapons (2026-07-09 rework): one header+grid section per equip
-// slot (items.js's CATEGORY_SLOTS), each listing every owned item for that
-// slot — sections always render (even empty) so the tab's layout stays
-// stable as items are gained/equipped.
-function renderCategoryTab(tab, inventory, catalog, equipment) {
-  const container = $(`${tab}-sections`);
-  if (!container) return;
-  container.innerHTML = '';
-
-  (CATEGORY_SLOTS[tab] || []).forEach((slot) => {
-    const section = document.createElement('div');
-    section.className = 'category-section';
-
-    const header = document.createElement('div');
-    header.className = 'category-section-header';
-    header.textContent = SLOT_LABEL[slot] || slot;
-    section.appendChild(header);
-
-    const grid = document.createElement('div');
-    grid.className = 'item-grid';
-    const entries = inventory.filter((entry) => catalog[entry.id]?.slot === slot);
-    if (!entries.length) {
-      const p = document.createElement('p');
-      p.className = 'items-empty';
-      p.textContent = 'Nothing here yet.';
-      grid.appendChild(p);
-    } else {
-      entries.forEach((entry) => grid.appendChild(buildItemTile(entry, catalog[entry.id], equipment)));
-    }
-    section.appendChild(grid);
-    container.appendChild(section);
-  });
-}
-
-// Magic/Items: a single flat grid, unchanged in spirit from before the
-// Equipment/Weapons rework — just filtered to that one category.
-function renderCategoryGrid(category, inventory, catalog, equipment) {
-  const grid = $(CATEGORY_GRID_ID[category]);
-  if (!grid) return;
-  grid.innerHTML = '';
-
-  const entries = inventory.filter((entry) => {
-    const def = catalog[entry.id];
-    return def && categoryFor(def) === category;
-  });
-
-  if (!entries.length) {
-    const p = document.createElement('p');
-    p.className = 'items-empty';
-    p.textContent = 'Nothing here yet.';
-    grid.appendChild(p);
-    return;
-  }
-
-  entries.forEach((entry) => grid.appendChild(buildItemTile(entry, catalog[entry.id], equipment)));
-}
-
-// Shared tile builder for every grid (Equipment/Weapons sections and the
-// flat Magic/Items grids alike). Click support finds its own grid/section at
-// click time (rather than being passed an index) so the same tile works
-// whether it lives in a per-slot section or a flat grid.
-function buildItemTile(entry, def, equipment) {
-  const equipped = !!def.slot && equipment[def.slot] === entry.id;
-
-  const tile = document.createElement('div');
-  tile.className = 'item-tile';
-  tile.dataset.itemId = entry.id;
-  tile.dataset.itemName = def.name;
-  tile.dataset.quest = (def.questItem || def.spell) ? '1' : ''; // spells can't be discarded either
-  tile.dataset.slot = def.slot || '';
-  tile.dataset.equipped = equipped ? '1' : '';
-  // Consumables (heal / restoreMagic / vitality / arcana) get a dedicated "Use" popout
-  // row — their primary action is Equip/Unequip (battle Use slot, 2026-07-10),
-  // so out-of-battle use needs its own entry. Same dataset-only pattern as
-  // quest/slot.
-  tile.dataset.usable = (def.heal || def.fullHeal || def.restoreMagic || def.vitality || def.arcana) ? '1' : '';
-  tile.classList.toggle('equipped', equipped);
-
-  const frame = document.createElement('div');
-  frame.className = 'item-frame';
-  const img = document.createElement('img');
-  img.className = 'item-image';
-  img.src = def.image;
-  applyItemGlow(img, def);
-  img.alt = def.name;
-  frame.appendChild(img);
-  if (def.questItem) {
-    const badge = document.createElement('div');
-    badge.className = 'quest-badge';
-    frame.appendChild(badge);
-  } else if (equipped) {
-    // Equipped gear gets the same corner-ribbon treatment as quest items,
-    // but with a black checkmark instead of a star (2026-07-09, Danny's
-    // mockup) — see .equipped-badge in style.css.
-    const badge = document.createElement('div');
-    badge.className = 'equipped-badge';
-    frame.appendChild(badge);
-  }
-
-  const label = document.createElement('div');
-  label.className = 'item-label';
-  // The tile shows the item's *name* — kept consistent with how it's
-  // named everywhere else (the received-item reveal, Inspect's description).
-  label.textContent = def.name;
-  // Show the quantity only when the player holds 2+ (Danny, 2026-07-23) — a
-  // single item gets no "(1)" suffix.
-  if (entry.qty > 1) {
-    const qty = document.createElement('span');
-    qty.className = 'item-qty';
-    qty.textContent = ` (${entry.qty})`;
-    label.appendChild(qty);
-  }
-
-  tile.appendChild(frame);
-  tile.appendChild(label);
-
-  const stat = statLineFor(def);
-  if (stat) {
-    const statEl = document.createElement('div');
-    statEl.className = 'item-stat';
-    statEl.textContent = stat;
-    tile.appendChild(statEl);
-  }
-
-  tile.addEventListener('click', () => {
-    const grid = tile.closest('.item-grid');
-    const tab = tile.closest('.tab-pane')?.dataset.pane;
-    if (tab === 'equipment' || tab === 'weapons') {
-      const grids = Array.from(document.querySelectorAll(`#${tab}-sections .item-grid`));
-      sectionIndex = Math.max(0, grids.indexOf(grid));
-    }
-    const tiles = Array.from(grid.querySelectorAll('.item-tile'));
-    gridFocusIndex = Math.max(0, tiles.indexOf(tile));
-    // Clicking a tile is a mouse shortcut for "enter this tab's content,
-    // then open its popout" in one step, so keep nav-level state in sync
-    // for anyone mixing mouse and keyboard/controller input.
-    setNavLevel($('inventory'), 'content');
-    openItemPopout(entry.id, tile);
-  });
-
-  return tile;
-}
-
-// Register the handler for popout actions (Use/Inspect/Remove). Cancel is
-// handled locally and never reaches the handler.
-export function initItemsPanel(handlers) {
-  itemsHandlers = handlers;
-  $('item-popout').querySelectorAll('.popout-action').forEach((el) => {
-    el.addEventListener('click', () => {
-      if (el.classList.contains('disabled')) return;
-      runPopoutAction(el.dataset.action);
-    });
-  });
-  // Outside click closes the popout (tile clicks handle opening it themselves).
-  document.addEventListener('click', (e) => {
-    if (!isPopoutOpen()) return;
-    if ($('item-popout').contains(e.target)) return;
-    if (e.target.closest('.item-tile')) return;
-    closeItemPopout();
-  });
-}
-
-function isPopoutOpen() {
-  return $('item-popout').classList.contains('open');
-}
-
-function popoutActionEls() {
-  return Array.from(document.querySelectorAll('#item-popout .popout-action')).filter(
-    (el) => !el.classList.contains('disabled') && !el.classList.contains('hidden')
-  );
-}
-
-function refreshPopoutFocus() {
-  const enabled = popoutActionEls();
-  document.querySelectorAll('#item-popout .popout-action').forEach((el) => el.classList.remove('focused'));
-  enabled.forEach((el, i) => el.classList.toggle('focused', i === popoutActionIndex));
-}
-
-let popoutItemId = null;
-
-// The popout's top button changes meaning per item (read straight off the
-// tile's own dataset — set in updateItemsPanel() — so this module still
-// never needs to import the item catalog): Equip/Unequip for gear
-// (dataset.slot set), Use for potions... but ui.js can't tell "has a heal
-// amount" from the tile alone, so a tile with no slot always gets a plain
-// "Use" button — main.js's onItemAction() is what actually knows whether
-// that does anything (heals, or the "nothing happens yet" stub).
-function primaryActionFor(anchorEl) {
-  const slot = anchorEl.dataset.slot;
-  if (slot) return anchorEl.dataset.equipped === '1'
-    ? { label: 'Unequip', action: 'unequip' }
-    : { label: 'Equip', action: 'equip' };
-  return { label: 'Use', action: 'use' };
-}
-
-function openItemPopout(itemId, anchorEl) {
-  popoutItemId = itemId;
-  popoutActionIndex = 0;
-  // No title row (2026-07-09) — the item's name already shows on the tile
-  // itself, directly above where the popout expands from.
-  const primary = primaryActionFor(anchorEl);
-  const primaryEl = $('popout-primary');
-  primaryEl.textContent = primary.label;
-  primaryEl.dataset.action = primary.action;
-  // Use / Inspect / Equip (2026-12-06): an item with no slot has only "Use"
-  // (top row); a slotted one shows Equip/Unequip below Inspect, plus "Use" on
-  // top when it's a consumable.
-  const noSlot = primary.action === 'use';
-  primaryEl.classList.toggle('hidden', noSlot);
-  $('popout-use').classList.toggle('hidden', !noSlot && anchorEl.dataset.usable !== '1');
-  // An equipped item can't be removed out from under itself — unequip it
-  // first, same spirit as the existing quest-item restriction below.
-  document.querySelector('#item-popout .popout-action[data-action="remove"]')
-    .classList.toggle('disabled', anchorEl.dataset.quest === '1' || anchorEl.dataset.equipped === '1');
-  positionPopout(anchorEl);
-  $('item-popout').classList.add('open');
-  refreshPopoutFocus();
-}
-
-function closeItemPopout() {
-  const el = $('item-popout');
-  if (el) el.classList.remove('open');
-  popoutItemId = null;
-}
-
-function runPopoutAction(action) {
-  if (action !== 'cancel' && itemsHandlers?.onAction) itemsHandlers.onAction(popoutItemId, action);
-  closeItemPopout();
-}
-
-// #stage is CSS-scaled (see fitStage) rather than laid out at native
-// resolution, so an anchor tile's screen-space getBoundingClientRect has to
-// be converted back into 1920x1080 "stage space" before being applied as an
-// inline position on #item-popout, which lives inside #ui (itself inset:0 of
-// the scaled #stage and therefore already in that same coordinate system).
-// Width is matched to the tile itself (2026-07-09, was a fixed min-width) so
-// the popout visually reads as that tile's own frame expanding downward,
-// flush against its left/right edges, rather than a separate floating menu.
-function positionPopout(anchorEl) {
-  const stageRect = $('stage').getBoundingClientRect();
-  const tileRect = anchorEl.getBoundingClientRect();
-  const scale = stageRect.width / 1920;
-  const x = (tileRect.left - stageRect.left) / scale;
-  const y = (tileRect.bottom - stageRect.top) / scale;
-  const width = tileRect.width / scale;
-  const popout = $('item-popout');
-  popout.style.left = `${x}px`;
-  popout.style.top = `${y}px`;
-  popout.style.width = `${width}px`;
 }
 
 export function toggleMenu() {
@@ -1894,7 +1401,7 @@ export function updateQuestsPanel(quests, catalog) {
 export function initPanels(audio) {
   ['menu', 'inventory'].forEach((name) => {
     const root = $(name);
-    root.querySelectorAll('.panel-tab').forEach((tabEl) => {
+    root.querySelectorAll('.panel-tab').forEach((tabEl) => { // (Menu only; the Inventory draws its own tabs)
       // A mouse click on a tab is a shortcut for "select this tab, back at
       // the tab list" (Level 0) — the slider/item content underneath still
       // works by direct click/drag regardless of nav level, so clicking a
@@ -1902,8 +1409,6 @@ export function initPanels(audio) {
       tabEl.addEventListener('click', () => {
         setActiveTab(root, tabEl.dataset.tab);
         audioFocusIndex = 0;
-        gridFocusIndex = 0;
-        sectionIndex = 0;
         setNavLevel(root, 'tabs');
       });
     });

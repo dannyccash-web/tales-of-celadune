@@ -284,64 +284,22 @@
         </div>
       </div>
 
+      <!-- Inventory (2026-12-16): one screen. Left: the eight worn slots, each
+           with a small pop-out naming it and what it does, and the player's
+           stats. Right: tabs, the bag (8 x 4, scrolls on its own when there's
+           more) and details for the focused item. Filled by js/inventory.js. -->
       <div id="inventory" class="hidden">
         <div class="panel-box">
-          <div class="panel-tabs">
-            <div class="panel-tab active" data-tab="equipment">Equipment</div>
-            <div class="panel-tab" data-tab="weapons">Weapons</div>
-            <div class="panel-tab" data-tab="magic">Magic</div>
-            <div class="panel-tab" data-tab="items">Items</div>
+          <div class="inv-left">
+            <div class="inv-gear" id="inv-gear"></div>
+            <div class="inv-stats" id="inv-stats"></div>
           </div>
-          <div class="panel-content">
-            <!-- Equipment/Weapons (2026-07-09 rework, matched to Danny's
-                 mockup): no more standalone equip-slot boxes — instead one
-                 header+grid section per subcategory (equip slot), each
-                 listing every owned item for that slot with an
-                 .equipped-badge marking the currently-equipped one.
-                 Equip/unequip happens via a tile's own popout. Sections are
-                 built entirely by ui.js's renderCategoryTab() from
-                 items.js's CATEGORY_SLOTS, so this container starts empty. -->
-            <section class="tab-pane" data-pane="equipment">
-              <div class="category-sections" id="equipment-sections"></div>
-            </section>
-            <section class="tab-pane hidden" data-pane="weapons">
-              <div class="category-sections" id="weapons-sections"></div>
-            </section>
-            <!-- Magic: no spell-slot placeholders — the player hasn't learned
-                 any magic yet, so this tab is empty until magic items/spells
-                 exist (2026-07-20, Danny). Structurally identical to the Items
-                 tab: the category grid (fed by renderCategoryGrid('magic', ...))
-                 shows "Nothing here yet." until a magic-category item is owned. -->
-            <section class="tab-pane hidden" data-pane="magic">
-              <div class="item-grid" id="magic-items-grid">
-                <p class="items-empty" id="magic-items-empty">Nothing here yet.</p>
-              </div>
-            </section>
-            <section class="tab-pane hidden" data-pane="items">
-              <div class="item-grid" id="items-grid">
-                <p class="items-empty" id="items-empty">Nothing here yet.</p>
-              </div>
-            </section>
+          <div class="inv-right">
+            <div class="inv-tabs" id="inv-tabs"></div>
+            <div class="inv-bag" id="inv-bag"></div>
+            <div class="inv-detail" id="inv-detail"></div>
           </div>
         </div>
-      </div>
-
-      <!-- Item action popout (Equip/Unequip/Use / Inspect / Remove) —
-           sized/positioned to match the clicked tile by ui.js and expands
-           downward from it (see #item-popout's .open transition in
-           style.css, 2026-07-09). No title row — the item's name is already
-           shown on the tile itself, right above. Closed by Escape, an
-           outside click, or choosing an action. The primary (top) action's
-           label + data-action are set dynamically in openItemPopout(). -->
-      <div id="item-popout">
-        <!-- Order (2026-12-06, Danny): Use, Inspect, then Equip/Unequip.
-             "Use" shows for consumables and for items with no slot;
-             #popout-primary (Equip/Unequip) only for items with a slot. -->
-        <div class="popout-action hidden" id="popout-use" data-action="use">Use</div>
-        <div class="popout-action" data-action="inspect">Inspect</div>
-        <div class="popout-action" id="popout-primary" data-action="equip">Equip</div>
-        <div class="popout-action" data-action="remove">Remove</div>
-        <div class="popout-action" data-action="cancel">Cancel</div>
       </div>
 
       <!-- Vendor item dropdown (2026-07-16): opens under the focused tile in

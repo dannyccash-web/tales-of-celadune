@@ -610,6 +610,7 @@ html, body {
 /* ---- Menu / Inventory panels ----
    Full-screen dark backdrop + centered gold-double-framed panel (same frame
    recipe as .dialog-box), left tab rail + right content area. */
+#menu .panel-box, #inventory .panel-box { margin-top: 30px; } /* clears the top-right button labels */
 #menu, #inventory {
   position: absolute;
   inset: 0;
@@ -939,31 +940,7 @@ html, body {
    or JS references them anymore. Equipment/Weapons already use the
    per-subcategory section grids below.) */
 
-/* Equipment/Weapons tabs (2026-07-09 rework): a stacked list of subcategory
-   sections — one per equip slot (Main Hand, Off Hand, Head, Clothing...),
-   each a small-caps gold header + full-width rule followed by that slot's
-   complete item grid (built by ui.js's renderCategoryTab() from items.js's
-   CATEGORY_SLOTS). Replaces the old standalone equip-slot boxes entirely;
-   equip/unequip now happens via a tile's own popout, and the equipped item
-   is marked with .equipped-badge instead of a separate slot display. */
-.category-section:not(:first-child) {
-  margin-top: 34px;
-}
-
-.category-section-header {
-  font-family: var(--font-lato);
-  font-weight: 600;
-  font-size: 16px;
-  letter-spacing: 3px;
-  text-transform: uppercase;
-  color: var(--role-gold);
-  padding-bottom: 12px;
-  margin-bottom: 24px;
-  border-bottom: 2px solid;
-  border-image: linear-gradient(90deg, var(--gold-bright), var(--frame-dark)) 1;
-}
-
-/* ---- Items tab: the real inventory (consumables, potions, resources...) ---- */
+/* ---- Item grid (the vendor Buy/Sell grid; the Inventory has its own, below) ---- */
 .item-grid {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
@@ -1095,38 +1072,6 @@ html, body {
   color: var(--text-dim);
 }
 
-/* ---- Item action popout (Use / Inspect / Remove) ----
-   Redesigned 2026-07-09 (Danny: "we don't need to see the name of the item
-   there again, as it is shown directly above" + "it would be cool if the
-   frame from the item could expand downward to show options"). No more
-   title row — the popout is sized/positioned (in ui.js's positionPopout) to
-   exactly match the anchor tile's width and sit flush beneath it, and
-   animates in with a top-anchored scaleY so it visually grows out of the
-   item's own frame rather than appearing as a separate floating menu.
-   Visibility is now driven by .open (not the shared .hidden class) so the
-   transition can actually run — .hidden is display:none, which can't
-   transition. */
-#item-popout {
-  position: absolute;
-  background: var(--panel-bg);
-  border: 2px solid;
-  border-image: linear-gradient(180deg, var(--frame-light), var(--frame-dark)) 1;
-  border-top: none;
-  padding: 10px 0 12px;
-  z-index: 10;
-  transform-origin: top center;
-  transform: scaleY(0);
-  opacity: 0;
-  pointer-events: none;
-  transition: transform 0.16s ease-out, opacity 0.12s ease-out;
-}
-
-#item-popout.open {
-  transform: scaleY(1);
-  opacity: 1;
-  pointer-events: auto;
-}
-
 /* Cream-gold all-caps Lato, matching role captions / section subheads
    elsewhere in the game (2026-07-09, was Metamorphous body text before). */
 .popout-action {
@@ -1153,7 +1098,7 @@ html, body {
   pointer-events: none;
 }
 
-/* Vendor grid item dropdown — same expand-from-tile look as #item-popout, but
+/* Vendor grid item dropdown: grows down out of the tile's own frame;
    it lives over the dialog window so it needs a higher stacking order. */
 #vendor-popout {
   position: absolute;
@@ -1174,6 +1119,183 @@ html, body {
   opacity: 1;
   pointer-events: auto;
 }
+
+/* ---- Inventory: one screen (2026-12-16) ----
+   Markup in index.html, drawing + keys in js/inventory.js. */
+#inventory .panel-box { width: 1720px; height: 856px; background: rgba(12, 9, 6, 0.9); }
+.inv-left {
+  width: 762px;
+  flex-shrink: 0;
+  padding: 34px 34px 0;
+  border-right: 1px solid var(--frame-dark);
+}
+.inv-right { flex: 1; min-width: 0; padding: 26px 30px 24px 42px; display: flex; flex-direction: column; }
+
+.inv-tile {
+  position: relative;
+  width: 96px;
+  height: 96px;
+  flex-shrink: 0;
+  padding: 8px;
+  border: 1px solid var(--frame-light);
+  background: radial-gradient(circle, #1d160e, #080604);
+  overflow: hidden;
+  cursor: pointer;
+}
+.inv-tile.empty { border-color: #33281a; background: rgba(8, 6, 4, 0.6); cursor: default; }
+.inv-tile img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.inv-tile.focused, .inv-slot.focused .inv-tile {
+  border-color: var(--gold-bright);
+  box-shadow: 0 0 0 1px var(--gold-bright), 0 0 14px rgba(238, 214, 148, 0.65);
+}
+.inv-qty {
+  position: absolute;
+  right: 7px;
+  bottom: 3px;
+  font: 600 18px var(--font-lato);
+  text-shadow: 0 0 4px #000, 0 0 4px #000, 0 1px 3px #000;
+}
+
+/* Worn gear: tiles on the outside edges, each with a pop-out pointing at it. */
+.inv-gear { display: grid; grid-template-columns: 1fr 1fr; column-gap: 22px; row-gap: 12px; }
+.inv-slot { display: flex; align-items: center; gap: 13px; height: 155px; cursor: pointer; }
+.inv-slot.right { flex-direction: row-reverse; }
+.inv-slot .inv-tile { width: 112px; height: 112px; }
+.inv-callout {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 112px;
+  padding: 10px 12px 11px 15px;
+  border: 1px solid var(--frame-dark);
+  background: rgba(34, 26, 16, 0.72);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.inv-callout::before { /* the pointer, aimed at the slot */
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: -7px;
+  width: 12px;
+  height: 12px;
+  background: #1f1810;
+  border-left: 1px solid var(--frame-dark);
+  border-bottom: 1px solid var(--frame-dark);
+  transform: translateY(-50%) rotate(45deg);
+}
+.inv-slot.right .inv-callout::before { left: auto; right: -7px; transform: translateY(-50%) rotate(225deg); }
+.inv-callout-slot {
+  font: 600 12px var(--font-lato);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--role-gold);
+  opacity: 0.85;
+}
+.inv-callout-name { font: 18px/1.2 var(--font-meta); margin: 3px 0 4px; }
+.inv-slot.empty .inv-callout-name { color: #7c7466; }
+.inv-fx { font: 15.5px/1.3 var(--font-lato); color: #d5cfc2; }
+.inv-fx.bad, .inv-fx.lost { color: #e0705f; }
+.inv-fx.note { color: var(--role-gold); }
+.inv-slot.focused .inv-callout, .inv-slot.focused .inv-callout::before { border-color: var(--gold-bright); }
+/* Where the focused bag item would go. */
+.inv-slot.target .inv-tile { border-color: var(--gold); box-shadow: 0 0 10px rgba(201, 164, 92, 0.45); }
+.inv-slot.target .inv-callout, .inv-slot.target .inv-callout::before { border-color: var(--gold); }
+.inv-slot.just-equipped .inv-tile, .inv-slot.just-equipped .inv-callout { animation: inv-equipped 0.9s ease-out; }
+@keyframes inv-equipped {
+  0% { box-shadow: 0 0 30px rgba(238, 214, 148, 0.95); background-color: rgba(120, 92, 45, 0.9); }
+  100% { box-shadow: 0 0 0 rgba(238, 214, 148, 0); }
+}
+
+.inv-stats {
+  display: flex;
+  margin-top: 26px;
+  padding-top: 24px;
+  border-top: 1px solid var(--frame-dark);
+}
+.inv-stat { flex: 1; text-align: center; white-space: nowrap; }
+.inv-stat-num { font: 32px var(--font-medieval); }
+.inv-stat-num span { font: 600 21px var(--font-lato); margin-left: 8px; }
+.inv-stat-label { font: 16px var(--font-lato); color: var(--text-dim); margin-top: 4px; }
+#inventory .up { color: #7fd36f; }
+#inventory .down { color: #e0705f; }
+
+.inv-tabs { display: flex; gap: 10px; border-bottom: 1px solid var(--frame-dark); margin-bottom: 8px; }
+.inv-tab {
+  position: relative;
+  padding: 4px 14px 12px;
+  font: 23px var(--font-medieval);
+  color: var(--text-dim);
+  cursor: pointer;
+}
+.inv-tab:hover { color: var(--text); }
+.inv-tab.active { color: var(--text); box-shadow: inset 0 -3px 0 var(--gold-dark); }
+.inv-tab.focused { color: var(--gold-bright); background: linear-gradient(0deg, rgba(238, 214, 148, 0.18), transparent); box-shadow: inset 0 -3px 0 var(--gold-bright); }
+
+/* The bag shows exactly four rows and scrolls by itself beyond that. The
+   padding leaves room for the focus glow inside the clipped area. */
+.inv-bag {
+  position: relative;
+  flex-shrink: 0;
+  height: 436px; /* 4 x 96 + 3 x 12 + 2 x 8 */
+  padding: 8px;
+  margin: 0 0 0 -8px;
+  display: grid;
+  grid-template-columns: repeat(8, 96px);
+  grid-auto-rows: 96px;
+  gap: 12px;
+  align-content: start;
+  overflow: hidden scroll; /* the (empty) track stays, so the grid never shifts */
+  overscroll-behavior: contain;
+}
+.inv-bag::-webkit-scrollbar { width: 12px; }
+.inv-bag::-webkit-scrollbar-track { background: rgba(0, 0, 0, 0.5); border: 1px solid #33281a; }
+.inv-bag::-webkit-scrollbar-thumb { background: linear-gradient(180deg, var(--gold), var(--gold-dark)); border: 2px solid #0c0906; }
+@supports not selector(::-webkit-scrollbar) { .inv-bag { scrollbar-width: thin; scrollbar-color: var(--gold) #17110a; } }
+
+.inv-detail {
+  flex: 1;
+  min-height: 0;
+  margin-top: 8px;
+  padding-top: 18px;
+  border-top: 1px solid var(--frame-light);
+  display: flex;
+  flex-direction: column;
+}
+.inv-detail-main { flex: 1; min-height: 0; display: flex; gap: 22px; }
+.inv-detail-art { width: 128px; flex-shrink: 0; }
+.inv-detail-art:empty { display: none; }
+.inv-detail-art img { width: 128px; height: 128px; object-fit: contain; }
+.inv-detail-text { flex: 1; min-width: 0; }
+.inv-detail-text h2 { font: 400 28px/1.1 var(--font-medieval); }
+.inv-detail-text p { font: 16.5px/1.38 var(--font-meta); color: #cfcac0; margin-top: 7px; }
+.inv-compare { width: 270px; flex-shrink: 0; padding-top: 5px; }
+.inv-cmp-row { display: flex; justify-content: space-between; gap: 12px; font: 17px/1.3 var(--font-lato); color: var(--text-dim); margin-bottom: 5px; }
+.inv-cmp-row strong { font-weight: 600; color: var(--text); text-align: right; }
+.inv-compare .inv-fx { font-size: 17px; margin-bottom: 3px; }
+.inv-foot { display: flex; justify-content: space-between; align-items: center; height: 42px; flex-shrink: 0; }
+.inv-actions { display: flex; align-items: center; gap: 12px; }
+.inv-ask { font: 20px var(--font-meta); margin-right: 8px; }
+.inv-btn {
+  font: 600 16px var(--font-lato);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--role-gold);
+  padding: 9px 24px;
+  border: 1px solid var(--frame-dark);
+  background: rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+}
+.inv-btn:hover { border-color: var(--gold); }
+.inv-btn.focused {
+  color: #fff;
+  border-color: var(--gold-bright);
+  background: linear-gradient(180deg, rgba(94, 71, 33, 0.95), rgba(46, 34, 16, 0.95));
+  box-shadow: 0 0 14px rgba(240, 200, 120, 0.5);
+}
+.inv-keys { display: flex; align-items: center; font: 16px var(--font-lato); color: var(--text-dim); }
+.inv-key { border: 1px solid var(--frame-dark); padding: 3px 9px; font-weight: 600; font-size: 14px; color: var(--text); margin: 0 7px 0 16px; }
 
 /* ---- Start screen (2026-09-13: real homescreen art + the game's own vignette) ---- */
 /* Danny's tales_of_celadune_homescreen.jpg (2560x1440 since 2026-11-24; was 1920x1080, the design res

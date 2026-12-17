@@ -64,19 +64,9 @@ export function categoryFor(item) {
   return SLOT_CATEGORY[item.slot] || 'magic';
 }
 
-// Subcategory (individual equip slot) breakdown within Equipment/Weapons,
-// used by the Inventory panel to render one header+grid section per slot
-// (2026-07-09 rework, matched to Danny's mockup: e.g. Weapons > Main Hand /
-// Off Hand, each its own labeled section with every owned item for that
-// slot — not a single shared grid). Order here is display order.
-export const CATEGORY_SLOTS = {
-  equipment: ['head', 'clothing', 'feet', 'hands'],
-  weapons: ['mainhand', 'offhand'],
-};
-
 export const SLOT_LABEL = {
   head: 'Head', clothing: 'Clothing', feet: 'Feet', hands: 'Hands',
-  mainhand: 'Main Hand', offhand: 'Off Hand',
+  mainhand: 'Main Hand', offhand: 'Off Hand', spell: 'Spell', item: 'Battle Item',
 };
 
 // Short secondary stat line shown under an item's name on its tile within
@@ -154,6 +144,46 @@ export const ENCHANTS = {
     procMessage: () => '',
   },
 };
+
+// Everything an item does, as short lines for the Inventory (2026-12-16).
+// `stat` marks the plain numbers (the Inventory compares those itself), `bad`
+// the drawbacks. Ysra's Staff's hidden `cursed` flag is NOT listed, same as
+// everywhere else: it must never be disclosed in-game.
+export function effectLinesFor(item) {
+  const out = [];
+  const add = (text, more) => out.push({ text, ...more });
+  const range = (d) => (typeof d === 'object' ? `${d.min}–${d.max}` : `${d}`);
+  const pct = (n) => `${Math.round(n * 100)}%`;
+  if (item.damage != null) add(`${range(item.damage)} damage`, { stat: true });
+  if (item.spellDamage) add(`${range(item.spellDamage)} damage`);
+  if (item.useDamage) add(`${range(item.useDamage)} damage`);
+  if (item.attackBonus) add(`+${item.attackBonus} Attack`, { stat: true });
+  if (item.defenseBonus) add(`+${item.defenseBonus} Defense`, { stat: true });
+  if (item.speedBonus) add(`+${item.speedBonus} Speed`, { stat: true });
+  if (item.fireReduction) add(`${item.fireReduction} less fire damage`);
+  if (item.strikes > 1) add(`Strikes ${item.strikes === 2 ? 'twice' : `${item.strikes} times`}`);
+  if (item.bonusDamageVs) add(`+${item.bonusDamageVs.amount} vs ${item.bonusDamageVs.label}`);
+  if (item.ignite) add(`${pct(item.ignite.chance)} chance to ignite`);
+  const e = item.enchant;
+  if (e?.kind === 'ensnare') add(`${pct(e.chance)} chance to snare`);
+  if (e?.kind === 'poison') add(`${pct(e.chance)} chance to poison`);
+  if (e?.kind === 'burn') add(`${pct(e.chance)} chance to burn`);
+  if (e?.kind === 'reap') add(`${range(e.heal)} health per kill`);
+  if (item.burn) add('Burns wooden foes');
+  if (item.id === 'torch') add('Lights dark places');
+  if (item.poison) add('Poisons a foe');
+  if (item.spellEffect === 'ward') add('Turns hits back on foes');
+  if (item.spellEffect === 'surge') add('Strikes every foe');
+  if (item.heal) add(`+${item.heal} health`);
+  if (item.restoreMagic) add(`+${item.restoreMagic} magic`);
+  if (item.vitality) add(`+${item.vitality} max health`);
+  if (item.arcana) add(`+${item.arcana} max magic`);
+  if (item.fullHeal || item.vitality) add('Restores all health');
+  if (item.arcana) add('Restores all magic');
+  if (item.magicCost) add(`Costs ${item.magicCost} magic`);
+  if (item.bloodDrain) add('Drains 1 health every 5s', { bad: true });
+  return out;
+}
 
 export function statLineFor(item) {
   if (item.spell) {

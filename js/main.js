@@ -33,7 +33,7 @@ import sceneB1E from './data/b1e.js';
 import { World } from './world.js';
 import * as ui from './ui.js';
 import * as audio from './audio.js';
-import ITEMS, { statLineFor, isEnchantable, ENCHANTS } from './data/items.js';
+import ITEMS, { statLineFor, effectLinesFor, SLOT_LABEL, isEnchantable, ENCHANTS } from './data/items.js';
 import QUESTS from './data/quests.js';
 import ENEMIES from './data/enemies.js';
 import * as battle from './battle.js';
@@ -1354,7 +1354,7 @@ async function boot() {
   }
   ui.updateHud(stats);
   refreshStatsPanel();
-  ui.initItemsPanel({ onAction: onItemAction });
+  ui.initInventory({ item: bagItemView, slot: wornSlotView, stats: statPreview, onAction: onItemAction, onDenied: () => audio.sfx(audio.SFX.denied) });
   ui.initVendorGrid();
   refreshItemsUi();
   ui.updateQuestsPanel(quests, QUESTS);
@@ -3622,15 +3622,95 @@ async function boot() {
 
   // Popout actions from the Items tab. Inspect/Remove are unchanged; the
   // primary action (top button) is Equip/Unequip for gear (def.slot set),
-  // Use-to-heal for potions (def.heal set), or the old "nothing yet" stub
-  // for anything else (e.g. the vegetable crate) — see ui.js's
-  // openItemPopout(), which decides the button's label/action to match.
+  // ---- Inventory view models (2026-12-16, the one-screen Inventory) ----
+  // js/inventory.js draws these; the rules about what can be done with an item
+  // and how it compares with what's worn live here.
+
+  // What an item in the bag shows: how it stacks up against what's in its slot
+  // now, and what can be done with it.
+  function bagItemView(id) {
+    const def = ITEMS[id];
+    const actions = [];
+    if (def.viewMap) actions.push({ id: 'use', label: 'View' });
+    if (isConsumable(def)) actions.push({ id: 'use', label: 'Use' });
+    const wornId = def.slot ? equipment[def.slot] : null;
+    if (def.slot && wornId !== id) actions.push({ id: 'equip', label: 'Equip' });
+    if (!def.questItem && !def.spell) actions.push({ id: 'drop', label: 'Drop' });
+    const view = { name: def.name, image: def.image, glow: def.glow, desc: def.description, actions };
+    if (def.questItem) view.note = 'Quest item';
+    if (wornId === id) { view.note = 'A spare: you’re already using one.'; return view; }
+    const fx = effectLinesFor(def);
+    if (!def.slot || def.slot === 'item' || def.slot === 'spell') { view.gains = fx; return view; }
+    // Gear: numbers side by side, then what else is gained or lost.
+    const worn = wornId && ITEMS[wornId];
+    view.worn = worn ? worn.name : 'Nothing';
+    const isWeapon = def.slot === 'mainhand' || def.slot === 'offhand';
+    const row = (label, from, to, a, b) => ({ label, from, to, dir: Math.sign(b - a) });
+    view.rows = [];
+    if (isWeapon) {
+      const a = worn?.damage ?? 1, b = def.damage ?? 1; // a bare hand hits for 1
+      view.rows.push(row('Damage', fmtDamage(a), fmtDamage(b), avgDamage(a), avgDamage(b)));
+    }
+    [['attackBonus', 'Attack'], ['defenseBonus', 'Defense'], ['speedBonus', 'Speed']].forEach(([f, label]) => {
+      const a = worn?.[f] || 0, b = def[f] || 0;
+      if (a || b) view.rows.push(row(label, `+${a}`, `+${b}`, a, b));
+    });
+    const extras = (d) => (d ? effectLinesFor(d).filter((x) => !x.stat) : []);
+    const has = (list, x) => list.some((y) => y.text === x.text);
+    view.gains = extras(def);
+    view.losses = extras(worn).filter((x) => !x.bad && !/^Costs/.test(x.text) && !has(view.gains, x));
+    return view;
+  }
+
+  function wornSlotView(slot) {
+    const id = equipment[slot];
+    const def = id && ITEMS[id];
+    if (!def) {
+      const isHand = slot === 'mainhand' || slot === 'offhand';
+      return {
+        name: SLOT_LABEL[slot], empty: true, actions: [],
+        desc: slot === 'item' ? 'Nothing readied. An item here can be used during a fight.'
+          : slot === 'spell' ? 'No spell readied.' : isHand ? 'Empty. A bare hand still hits for 1.' : 'Nothing worn here.',
+        effects: isHand ? [{ text: '1 damage' }] : [],
+      };
+    }
+    const actions = [];
+    if (isConsumable(def)) actions.push({ id: 'use', label: 'Use' });
+    actions.push({ id: 'unequip', label: 'Unequip' });
+    const effects = effectLinesFor(def);
+    return { name: def.name, image: def.image, glow: def.glow, desc: def.description, effects, gains: effects, actions };
+  }
+
+  function fmtDamage(d) { return typeof d === 'object' ? `${d.min}–${d.max}` : `${d}`; }
+  function avgDamage(d) { return typeof d === 'object' ? (d.min + d.max) / 2 : d; }
+
+  // The stat row, and what each number would become wearing item `id`.
+  function statPreview(id) {
+    const read = () => {
+      const d = weaponDamage('mainhand');
+      return [['Attack', effectiveAttack()], ['Defense', effectiveDefense()], ['Speed', effectiveSpeed()], ['Damage', fmtDamage(d), avgDamage(d)]];
+    };
+    const now = read();
+    const def = id && ITEMS[id];
+    let next = null;
+    if (def?.slot) {
+      const keep = equipment[def.slot];
+      equipment[def.slot] = id;
+      next = read();
+      equipment[def.slot] = keep;
+    }
+    return now.map(([label, v, n = v], i) => {
+      const [, v2, n2 = v2] = next ? next[i] : now[i];
+      return { label, now: v, next: next ? v2 : null, dir: Math.sign(n2 - n) };
+    });
+  }
+
+  // What the Inventory's buttons do. `remove` is the "Drop" button.
   function onItemAction(itemId, action) {
     const def = ITEMS[itemId];
     if (!def) return;
-    // The Map of Celadune (2026-12-02): Use or Inspect opens it full screen.
-    if (def.viewMap && (action === 'use' || action === 'inspect')) { ui.openMapView(def.image); audio.sfx(audio.SFX.item); return; }
-    if (action === 'inspect') { ui.showItemInspect(def.description, statLineFor(def)); return; }
+    // The Map of Celadune (2026-12-02) opens full screen.
+    if (def.viewMap && action === 'use') { ui.openMapView(def.image); audio.sfx(audio.SFX.item); return; }
     if (action === 'remove') {
       removeItem(itemId);
       if (def?.failsQuest && questStatus(def.failsQuest) === 'active' && !inventory.some((e) => e.id === itemId)) failQuest(def.failsQuest);
@@ -3638,10 +3718,7 @@ async function boot() {
     }
     if (action === 'equip') { equipItem(itemId); return; }
     if (action === 'unequip') { unequipItem(def.slot); return; }
-    if (action === 'use') {
-      if (isConsumable(def)) { ui.toast(usePotion(itemId).message); return; }
-      ui.toast('Nothing happens... yet.');
-    }
+    if (action === 'use' && isConsumable(def)) ui.toast(usePotion(itemId).message);
   }
 
   // An item is "usable" (gets a Use action + the battle Use slot) if it has any
