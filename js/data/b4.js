@@ -674,10 +674,10 @@ export default {
   ambushes: [],
 
   // ---- NPCs (2026-10-16) ----
-  // Six characters (Arlen Talwyn and Valerian Ashvale moved to Kingsreach, B3,
+  // Five characters (Arlen Talwyn and Valerian Ashvale moved to Kingsreach, B3,
   // 2026-11-05; Annis Brookstead to her inn and Brigid Fallow to the north
-  // gate, both B2, 2026-12-02; Caspar Sandoran and Lucetta Carrow went too, 2026-12-17): the barricade garrison, the stranded camp, and
-  // the woodsman Ewan Hartwood at the camp by the river (2026-11-17; Dame
+  // gate, both B2, 2026-12-02; Caspar Sandoran and Lucetta Carrow went too, 2026-12-17): the barricade garrison and the stranded camp.
+  // Ewan Hartwood left the camp by the river for a shop in B1 (2026-12-17; Dame
   // Elspeth Varrick was there until then, her entry is kept in
   // js/data/reserve.js for the King's castle).
   // Voices are in audio.js's DIALOGUE_SFX. Every position was checked against
@@ -773,35 +773,6 @@ export default {
       ],
     },
     // ---- The camp by the river (2026-11-17, replaces Dame Elspeth, who moves to the King's castle later) ----
-    {
-      id: 'ewan_hartwood', name: 'Ewan Hartwood', role: 'WOODSMAN',
-      sprite: 'assets/images/ewan_hartwood_overhead.png',
-      portrait: 'assets/images/ewan_hartwood.png',
-      // Lost his cabin east of the camp to the burning chasm and lives in the
-      // tent by the river now, fishing to get by. Homeless vendor (trades on
-      // the spot, like Nera): river fish plus the game's only special fishing
-      // bait, which that always lands the rarest catch at a spot (main.js's
-      // chooseBait / rarestCatch).
-      vendor: true,
-      stock: [{ id: 'trout', qty: 3 }, { id: 'bluegill', qty: 2 }, { id: 'special_fishing_bait', qty: 3 }],
-      gold: 25,
-      x: 933, y: 2176, speed: 32, startsHome: false,
-      // Bank above the tent, round the camp, by the fire pit. Every leg clear
-      // of the tent and fire ring (checked on the collision).
-      patrol: [{ x: 700, y: 1995 }, { x: 760, y: 2040 }, { x: 900, y: 2100 }, { x: 1050, y: 2300 }, { x: 960, y: 2370 }],
-      dialog: {
-        line: 'Mind the hooks on that line. Ewan Hartwood. I’d offer you a seat by the fire, but the fire’s about all I’ve got left.',
-        responses: ['Leave.'],
-      },
-      chatter: [
-        { q: 'What happened to you?', a: 'I had a cabin, east of here past the trees. Built it myself, twelve years back. Then one night the ground split open like a seam, and fire came up out of it. By morning there was nothing where my cabin stood but a crack full of flame. I got out with my boots, my rod and this tent.', more: [
-          { q: 'What is that chasm?', a: 'Wish I knew. You can feel the heat a hundred paces off, and it hasn’t cooled a day since it opened. Some nights you hear things moving down in it. I stay on this side of the trees and I don’t go looking.' },
-        ] },
-        { q: 'How do you get by?', a: 'The river. Trout and bluegill, mostly, enough to eat and a few left over to sell. If you’ve coin, I’ll part with some. Better in your belly than spoiling in my basket.', more: [
-          { q: 'What’s in the fancy tin?', a: 'Bait. Special bait. The ground at the edge of that chasm is warm, and the grubs and worms that come up out of it are fat as your thumb. I baited a hook with them when I was desperate, and the biggest fish in the river near fought each other to get at it. Every time. Put it on your hook and you’ll pull out the rarest thing swimming wherever you cast. I’ve three tins left. I’m not going back for more.' },
-        ] },
-      ],
-    },
   ],
 
   exits: [

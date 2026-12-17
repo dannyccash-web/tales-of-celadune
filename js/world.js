@@ -493,6 +493,12 @@ export class World {
       // INTERACT_RANGE, e.g. B3's chickens, spoken to over their pen fence.
       if (d < (npc.reach || INTERACT_RANGE) && d < bestDist) { best = npc; bestDist = d; }
     }
+    // At the door of someone who's in, with the door closer than the passer-by,
+    // the player wants the door (2026-12-17: busy streets kept blocking shops).
+    if (best) {
+      const h = this.homeNpcNearDoor();
+      if (h?.atHome && Math.hypot(h.home.door.x - this.player.x, h.home.door.y - this.player.y) < bestDist) return null;
+    }
     return best;
   }
 

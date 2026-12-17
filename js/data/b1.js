@@ -820,6 +820,7 @@ export default {
   // interactable when content arrives, and delete the entry here).
   buildings: [
     { label: 'Rodrigo’s Forge', x: 2369, y: 552, r: 240 },
+    { label: 'Hartwood’s Bait & Tackle', x: 2765, y: 575, r: 200 },
     { label: 'High Temple of Aeluna', x: 2585, y: 1400, r: 260 },
     { label: 'Pennyfold’s Curios', x: 1860, y: 2297, r: 220 },
     { label: 'The Counting House', x: 2360, y: 2262, r: 240 },
@@ -1106,6 +1107,46 @@ export default {
         { q: 'What does an acolyte do?', a: 'Sweeps. Mostly sweeps. And copies prayers, and trims the lamps, and runs errands for the High Priestess. She says the broom teaches patience. I think it mainly teaches sweeping. But I’m patient about it!' },
         { q: 'Tell me about the old temple.', a: 'The Temple of Aeluna, on the island! We lost it before I was born, before anyone’s grandmother was born. But I believe we’ll take it back. I really do. I want to be there when the doors open again. I’ll bring the broom.' },
         { q: 'Have you seen the Lady in the graveyard?', a: 'Once. She pointed at me. I dropped a whole basket of candles and ran all the way back here and said three prayers and then a fourth one, to be safe. The High Priestess says she means no harm. I say she can go and stand in front of her then.' },
+      ],
+    },
+    // Ewan Hartwood (from B4, 2026-12-17, Danny): lost his cabin to the burning
+    // chasm and lived in a tent by the river; now he sells fish and bait from the
+    // house beside the forge. The only special fishing bait in the game, which
+    // always lands the rarest catch at a spot (main.js chooseBait / rarestCatch).
+    {
+      id: 'ewan_hartwood', name: 'Ewan Hartwood', role: 'FISHMONGER',
+      sprite: 'assets/images/ewan_hartwood_overhead.png',
+      portrait: 'assets/images/ewan_hartwood.png',
+      vendor: true,
+      stock: [{ id: 'trout', qty: 3 }, { id: 'bluegill', qty: 2 }, { id: 'special_fishing_bait', qty: 3 }],
+      gold: 25,
+      awayLine: 'Just off to have a look at the water. The shop’s next door to the forge, up the north end. Give me a little while and I’ll be back behind the counter.',
+      speed: 45, startsHome: true,
+      home: { door: { x: 2765, y: 612 }, approach: { x: 2765, y: 655 }, interior: 'assets/images/fishing_village_home_interior.jpg' },
+      routine: [
+        { do: 'wait', s: 150 }, { do: 'leaveHome' }, { do: 'goto', x: 2537, y: 670 }, { do: 'goto', x: 2388, y: 756 }, { do: 'goto', x: 2344, y: 854 },
+        { do: 'goto', x: 2433, y: 1080 }, { do: 'goto', x: 2602, y: 1238 }, { do: 'goto', x: 2675, y: 1455 }, { do: 'goto', x: 2583, y: 1662 },
+        { do: 'goto', x: 2426, y: 1817 }, { do: 'goto', x: 2386, y: 1874 }, { do: 'goto', x: 2154, y: 1859 }, { do: 'goto', x: 1925, y: 1907 },
+        { do: 'goto', x: 1686, y: 1889 }, { do: 'goto', x: 1487, y: 1878 }, { do: 'goto', x: 1350, y: 2088 }, { do: 'goto', x: 1349, y: 2330 },
+        { do: 'goto', x: 1260, y: 2549 }, { do: 'goto', x: 1290, y: 2700 }, { do: 'wait', s: 14, long: true, face: 0 }, { do: 'goto', x: 1311, y: 2465 },
+        { do: 'goto', x: 1298, y: 2365 }, { do: 'goto', x: 1524, y: 2393 }, { do: 'goto', x: 1765, y: 2401 }, { do: 'goto', x: 1995, y: 2393 },
+        { do: 'goto', x: 2225, y: 2395 }, { do: 'goto', x: 2302, y: 2396 }, { do: 'goto', x: 2536, y: 2391 }, { do: 'goto', x: 2762, y: 2364 },
+        { do: 'goto', x: 2798, y: 2150 }, { do: 'goto', x: 2763, y: 1896 }, { do: 'goto', x: 2532, y: 1866 }, { do: 'goto', x: 2569, y: 1745 },
+        { do: 'goto', x: 2690, y: 1543 }, { do: 'goto', x: 2700, y: 1297 }, { do: 'goto', x: 2538, y: 1117 }, { do: 'goto', x: 2443, y: 914 },
+        { do: 'goto', x: 2445, y: 715 }, { do: 'goto', x: 2676, y: 673 }, { do: 'goto', x: 2765, y: 655 }, { do: 'goHome' }, { do: 'wait', s: 150 },
+        { do: 'leaveHome' }, { do: 'goto', x: 2535, y: 659 }, { do: 'goto', x: 2370, y: 650 }, { do: 'goto', x: 2122, y: 673 }, { do: 'goto', x: 1965, y: 858 },
+        { do: 'goto', x: 1960, y: 900 }, { do: 'goto', x: 1935, y: 1115 }, { do: 'goto', x: 1752, y: 1252 }, { do: 'goto', x: 1542, y: 1320 },
+        { do: 'goto', x: 1315, y: 1355 }, { do: 'goto', x: 1290, y: 1290 }, { do: 'wait', s: 10, long: true, face: Math.PI / 2 },
+        { do: 'goto', x: 1383, y: 1401 }, { do: 'goto', x: 1623, y: 1340 }, { do: 'goto', x: 1841, y: 1246 }, { do: 'goto', x: 1999, y: 1055 },
+        { do: 'goto', x: 1984, y: 910 }, { do: 'goto', x: 2109, y: 722 }, { do: 'goto', x: 2337, y: 683 }, { do: 'goto', x: 2371, y: 676 },
+        { do: 'goto', x: 2605, y: 681 }, { do: 'goto', x: 2765, y: 655 }, { do: 'goHome' },
+      ],
+      dialog: { line: 'Mind the hooks. Ewan Hartwood. Fish on the left, bait on the right. Don’t mix them up. I had a customer do that once, and he wasn’t himself for a week.', responses: ['Leave.'] },
+      chatter: [
+        { q: 'Have you always sold fish?', a: 'No, I was a woodsman. I had a cabin off the King’s Road, past the trees. Built it myself, twelve years back. Then one night the ground split open like a seam, and fire came up out of it. By morning there was nothing where my cabin stood but a crack full of flame. I lived in a tent by the river for a good while after that. Then it occurred to me that Kingsreach has roofs.', more: [
+          { q: 'What is that chasm?', a: 'Wish I knew. You can feel the heat a hundred paces off, and it hasn’t cooled a day since it opened. Some nights you’d hear things moving down in it. That’s the other reason I moved.' },
+        ] },
+        { q: 'What’s in the fancy tin?', a: 'Bait. Special bait. The ground at the edge of that chasm is warm, and the grubs and worms that come up out of it are fat as your thumb. I baited a hook with them when I was desperate, and the biggest fish in the river near fought each other to get at it. Every time. Put it on your hook and you’ll pull out the rarest thing swimming wherever you cast. I’ve three tins left. I’m not going back for more.' },
       ],
     },
     {

@@ -463,6 +463,8 @@ export default {
     { label: 'Caspar Sandoran’s House', x: 2765, y: 1870, r: 160 },
     { label: 'Lucetta Carrow’s House', x: 300, y: 2370, r: 160 },
     { label: 'Maro Tidesong’s House', x: 2797, y: 1315, r: 160 },
+    { label: 'Nettle’s Herbs & Candles', x: 2740, y: 975, r: 160 },
+    { label: 'Reedwalker Goods', x: 290, y: 2085, r: 160 },
   ],
 
   // Chimney smoke: the town houses' chimneys and the castle's roof stacks
@@ -505,7 +507,7 @@ export default {
   ambushes: [],
   // The castle town's people (2026-11-17): three Kingsguard (Bastian at the
   // keep doors, Rosalind at the east-gate corner, Tristan walking the ring road),
-  // Hester tending the queen's statue, Nettle selling herbs, the bard Maro, and
+  // Hester tending the queen's statue, Nettle's herb shop, Nera's, the bard Maro, and
   // three townsfolk with homes (the king's physician, the royal librarian, the
   // castle laundress). Routines were planned with A* on the 10px collision.
   // 2026-12-02: Annis Brookstead's inn (the long building on the west side,
@@ -628,28 +630,64 @@ export default {
         { q: 'Why walk the streets instead of the doors?', a: 'Captain’s orders. The doors are his, the gate corner is Dame Rosalind’s, and the streets are mine. Walk them long enough and you learn who belongs here and who does not. You, for instance. I have not decided about you yet.' },
       ],
     },
+    // ---- Nera Reedwalker (from C2, 2026-12-17, Danny) ----
+    // Keeps shop for the herd's sake while Tovan minds the last thrumhorn on the
+    // Windmarch. The north house of the pair south of the inn.
+    {
+      id: 'nera', name: 'Nera Reedwalker', role: 'TRADER',
+      vendor: true,
+      stock: [{ id: 'bread', qty: 3 }, { id: 'corn', qty: 4 }, { id: 'health_potion', qty: 2 }],
+      gold: 26,
+      awayLine: 'I am only stretching my legs. My shop is on the west road, south of the inn. I will be back behind the counter before long.',
+      sprite: 'assets/images/nera_reedwalker_overhead.png',
+      portrait: 'assets/images/nera_reedwalker.png',
+      speed: 45, startsHome: true,
+      home: { door: { x: 325, y: 2120 }, approach: { x: 390, y: 2120 }, interior: 'assets/images/general_goods_interior.jpg' },
+      routine: [
+        { do: 'wait', s: 140 }, { do: 'leaveHome' }, { do: 'goto', x: 389, y: 2356 }, { do: 'goto', x: 392, y: 2483 }, { do: 'goto', x: 634, y: 2521 },
+        { do: 'goto', x: 875, y: 2511 }, { do: 'goto', x: 1116, y: 2521 }, { do: 'goto', x: 1300, y: 2511 }, { do: 'goto', x: 1534, y: 2521 },
+        { do: 'goto', x: 1775, y: 2521 }, { do: 'goto', x: 2018, y: 2521 }, { do: 'goto', x: 2205, y: 2440 },
+        { do: 'wait', s: 12, long: true, face: -Math.PI / 2 }, { do: 'goto', x: 1975, y: 2495 }, { do: 'goto', x: 1735, y: 2469 },
+        { do: 'goto', x: 1496, y: 2469 }, { do: 'goto', x: 1300, y: 2459 }, { do: 'goto', x: 1064, y: 2469 }, { do: 'goto', x: 825, y: 2469 },
+        { do: 'goto', x: 587, y: 2469 }, { do: 'goto', x: 422, y: 2456 }, { do: 'goto', x: 431, y: 2235 }, { do: 'goto', x: 390, y: 2120 }, { do: 'goHome' },
+        { do: 'wait', s: 140 }, { do: 'leaveHome' }, { do: 'goto', x: 383, y: 1885 }, { do: 'goto', x: 385, y: 1665 }, { do: 'goto', x: 400, y: 1543 },
+        { do: 'goto', x: 357, y: 1472 }, { do: 'goto', x: 120, y: 1480 }, { do: 'wait', s: 10, long: true, face: Math.PI / 2 }, { do: 'goto', x: 373, y: 1498 },
+        { do: 'goto', x: 381, y: 1245 }, { do: 'goto', x: 380, y: 1010 }, { do: 'goto', x: 445, y: 846 }, { do: 'goto', x: 670, y: 756 },
+        { do: 'goto', x: 650, y: 690 }, { do: 'wait', s: 10, long: true, face: Math.PI }, { do: 'goto', x: 595, y: 775 }, { do: 'goto', x: 428, y: 830 },
+        { do: 'goto', x: 339, y: 1050 }, { do: 'goto', x: 329, y: 1284 }, { do: 'goto', x: 347, y: 1481 }, { do: 'goto', x: 385, y: 1645 },
+        { do: 'goto', x: 385, y: 1695 }, { do: 'goto', x: 359, y: 1925 }, { do: 'goto', x: 390, y: 2120 }, { do: 'goHome' },
+      ],
+      dialog: { line: 'Come in, come in. Nera Reedwalker. Four walls, a door, and a roof over all of it. Some mornings I wake up and think the sky has gone missing. If you are buying, I am selling.', responses: ['Leave.'] },
+      chatter: [
+        { q: 'Why open a shop here?', a: 'We had eleven thrumhorns. Then the thornback boars came out of the grass one night, and in the morning we had one. A family cannot live on one. So Tovan stays on the Windmarch and keeps her safe, and I sell what I can here until there is coin for a new herd.', more: [
+          { q: 'Do you miss him?', a: 'Every night. He hums in his sleep, did he tell you? He caught it from the herd. I used to complain about it. Now I lie there in all this quiet and I cannot sleep a wink.' },
+        ] },
+        { q: 'What do you make of the city?', a: 'The ground is hard, nobody looks up, and everyone asks where I am from as if the answer ought to have a street in it. But they pay good coin for corn. I can forgive a great deal for that.' },
+      ],
+    },
     {
       id: 'nettle_bramblewick', name: 'Nettle Bramblewick', role: 'HERBALIST',
       sprite: 'assets/images/nettle_bramblewick_overhead.png',
       portrait: 'assets/images/nettle_bramblewick.png',
-      // Sells from a tray on the corner by the castle's east gate, and takes it
-      // down to the fountain and up to the north gate and back. No shop, so she
-      // trades wherever she is (homeless vendor, like Nera).
+      // Sold from a tray in the street until 2026-12-17 (Danny gave her a shop):
+      // the upper house in the north-east block, the one with the stalls in its yard.
       vendor: true,
       stock: [{ id: 'health_potion', qty: 2 }, { id: 'magic_potion', qty: 1 }, { id: 'bread', qty: 3 }, { id: 'apple', qty: 2 }, { id: 'carrot', qty: 3 }, { id: 'wheat', qty: 1 }], // carrots moved from Harlan; a spare wheat, since Pewter needs the silo's (2026-12-17)
       gold: 30,
-      x: 2670, y: 1395, speed: 36, startsHome: false, rotation: Math.PI / 2,
+      awayLine: 'Back soon! I’m only stretching my roots. The shop’s up the road from the castle’s east gate, the one with the stalls in the yard. You’ll smell the honey.',
+      speed: 45, startsHome: true,
+      home: { door: { x: 2692, y: 1010 }, approach: { x: 2640, y: 1010 }, interior: 'assets/images/apothecary_interior.jpg' },
       routine: [
-        { do: 'goto', x: 2584, y: 1460 }, { do: 'goto', x: 2589, y: 1695 }, { do: 'goto', x: 2600, y: 1932 }, { do: 'goto', x: 2520, y: 2160 },
-        { do: 'wait', s: 25, long: true, face: 0 }, { do: 'goto', x: 2635, y: 2006 }, { do: 'goto', x: 2641, y: 1765 }, { do: 'goto', x: 2641, y: 1529 },
-        { do: 'goto', x: 2670, y: 1395 }, { do: 'wait', s: 30, long: true, face: Math.PI / 2 }, { do: 'goto', x: 2623, y: 1224 },
-        { do: 'goto', x: 2631, y: 984 }, { do: 'goto', x: 2619, y: 842 }, { do: 'goto', x: 2408, y: 722 }, { do: 'goto', x: 2375, y: 701 },
-        { do: 'goto', x: 2153, y: 620 }, { do: 'goto', x: 1920, y: 559 }, { do: 'goto', x: 1687, y: 529 }, { do: 'goto', x: 1640, y: 560 },
-        { do: 'wait', s: 20, long: true, face: 0 }, { do: 'goto', x: 1872, y: 591 }, { do: 'goto', x: 2097, y: 630 }, { do: 'goto', x: 2304, y: 729 },
-        { do: 'goto', x: 2353, y: 748 }, { do: 'goto', x: 2567, y: 849 }, { do: 'goto', x: 2574, y: 863 }, { do: 'goto', x: 2579, y: 1096 },
-        { do: 'goto', x: 2615, y: 1325 }, { do: 'goto', x: 2670, y: 1395 }, { do: 'wait', s: 30, long: true, face: Math.PI / 2 },
+        { do: 'wait', s: 150 }, { do: 'leaveHome' }, { do: 'goto', x: 2589, y: 1243 }, { do: 'goto', x: 2584, y: 1465 }, { do: 'goto', x: 2589, y: 1695 },
+        { do: 'goto', x: 2600, y: 1932 }, { do: 'goto', x: 2520, y: 2160 }, { do: 'wait', s: 15, long: true, face: 0 }, { do: 'goto', x: 2635, y: 2006 },
+        { do: 'goto', x: 2641, y: 1765 }, { do: 'goto', x: 2641, y: 1525 }, { do: 'goto', x: 2636, y: 1466 }, { do: 'goto', x: 2641, y: 1236 },
+        { do: 'goto', x: 2640, y: 1010 }, { do: 'goHome' }, { do: 'wait', s: 150 }, { do: 'leaveHome' }, { do: 'goto', x: 2619, y: 842 },
+        { do: 'goto', x: 2408, y: 722 }, { do: 'goto', x: 2375, y: 701 }, { do: 'goto', x: 2153, y: 620 }, { do: 'goto', x: 1920, y: 559 },
+        { do: 'goto', x: 1687, y: 529 }, { do: 'goto', x: 1640, y: 560 }, { do: 'wait', s: 12, long: true, face: 0 }, { do: 'goto', x: 1872, y: 591 },
+        { do: 'goto', x: 2097, y: 630 }, { do: 'goto', x: 2304, y: 729 }, { do: 'goto', x: 2353, y: 748 }, { do: 'goto', x: 2564, y: 846 },
+        { do: 'goto', x: 2640, y: 1010 }, { do: 'goHome' },
       ],
-      dialog: { line: 'Candles! Honey! Healing herbs, fresh dug! Nettle Bramblewick, at your service. You look like someone who needs a candle. Everybody does, this month.', responses: ['Leave.'] },
+      dialog: { line: 'Candles! Honey! Healing herbs, fresh dug! Nettle Bramblewick, at your service. A real shop at last, with a door and everything! You look like someone who needs a candle. Everybody does, this month.', responses: ['Leave.'] },
       chatter: [
         { q: 'Why does everybody need a candle?', a: 'For the princess! Folk set one in the window every night, so she can find her way home. I can’t dip them fast enough. It’s a terrible thing, and I won’t pretend I’m sorry for the trade, but I light one myself every night, and I don’t charge me for it.', more: [
           { q: 'Where do you think she is?', a: 'North. Something up there called him. You don’t sit thirty years in a tower and then run off one night unless something calls you. My nan used to say the cold places have voices, if you’re fool enough to listen. He listened. And he took her with him.' },

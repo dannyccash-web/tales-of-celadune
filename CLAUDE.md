@@ -2762,3 +2762,12 @@ Danny approved the mockups. **Supersedes every older note on the Menu's five tab
 
 - **Harlan sells no food any more:** 3 Health Potions, 1 Chestnut, 1 Sea Bass, plus the gruel after his quest. He had been the only source of **carrots**, and Biscuit needs one for `b1_horse_treats`, so **Nettle Bramblewick (B2) now sells 3 carrots** and 1 spare **wheat** (the silo's single bundle is Pewter's, and Harlan's pot takes wheat too). **Check who else needs a food item before removing it from a shop.**
 - **`World.openShops()`** (world.js, called at the end of main.js `enterScene`): on EVERY arrival in an area, each vendor with a shop is behind their counter and stays `SHOP_HOLD_S` (120s); then they set out one at a time, `SHOP_STAGGER_S` (30s) apart, in a random order, and carry on with their usual routine. It overrides `startsHome` and the first home wait for those vendors. Vendors with no shop (Nera, Nettle, Ewan) aren't affected.
+
+## Nera, Nettle and Ewan have shops in Kingsreach (2026-12-17, round 7)
+
+- **Ewan Hartwood** (from B4): "Hartwood’s Bait & Tackle", B1, the house east of the forge (door 2765,612), FISHMONGER, `fishing_village_home_interior`. Same stock, including the only special bait. The riverside camp in B4 is empty now; its fishing spot still works.
+- **Nera Reedwalker** (from C2): "Reedwalker Goods", B2, the north house of the south-west pair (door 325,2120), TRADER, `general_goods_interior`. Tovan and the thrumhorn stay on the Windmarch; his lines, hers and the thrumhorn's no-corn line say so. Tovan's chatter is shown now (his built dialog had never merged it), and one topic says where Nera went.
+- **Nettle Bramblewick**: "Nettle’s Herbs & Candles", B2, the upper north-east house (door 2692,1010), `apothecary_interior`.
+- All three follow the normal shop rules (trade at the counter only, `awayLine`, `openShops`). No homeless vendors are left, but the code still supports them. Every B2 house is taken; **B1 still has two empty: the long house at ~(2750,920) and the small one at ~(2760,2510).**
+- **Doors beat passers-by:** `nearestNpcInRange` returns nothing when the player is at the door of someone who's IN and that door is closer than the nearest walking NPC, so a busy street can't block a shop (and the name label doesn't show).
+- `_verify_b1_npcs.mjs` / `_verify_b2_npcs.mjs` ALL OK (Ewan 51% in, Nera 57%, Nettle 69%).
