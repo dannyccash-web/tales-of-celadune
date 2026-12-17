@@ -24,7 +24,7 @@
 // RESIDENTS (2026-11-05): 6 vendors, Orris's workshop and 12 townsfolk — see
 // the npcs list. Harlan takes Mirelle's third crate (MIRELLE_RUNS leg 3),
 // (Edmund and Cuthbert the crier moved to B1 on 2026-11-15.) Orris (after leaving C2) offers
-// his enchanting again and points the strange rock at Quillfeather.
+// his enchanting again and points the strange rock at Wendell Merriweather.
 // The official story holds here too: the court wizard took the princess.
 //
 // EXITS (each band = this map's OWN collider-centre run at that edge; the
@@ -846,10 +846,10 @@ export default {
       ],
     },
     {
-      id: 'wendell_quillfeather', name: 'Wendell Quillfeather', role: 'POET & PHILOSOPHER',
+      id: 'wendell_quillfeather', name: 'Wendell Merriweather', role: 'TRAVEL WRITER',
       // Was a bookseller until 2026-12-17 (Danny). Dialogue: main.js buildWendellDialog.
-      sprite: 'assets/images/wendell_quillfeather_overhead.png',
-      portrait: 'assets/images/wendell_quillfeather.png',
+      sprite: 'assets/images/wendell_merriweather_overhead.png',
+      portrait: 'assets/images/wendell_merriweather.png',
       speed: 45, startsHome: true,
       home: { door: { x: 2204, y: 1415 }, interior: 'assets/images/home_interior.jpg' },
       routine: [

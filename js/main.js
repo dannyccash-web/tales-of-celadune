@@ -2138,12 +2138,12 @@ async function boot() {
       return true;
     }
     if (effect.wendellMenu) { ui.updateDialogContent(buildWendellDialog(true)); return true; }
-    if (effect.wendellPoem) {
-      const poems = [...WENDELL_POEMS, questStatus('wendell_quills') === 'completed' ? WENDELL_LEAF_DONE : WENDELL_LEAF];
+    if (effect.wendellRead) {
+      const pages = [...WENDELL_PAGES, questStatus('wendell_quills') === 'completed' ? WENDELL_LAST_DONE : WENDELL_LAST];
       ui.updateDialogContent({
-        line: poems[wendellPoem++ % poems.length],
-        responses: ['Read me another.', 'Maybe that’s enough poetry.', 'Leave.'],
-        responseEffects: [{ wendellPoem: true }, { wendellMenu: true }, null],
+        line: pages[wendellPage++ % pages.length],
+        responses: ['Read me another.', 'Let’s talk about something else.', 'Leave.'],
+        responseEffects: [{ wendellRead: true }, { wendellMenu: true }, null],
       });
       return true;
     }
@@ -2157,7 +2157,7 @@ async function boot() {
     }
     if (effect.wendellOffer) {
       ui.updateDialogContent({
-        line: 'I wore them out. Nineteen since the spring! I think faster than a goose can grow them, that’s the trouble. Every night some great truth comes in, sits down on the end of my bed, and leaves again because I’ve nothing to write it with. Three feathers would do it. Any bird at all. I’ve a little gold put by, and a magic potion somebody gave me for a funeral ode.',
+        line: 'I didn’t stop. The road did. The guards have the king’s road blocked until the princess is found, and they won’t lift a pole for an old man with a notebook. I could bear that if I could write. But my supplies come in by that same road, and there’s a whole crate of quills sitting in a wagon on the wrong side of the barricade. Ink I have. Paper I have. Bring me three good feathers and I’ll cut my own. I’ve a little gold put by, and a magic potion I was saving for somewhere interesting.',
         responses: ['I’ll bring you three feathers.', 'Not right now.'],
         responseEffects: [{ wendellAccept: true }, { wendellMenu: true }],
       });
@@ -2167,7 +2167,7 @@ async function boot() {
       startQuest('wendell_quills');
       const have = inventory.find((it) => it.id === 'feather')?.qty || 0;
       ui.updateDialogContent(have >= WENDELL_FEATHERS ? buildWendellDialog() : {
-        line: 'You will? Splendid! Then I shall hold everything in until you’re back. It’s like holding in a sneeze, only it rhymes.',
+        line: 'You will? Splendid! Any bird will do, though I’m partial to a gull. They’re used to travel. I once wrote half a chapter with a crow’s, and it came out terribly gloomy.',
         responses: ['Leave.'],
       });
       return true;
@@ -2179,7 +2179,7 @@ async function boot() {
       completeQuest('wendell_quills');
       ui.showReceivedItem(ITEMS.magic_potion);
       ui.updateDialogContent({
-        line: `Oh, look at them. Still a little sea air in them. With the first I’ll finish the poem about the leaf. With the second I’ll explain why it’s wrong. The third is for whatever I haven’t thought of yet, and that will be the best of the three. Here, the gold and the potion, as promised. (You received ${WENDELL_GOLD} gold.)`,
+        line: `Oh, look at them! Gull, if I’m any judge, and there’s still a little sea air in them. One to finish the last chapter. One for the chapter after that. And one to keep sharp for the morning they open that road. Here, the gold and the potion, as promised. (You received ${WENDELL_GOLD} gold.)`,
         responses: ['Leave.'],
       });
       return true;
@@ -3511,7 +3511,7 @@ async function boot() {
 
   // In his Kingsreach workshop (2026-11-05) the rock line points across the
   // street instead of up the road — this re-homes the `kingsreach_rock` hook.
-  const ORRIS_ROCK_LINE_CITY = 'He goes quiet, which he does not do. He holds it up, turns it, and holds it up again. \u201cWhere did you \u2014 no. Don\u2019t tell me.\u201d He gives it back with both hands, the way you hand back something that is not yours. \u201cI have bound hearts and fangs and ore and once, memorably, a tooth. I cannot read this at all. It is very rare indeed, and those two facts sitting together are going to keep me up tonight. There are people in this city who think about things all day long. Start with old Quillfeather, along the high street. Do not sell it to the first one who offers.\u201d';
+  const ORRIS_ROCK_LINE_CITY = 'He goes quiet, which he does not do. He holds it up, turns it, and holds it up again. \u201cWhere did you \u2014 no. Don\u2019t tell me.\u201d He gives it back with both hands, the way you hand back something that is not yours. \u201cI have bound hearts and fangs and ore and once, memorably, a tooth. I cannot read this at all. It is very rare indeed, and those two facts sitting together are going to keep me up tonight. There are people in this city who have been everywhere and forgotten none of it. Start with old Merriweather, along the high street. Do not sell it to the first one who offers.\u201d';
   const ORRIS_CITY_DONE = 'There. Mind the edge \u2014 it remembers now. The bench is here whenever you have something worth binding.';
   const ORRIS_CITY_TAKEN = 'Leave it with me. Go on, off you go \u2014 bindings sulk if you watch them. Come back later.';
   const ORRIS_NOT_YET = 'Not yet! It\u2019s still taking. You can hear it if you put your ear to the bench, a sort of slow grumble. Come back later.';
@@ -4259,7 +4259,7 @@ async function boot() {
   // ---- Namira Vesper and the Ithrel (2026-11-05) ----
   const VAELWARD_PRICE = 90; // 60 -> 90 (2026-11-12 economy pass)
   const NYTHSURGE_PRICE = 120; // 80 -> 120 (2026-11-12 economy pass)
-  const WENDELL_ROCK_LINE = 'Oh, how marvellous. No, it isn’t writing, I’m sorry to say. I know every script there is and that is none of them. That’s older than letters. If anyone in Kingsreach can tell you what it is, it’s Namira Vesper at the Violet Lantern, just west of the square. Don’t let her frighten you. She does it to everyone.';
+  const WENDELL_ROCK_LINE = 'Oh, how marvellous. No, it isn’t writing, I’m sorry to say. I’ve copied down signs and carvings from one end of Celadune to the other, and that is none of them. That’s older than letters. If anyone in Kingsreach can tell you what it is, it’s Namira Vesper at the Violet Lantern, just west of the square. Don’t let her frighten you. She does it to everyone.';
   const NKEMI_STONE_AMAZED = 'Where did you find this? No, don’t tell me yet. Do you know what you’re holding? Neither do I, not entirely, and I can count on one hand the things I can say that about. This isn’t a stone. It’s been waiting to be one. Leave it with me. I need time with it, and quiet, and a few books nobody in this city knows I own. Come back later and I’ll tell you what it is.';
   // Namira and the court wizard studied together at the Collegium at Wyrmcrest
   // (overworld A1, the School of Sorcery, northwest of the castle). She doubts
@@ -5324,55 +5324,58 @@ async function boot() {
     };
   }
 
-  // ---- Wendell Quillfeather (B3, reworked 2026-12-17, Danny) ----
-  // A poet and philosopher with far more to say than he can write down: his
-  // last quill split. Three feathers (Lily's gull shed five round Tidewrack)
-  // for a few gold and a Magic Potion. He used to sell books and maps.
+  // ---- Wendell Merriweather (B3, 2026-12-17, Danny) ----
+  // A travel writer who has been all over Celadune and now can't get past the
+  // east gate: the king's road is blocked, and his writing supplies are stuck on
+  // the far side. Three feathers to cut into quills (Lily's gull shed five round
+  // Tidewrack) for a few gold and a Magic Potion. (npc id: wendell_quillfeather,
+  // his old surname; ids never change, saves use them.)
   const WENDELL_FEATHERS = 3;
   const WENDELL_GOLD = 6;
-  const WENDELL_POEMS = [
-    'This one is called “On Doors.”\nI stood before a door today\nand wondered which of us was shut.\nIt had a handle. I had none.\nI knocked. I do not know for what.',
-    'An ode. To a turnip.\nO turnip, buried, cold and round,\nyou never asked to leave the ground.\nThey hauled you up to face the sky.\nMost mornings, turnip, so am I.',
-    '“The Moon Owes Rent.”\nThe moon has never paid a bill\nand hangs above the city still.\nI told my landlord this. Alas,\nthe moon, he says, does not break glass.',
+  const WENDELL_PAGES = [
+    'From the chapter on Tidewrack Harbor. “Ask a fisherman how deep the water is and he will tell you how big the fish was. After three days I decided it was the same question.”',
+    'This is the Windmarch. “There is one road and a great deal of grass, and the grass is winning. I met a herder who hadn’t spoken to a stranger in a month. He said good morning, then apologised for going on.”',
+    'Hallowmere. “A lake so still that I bowed to my own reflection. There is an island in it, and a temple on the island, and a ferryman who would not take me across. I asked him why. He said, ‘Because you would write about it.’”',
+    'The Cairnfolk, under the eastern cliffs. “The finest hosts in Celadune. I struck my head eleven times in one evening. Each time, they apologised to the ceiling.”',
   ];
-  // The last poem only gets its ending once he has something to write it with.
-  const WENDELL_LEAF = 'This is the good one. Listen.\nThe last leaf held the autumn through\nand told the branch, “I’ll fall when I…”\nAnd that is where the quill broke.';
-  const WENDELL_LEAF_DONE = 'It’s finished! Listen.\nThe last leaf held the autumn through\nand told the branch, “I’ll fall when I want to.”\nIt fell that night. But, to be fair,\nit had its reasons, in the air.';
+  // The last chapter only gets its ending once he has something to write it with.
+  const WENDELL_LAST = 'The last chapter. “East of the king’s road the hills turn blue, and in the very first village they told me…” And that is as far as it goes. That’s where my last quill split.';
+  const WENDELL_LAST_DONE = 'It’s finished! Listen. “East of the king’s road the hills turn blue, and in the very first village they told me I was early. Every other stranger they’d met had been late. They gave me soup for it.” I mean to go back, the morning that barricade comes down.';
   const WENDELL_THOUGHTS = [
     'I have been watching the east gate. Everyone who leaves calls goodbye, and everyone who comes in says nothing at all. I think arriving must be the lonelier of the two. I meant to write that down.',
-    'If a thing is lost and nobody misses it, is it lost, or is it resting? I put the question to the town crier. He told me to write it down. With what, sir? With what?',
-    'A wall keeps out what’s outside. It also keeps in what’s inside. I said so to the guards, and they told me yes, that’s how walls work. I have never met a trade with less curiosity.',
-    'They say the court wizard took the princess. Everyone says it, in the same words, in the same order. I have written a great many lines in my life, friend, and I know the sound of one that’s been copied out.',
+    'The week they closed the road I went out to the barricade and asked the captain what was on the other side. “The east,” she said. Thirty years I’ve been writing about the east, friend, and I have never once been that brief.',
+    'People always ask me which place is the best. The next one, I tell them. It was a charming answer right up until they closed the road.',
+    'They say the court wizard took the princess. Everyone says it, in the same words, in the same order. I have written down a great many stories in a great many inns, and I know the sound of one that’s been copied out.',
   ];
-  let wendellPoem = 0, wendellThought = 0, wendellMet = false; // just for this sitting; nothing to save
+  let wendellPage = 0, wendellThought = 0, wendellMet = false; // just for this sitting; nothing to save
   function buildWendellDialog(returning = false) {
     const status = questStatus('wendell_quills');
     const have = inventory.find((it) => it.id === 'feather')?.qty || 0;
     let line, ask = null;
     if (status === 'completed') {
-      line = 'Two ballads and half a theory of doors since I saw you last! I ran out of paper on Tuesday and I’ve started on the walls. You’re in the second ballad. I made you taller.';
+      line = 'Two chapters since I saw you last! I can’t get out to the road, so I’m writing about the people who come in off it. You’re in the second one. I made you taller.';
     } else if (status === 'active') {
       if (have >= WENDELL_FEATHERS) {
-        line = 'Don’t tell me. No, do tell me. Are those feathers?';
+        line = 'Wait. Are those feathers? Don’t tease me, friend. I’ve been writing with a burnt stick.';
         ask = ['Here are your three feathers.', { wendellTurnIn: true }];
       } else {
         line = have
-          ? `${have === 1 ? 'One feather' : 'Two feathers'}! I could write ${have === 1 ? 'a couplet' : 'a sonnet'} with that. But I know myself. Bring me three, or I’ll only be back where I started by supper.`
-          : 'Forgive me if I mutter. I’ve had the same couplet going round under my breath since you left, and if I stop it dies. No feathers yet?';
+          ? `${have === 1 ? 'One feather' : 'Two feathers'}! That’s ${have === 1 ? 'a letter home' : 'a short chapter'}. But I go through quills the way I used to go through boots. Bring me three, and I’ll manage.`
+          : 'No feathers yet? No matter. I’m keeping the last chapter in my head. It’s getting crowded in there. The one before it has started moving over.';
       }
     } else {
       line = wendellMet
-        ? 'You again! I had a thought about you. It was a good one, too. It went out by the window about an hour ago.'
-        : 'Wait. Don’t move. You’ve just given me a line. “A stranger stood where the light was going…” And it’s gone. Gone! Wendell Quillfeather, friend. Poet, philosopher, and at this moment neither, for want of a quill.';
-      ask = ['What happened to your quills?', { wendellOffer: true }];
+        ? 'You’re back, and dustier than you left. Good. One of us ought to be out there.'
+        : 'Ah, a traveler! I can always tell by the boots. Wendell Merriweather. I’ve walked every road in Celadune and written about most of them. These days I walk as far as the east gate, look at it, and walk home again. It’s going to be a very short book.';
+      ask = ['Why did you stop traveling?', { wendellOffer: true }];
     }
-    if (returning) line = 'Go on, then. I’m listening. I’m also thinking, but I can do both.';
+    if (returning) line = 'Now, where were we? I’ve asked that in every corner of Celadune, and the answer was usually “lost.”';
     wendellMet = true;
     const rows = [];
     // He can't read Lily's stone, but he knows who can.
     if (nkemiStone === 'none' && inventory.some((it) => it.id === 'mysterious_rock')) rows.push(['Can you read this stone?', { followUp: WENDELL_ROCK_LINE }]);
     if (ask) rows.push(ask);
-    rows.push(['Read me a poem.', { wendellPoem: true }], ['What’s on your mind?', { wendellThought: true }], ['Leave.', null]);
+    rows.push(['Read me something you wrote.', { wendellRead: true }], ['What’s on your mind?', { wendellThought: true }], ['Leave.', null]);
     return { line, responses: rows.map((r) => r[0]), responseEffects: rows.map((r) => r[1]) };
   }
 

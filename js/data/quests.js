@@ -235,10 +235,10 @@ export default {
     description: 'Rodrigo Valdane has never seen anything like the cursed weapon you showed him, and he’s sure he can forge something remarkable out of it. Bring him any more strange, cursed weapons you find.',
     giver: { npc: 'rodrigo_valdane', scene: 'B1', place: 'Kingsreach' },
   },
-  // Wendell Quillfeather (B3, 2026-12-17): out of quills. 6 gold + a Magic Potion.
+  // Wendell Merriweather (B3, 2026-12-17), a stranded travel writer out of quills. 6 gold + a Magic Potion.
   wendell_quills: {
-    name: 'Quills for Quillfeather',
-    description: 'Wendell Quillfeather of Kingsreach thinks faster than he can write, and his last quill has split. Bring him three feathers so he can get it all down.',
+    name: 'The Writer Who Stayed Home',
+    description: 'Wendell Merriweather has written about every corner of Celadune, but the king’s road is closed and his writing supplies never came through. Bring him three feathers so he can cut his own quills.',
     giver: { npc: 'wendell_quillfeather', scene: 'B3' },
     needs: [{ item: 'feather', qty: 3, label: 'Feathers' }],
   },
