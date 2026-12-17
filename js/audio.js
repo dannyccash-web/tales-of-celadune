@@ -24,7 +24,7 @@ export const SFX = {
   // Iron gates swinging open (2026-12-05, Danny's clip).
   gate: 'assets/audio/freesound_community-opening-gate1-58754.mp3',
   // Fast travel (2026-10-10): plays the moment the player confirms a
-  // destination in Menu > Travel, as the screen starts fading to black.
+  // destination in Menu > Map, as the screen starts fading to black.
   teleport: 'assets/audio/universfield-magic-teleport-whoosh-352764.mp3',
   footsteps: 'assets/audio/universfield-footsteps-walking-278819.mp3',
   // Gold change, health decrease, item given/received — each fires from one
@@ -254,7 +254,7 @@ export const DIALOGUE_SFX = {
   oriel_tallhorn: 'assets/audio/freesound_community-long-sigh-104609.mp3',
 };
 
-// ---- Volume controls (wired to the Menu > Audio sliders) ----
+// ---- Volume controls (wired to the Menu > Settings sliders) ----
 // musicVolume/sfxVolume are 0..1 master levels. Individual sfx() calls pass
 // a relative "weight" (their old hardcoded volume) that gets scaled by
 // sfxVolume, so the slider affects everything without touching call sites.

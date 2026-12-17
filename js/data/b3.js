@@ -670,7 +670,7 @@ export default {
     { label: 'The Gilded Tankard', x: 1256, y: 924, r: 170 },
     { label: 'The Violet Lantern', x: 408, y: 1341, r: 170 },
     { label: 'Darrowel’s Sundries', x: 2475, y: 1578, r: 170 },
-    { label: 'Quillfeather’s Maps', x: 2205, y: 1352, r: 170 },
+    { label: 'Wendell’s House', x: 2205, y: 1352, r: 170 },
     { label: 'The Green Mortar', x: 247, y: 1590, r: 170 },
     { label: 'The Anvil & Aegis', x: 1762, y: 1348, r: 170 },
     { label: 'Fenwick’s Workshop', x: 930, y: 1579, r: 170 },
@@ -846,13 +846,12 @@ export default {
       ],
     },
     {
-      id: 'wendell_quillfeather', name: 'Wendell Quillfeather', role: 'BOOKSELLER',
-      vendor: true, stock: [{ id: 'map_of_celadune', qty: 1 }, { id: 'feather', qty: 4 }, { id: 'lockpicks', qty: 1 }], gold: 35,
-      awayLine: 'My shop? On the high street, toward the east gate. The gray one with the crooked sign. I’ll be back once I remember why I came out.',
+      id: 'wendell_quillfeather', name: 'Wendell Quillfeather', role: 'POET & PHILOSOPHER',
+      // Was a bookseller until 2026-12-17 (Danny). Dialogue: main.js buildWendellDialog.
       sprite: 'assets/images/wendell_quillfeather_overhead.png',
       portrait: 'assets/images/wendell_quillfeather.png',
       speed: 45, startsHome: true,
-      home: { door: { x: 2204, y: 1415 }, interior: 'assets/images/general_goods_interior.jpg' },
+      home: { door: { x: 2204, y: 1415 }, interior: 'assets/images/home_interior.jpg' },
       routine: [
         { do: 'wait', s: 131 },
         { do: 'leaveHome' },
@@ -873,11 +872,6 @@ export default {
         { do: 'goto', x: 1996, y: 1305 },
         { do: 'goto', x: 2065, y: 1440 },
         { do: 'goHome' },
-      ],
-      dialog: { line: 'Oh! A customer. Or a visitor. Either is delightful. Mind the stacks, they’re older than the wall and twice as stubborn. Maps, manuscripts, quills, and if I haven’t got it, I’ve probably lost it.', responses: ['Leave.'] },
-      chatter: [
-        { q: 'Any maps of the north?', a: 'Plenty, and every one of them wrong now. The passes iced over this autumn and nobody has come down to correct me. I’ve started drawing the old roads in pencil.' },
-        { q: 'Can you read old writing?', a: 'Most kinds! Old Aldermoorish, temple script, the shorthand the king’s clerks use. Bring me anything. I am never happier than when I am baffled.' },
       ],
     },
     {

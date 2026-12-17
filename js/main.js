@@ -33,9 +33,11 @@ import sceneB1E from './data/b1e.js';
 import { World } from './world.js';
 import * as ui from './ui.js';
 import * as audio from './audio.js';
-import ITEMS, { statLineFor, effectLinesFor, SLOT_LABEL, isEnchantable, ENCHANTS } from './data/items.js';
+import ITEMS, { effectLinesFor, SLOT_LABEL, isEnchantable, ENCHANTS } from './data/items.js';
 import QUESTS from './data/quests.js';
+import MAP from './data/map.js';
 import ENEMIES from './data/enemies.js';
+import { byKind } from './itemgrid.js';
 import * as battle from './battle.js';
 
 // Attack/Defense/Speed start at 1/1/1 (Danny's spec) — real combat stats.
@@ -153,7 +155,6 @@ function equipItem(id) {
   if (!def?.slot) return;
   equipment[def.slot] = id;
   refreshItemsUi();
-  refreshStatsPanel(); // gear changed -> Stats tab reflects the new bonuses
   audio.sfx(audio.SFX.item);
   // The demon-royal weapons (2026-12-02): the frame loop drains 1 HP every 5s.
   if (def.bloodDrain) {
@@ -169,7 +170,6 @@ function unequipItem(slot) {
   if (!equipment[slot]) return;
   equipment[slot] = null;
   refreshItemsUi();
-  refreshStatsPanel(); // gear changed -> Stats tab reflects the removed bonuses
   audio.sfx(audio.SFX.item);
   requestAutosave();
 }
@@ -196,20 +196,6 @@ function effectiveDefense() { return stats.defense + equipmentBonus('defenseBonu
 // (the movement/initiative curves top out there). Drives BOTH overworld
 // movement (moveMultForSpeed) and battle initiative (playerInitiativeChance).
 function effectiveSpeed() { return Math.min(3, stats.speed + equipmentBonus('speedBonus')); }
-
-// Push GEAR-INCLUSIVE stats to the Menu > Stats panel (2026-08-02, Danny): the
-// panel used to show the raw base stats, so a player wearing +1 armor still saw
-// "Defense 1". Combat already uses the effective values (effectiveAttack/Defense
-// /Speed) — this just makes the display agree. Shows the effective total plus a
-// "(+N)" gear contribution.
-function refreshStatsPanel() {
-  const eA = effectiveAttack(), eD = effectiveDefense(), eS = effectiveSpeed();
-  ui.updateStatsPanel({
-    attack: eA, defense: eD, speed: eS,
-    attackBonus: eA - stats.attack, defenseBonus: eD - stats.defense, speedBonus: eS - stats.speed,
-  });
-  refreshDamagePanel(); // 2026-09-11: keep the new Damage subsection in sync too
-}
 
 // Speed drives two things (Danny, 2026-07-20):
 //  1) Overworld movement — a multiplier on PLAYER_SPEED: 1 -> ×1.0, 2 -> ×1.25,
@@ -244,58 +230,6 @@ function weaponDamage(slot = 'mainhand', targetId = null) {
     return { min: dmg.min + item.bonusDamageVs.amount, max: dmg.max + item.bonusDamageVs.amount };
   }
   return dmg;
-}
-
-// ---- Stats tab > Damage subsection (2026-09-11, Danny) ----
-// "list what the player has equipped in each hand and how much damage it
-// does in combat... any additional effects should be listed and factored in
-// as well." Builds plain-text {name, damage, effects} summaries per slot;
-// ui.updateDamagePanel() just renders them. Deliberately mirrors (inside
-// boot()) weaponDetailCard's battle-detail-card logic — same fields, same
-// omission of Ysra's Staff's hidden `cursed` flag (see items.js's schema
-// note: it must NEVER be surfaced in any UI, so this list only ever shows
-// attackBonus/defenseBonus/speedBonus/burn/magicCost, exactly like the
-// battle action's floating detail card).
-function fmtSignedBonus(n) { return n > 0 ? `+${n}` : `${n}`; }
-function weaponEffectSummary(def) {
-  if (!def) return [];
-  const fx = [];
-  if (def.attackBonus) fx.push(`${fmtSignedBonus(def.attackBonus)} Attack`);
-  if (def.defenseBonus) fx.push(`${fmtSignedBonus(def.defenseBonus)} Defense`);
-  if (def.speedBonus) fx.push(`${fmtSignedBonus(def.speedBonus)} Speed`);
-  if (def.burn) fx.push(`Ignites flammable foes — ${def.burn} burn damage/turn until defeated`);
-  if (def.magicCost) fx.push(`Costs ${def.magicCost} magic per swing`);
-  if (def.bonusDamageVs) fx.push(`+${def.bonusDamageVs.amount} damage vs ${def.bonusDamageVs.label || 'certain foes'}`);
-  if (def.strikes > 1) fx.push(`Strikes ${def.strikes} times per attack`);
-  if (def.ignite) fx.push(`${Math.round(def.ignite.chance * 100)}% chance on a hit to set any foe alight (${def.ignite.damage}/turn)`);
-  if (def.bloodDrain) fx.push('Drains 1 health every 5 seconds while equipped');
-  return fx;
-}
-function damageSlotSummary(slot) {
-  const id = equipment[slot];
-  const def = id && ITEMS[id];
-  if (!def) return { name: 'Unarmed', damage: '1', effects: [] };
-  const damage = typeof def.damage === 'object' ? `${def.damage.min}-${def.damage.max}` : `${def.damage ?? 1}`;
-  return { name: def.name, damage, effects: weaponEffectSummary(def) };
-}
-// The equipped spell (2026-11-05) for Stats > Damage's Magic row.
-function spellSummary() {
-  const def = equipment.spell && ITEMS[equipment.spell];
-  if (!def) return { name: 'No Spells Learned', damage: '0', effects: [] };
-  const damage = def.spellDamage ? `${def.spellDamage.min}-${def.spellDamage.max}` : '0';
-  const fx = [];
-  if (def.spellEffect === 'surge') fx.push('Strikes every foe at once');
-  if (def.bonusDamageVs) fx.push(`+${def.bonusDamageVs.amount} damage vs ${def.bonusDamageVs.label}`);
-  if (def.spellEffect === 'ward') fx.push('For one round, enemy hits turn back on the attacker');
-  fx.push(`Costs ${def.magicCost} magic per cast`);
-  return { name: def.name, damage, effects: fx };
-}
-function refreshDamagePanel() {
-  ui.updateDamagePanel({
-    mainhand: damageSlotSummary('mainhand'),
-    offhand: damageSlotSummary('offhand'),
-    magic: spellSummary(),
-  });
 }
 
 // Centralized gold/health mutators (mirroring addItem/removeItem) so every
@@ -372,7 +306,6 @@ function startQuest(id) {
   const def = QUESTS[id];
   if (!def) return;
   quests.push({ id, status: 'active' });
-  ui.updateQuestsPanel(quests, QUESTS);
   ui.showQuestAdded(def.name);
   audio.sfx(audio.SFX.questAdded);
   requestAutosave(); // no-op: saving is manual (2026-11-20)
@@ -385,7 +318,6 @@ function completeQuest(id) {
   const q = quests.find((entry) => entry.id === id);
   if (!q || q.status !== 'active') return;
   q.status = 'completed';
-  ui.updateQuestsPanel(quests, QUESTS);
   ui.showQuestCompleted(QUESTS[id]?.name || id);
   audio.sfx(audio.SFX.questComplete);
   requestAutosave();
@@ -399,7 +331,6 @@ function failQuest(id) {
   const q = quests.find((entry) => entry.id === id);
   if (!q || q.status !== 'active') return;
   q.status = 'failed';
-  ui.updateQuestsPanel(quests, QUESTS);
   ui.showQuestFailed(QUESTS[id]?.name || id);
   audio.sfx(audio.SFX.denied);
   requestAutosave();
@@ -613,7 +544,7 @@ async function boot() {
   let caveReturn = null;
   // Fast travel (2026-10-10). A TOWN is any scene whose data carries `travel:
   // {name, x, y}` (so far D2 Millmere and C1 Tidewrack Harbor). Setting foot in
-  // one adds it here (enterScene); Menu > Travel lists exactly these. Persisted
+  // one adds it here (enterScene); Menu > Map lists exactly these. Persisted
   // in the save. Declared up here, before enterScene's first call at boot, to
   // avoid a TDZ (the magicRevealed lesson, 2026-09-11).
   const visitedTowns = new Set();
@@ -673,10 +604,60 @@ async function boot() {
   // How many more areas: "one more place", "two more places"...
   function craftLeft(key) { const c = crafts[key]; return c ? Math.max(0, c.need - c.away) : 0; }
   let fastTraveling = false; // true for the whole fade-out / swap / fade-in
-  function refreshTravelPanel() {
-    ui.updateTravelPanel(Object.keys(SCENES)
-      .filter((id) => SCENES[id].travel && visitedTowns.has(id) && !LOCKED_SCENES.has(id))
-      .map((id) => ({ id, name: SCENES[id].travel.name, here: id === currentSceneId })));
+  // The Menu's Map tab: every travel stop the player has visited, pinned on the
+  // map, and where they are now (a cave with no spot of its own counts as the
+  // place it's entered from).
+  function mapPlaces() {
+    const stops = Object.keys(SCENES)
+      .filter((id) => SCENES[id].travel && MAP[id] && visitedTowns.has(id) && !LOCKED_SCENES.has(id))
+      .map((id) => ({ id, name: SCENES[id].travel.name, ...MAP[id], here: id === currentSceneId }));
+    let at = currentSceneId;
+    while (at && !MAP[at]) at = SCENES[at]?.returns;
+    return { stops, here: stops.some((s) => s.here) ? null : MAP[at] || null };
+  }
+  // ---- The Menu's Quests tab ----
+  // Active quests first, then the finished ones. Each quest names its giver in
+  // quests.js (npc id + scene); their name and portrait come from scene data.
+  function questViews() {
+    return [...quests]
+      .filter((q) => QUESTS[q.id])
+      .sort((a, b) => (a.status !== 'active') - (b.status !== 'active'))
+      .map((q) => {
+        const def = QUESTS[q.id];
+        const npc = def.giver && (SCENES[def.giver.scene].npcs.find((n) => n.id === def.giver.npc) || def.giver);
+        const place = def.giver && (def.giver.place || SCENES[def.giver.scene].travel?.name || SCENES[def.giver.scene].name);
+        return {
+          id: q.id, status: q.status, name: def.name, desc: def.description,
+          giver: npc?.name ? { name: npc.name, portrait: npc.portrait, place } : null,
+          progress: q.status === 'active' ? questProgress(q.id) : null,
+        };
+      });
+  }
+  // How far along a quest is, as pictures. `needs` in quests.js covers "bring me
+  // these things"; anything counted some other way is worked out here.
+  function questProgress(id) {
+    const tally = (label, tiles) => ({ label, tiles, need: tiles.length, have: tiles.filter((t) => t.done).length });
+    if (id === 'c2_thornbacks') {
+      const slain = thornbacksSlain();
+      return tally('Thornback boars slain', Array.from({ length: THORNBACKS_NEEDED }, (_, i) => ({ image: ENEMIES.thornback_boar.portrait, done: i < slain })));
+    }
+    if (id === 'b1_horse_treats') {
+      const stable = Object.keys(HORSES).map((h) => SCENES.B1.npcs.find((n) => n.id === h));
+      return tally('Horses fed', stable.map((n) => ({ image: n.portrait, done: horsesFed.includes(n.id) })));
+    }
+    // What's still missing is a question mark: nobody knows what they are yet.
+    if (id === 'rodrigo_strange_weapons') {
+      return tally('Strange weapons', ROYAL_WEAPONS.map((_, i) => {
+        const given = rodrigoWeaponsGiven[i];
+        return { image: given && ITEMS[given].image, done: !!given };
+      }));
+    }
+    const needs = QUESTS[id].needs;
+    if (!needs || (id === 'perrin_feast' && craftOrdered('perrin_stew'))) return null;
+    return tally(needs.length === 1 && needs[0].qty > 1 ? needs[0].label : 'To bring', needs.flatMap(({ item, qty = 1 }) => {
+      const have = inventory.find((e) => e.id === item)?.qty || 0;
+      return Array.from({ length: qty }, (_, i) => ({ image: ITEMS[item].noArt ? null : ITEMS[item].image, done: i < have }));
+    }));
   }
   function applyWorldFlags(w, f) {
     if (!f) return;
@@ -749,7 +730,6 @@ async function boot() {
     sorayaBlessedThisVisit = false;
     orlaFedThisVisit = false;
     if (SCENES[id]?.travel) visitedTowns.add(id); // a town, once entered, is a fast-travel destination
-    refreshTravelPanel(); // also moves the "You are here" marker
     if (fresh && pendingWorldFlags) applyWorldFlags(world, pendingWorldFlags[id]);
     // Re-sync Lily's chase-then-talk state on every C1 (re)entry — covers a
     // fresh World built from a save where her quest was already resolved
@@ -1112,9 +1092,8 @@ async function boot() {
   function refreshAllUi() {
     ui.updateHud(stats);
     ui.setMagicBarVisible(magicRevealed);
-    refreshStatsPanel();
     refreshItemsUi();
-    syncMirelleQuestText(); // also redraws the quest panel
+    syncMirelleQuestText();
   }
 
   // Wipe every bit of run state back to a pristine start and drop the player at
@@ -1170,6 +1149,10 @@ async function boot() {
     Object.assign(stats, NEW_GAME_STATS, data.stats || {});
     delete stats.luck; // Luck was removed 2026-11-17; older saves still carry it
     inventory.length = 0; (data.inventory || []).forEach((e) => inventory.push({ ...e }));
+    // Wendell's 25-gold map (2026-12-02 to 12-17): everyone has the map in the
+    // Menu now, so a save that bought one gets its money back.
+    const boughtMap = inventory.findIndex((e) => e.id === 'map_of_celadune');
+    if (boughtMap >= 0) { inventory.splice(boughtMap, 1); stats.gold += 25; }
     for (const k of Object.keys(equipment)) equipment[k] = null;
     Object.assign(equipment, data.equipment || {});
     quests.length = 0; (data.quests || []).forEach((q) => quests.push({ ...q }));
@@ -1287,8 +1270,8 @@ async function boot() {
   };
 
   ui.initStage();
-  ui.initPanels(audio);
-  ui.initTravel({ onTravel: (id) => fastTravel(id) });
+  ui.initPanels();
+  ui.initMenu({ audio, quests: questViews, places: mapPlaces, onTravel: (id) => fastTravel(id) });
   ui.initSaveModal({ onRequest: () => requestSave() });
 
   // ---- Manual save (2026-11-19, Danny) ----
@@ -1314,7 +1297,7 @@ async function boot() {
     ui.toast('Last save loaded.');
   }
 
-  // ---- Fast travel (Menu > Travel, 2026-10-10) ----
+  // ---- Fast travel (Menu > Map, 2026-10-10) ----
   // Confirmed in the menu -> close the menu, teleport whoosh, fade to black,
   // swap to the town and set the player down at its `travel` point, fade back.
   // The player (and the world) stay frozen for the whole trip (fastTraveling
@@ -1353,11 +1336,8 @@ async function boot() {
     });
   }
   ui.updateHud(stats);
-  refreshStatsPanel();
   ui.initInventory({ item: bagItemView, slot: wornSlotView, stats: statRow, onAction: onItemAction, onDenied: () => audio.sfx(audio.SFX.denied) });
-  ui.initVendorGrid();
   refreshItemsUi();
-  ui.updateQuestsPanel(quests, QUESTS);
   ui.initGameOver({ onRestart: () => continueFromDeath() });
   ui.initBattle();
 
@@ -1779,7 +1759,6 @@ async function boot() {
       removeItem(id, 1, true); // auto-unequips it
       ui.showGaveItem(ITEMS[id]);
       rodrigoWeaponsGiven.push(id);
-      refreshStatsPanel();
       if (questStatus('rodrigo_strange_weapons') === 'none') startQuest('rodrigo_strange_weapons');
       let line;
       if (ROYAL_WEAPONS.every((w) => rodrigoWeaponsGiven.includes(w))) {
@@ -2054,7 +2033,6 @@ async function boot() {
       completeQuest('c1_lockbox_wynne');
       failQuest('c1_lockbox_crown');
       stats.defense += 1;
-      refreshStatsPanel();
       ui.showGaveItem(ITEMS.lockbox);
       ui.updateDialogContent({ line: WYNNE_THANKS, responses: ['Leave.'] });
       return true;
@@ -2155,6 +2133,53 @@ async function boot() {
       completeQuest('mateo_chestnuts');
       ui.updateDialogContent({
         line: 'Ten. A full harvest, counted out by honest hands. Take this — an Arcana Potion, brewed by a hedge-witch who owed me for a winter of chestnuts. It will deepen the well of you, the way a good root deepens the soil. Now, if you will excuse me, I have a treatise to begin. Chapter one is on the husk. Chapter two is also on the husk.',
+        responses: ['Leave.'],
+      });
+      return true;
+    }
+    if (effect.wendellMenu) { ui.updateDialogContent(buildWendellDialog(true)); return true; }
+    if (effect.wendellPoem) {
+      const poems = [...WENDELL_POEMS, questStatus('wendell_quills') === 'completed' ? WENDELL_LEAF_DONE : WENDELL_LEAF];
+      ui.updateDialogContent({
+        line: poems[wendellPoem++ % poems.length],
+        responses: ['Read me another.', 'Maybe that’s enough poetry.', 'Leave.'],
+        responseEffects: [{ wendellPoem: true }, { wendellMenu: true }, null],
+      });
+      return true;
+    }
+    if (effect.wendellThought) {
+      ui.updateDialogContent({
+        line: WENDELL_THOUGHTS[wendellThought++ % WENDELL_THOUGHTS.length],
+        responses: ['What else?', 'Let’s talk about something else.', 'Leave.'],
+        responseEffects: [{ wendellThought: true }, { wendellMenu: true }, null],
+      });
+      return true;
+    }
+    if (effect.wendellOffer) {
+      ui.updateDialogContent({
+        line: 'I wore them out. Nineteen since the spring! I think faster than a goose can grow them, that’s the trouble. Every night some great truth comes in, sits down on the end of my bed, and leaves again because I’ve nothing to write it with. Three feathers would do it. Any bird at all. I’ve a little gold put by, and a magic potion somebody gave me for a funeral ode.',
+        responses: ['I’ll bring you three feathers.', 'Not right now.'],
+        responseEffects: [{ wendellAccept: true }, { wendellMenu: true }],
+      });
+      return true;
+    }
+    if (effect.wendellAccept) {
+      startQuest('wendell_quills');
+      const have = inventory.find((it) => it.id === 'feather')?.qty || 0;
+      ui.updateDialogContent(have >= WENDELL_FEATHERS ? buildWendellDialog() : {
+        line: 'You will? Splendid! Then I shall hold everything in until you’re back. It’s like holding in a sneeze, only it rhymes.',
+        responses: ['Leave.'],
+      });
+      return true;
+    }
+    if (effect.wendellTurnIn) {
+      removeItem('feather', WENDELL_FEATHERS, true);
+      addItem('magic_potion', 1, true);
+      addGold(WENDELL_GOLD);
+      completeQuest('wendell_quills');
+      ui.showReceivedItem(ITEMS.magic_potion);
+      ui.updateDialogContent({
+        line: `Oh, look at them. Still a little sea air in them. With the first I’ll finish the poem about the leaf. With the second I’ll explain why it’s wrong. The third is for whatever I haven’t thought of yet, and that will be the best of the three. Here, the gold and the potion, as promised. (You received ${WENDELL_GOLD} gold.)`,
         responses: ['Leave.'],
       });
       return true;
@@ -2291,7 +2316,7 @@ async function boot() {
       return false; // close the dialog; the song takes over
     }
     if (effect.shop) {
-      openVendorGrid(npc, effect.shop);
+      openVendorShop(npc, effect.shop);
       return true; // stay open — we're managing the response box ourselves
     }
     // Bramblekin Chief toll: pay it (deduct the fee, mark paid this visit, step
@@ -2593,7 +2618,6 @@ async function boot() {
         ui.showReceivedItem(ITEMS[id]);
       }
       refreshItemsUi();
-      refreshStatsPanel();
       requestAutosave();
       ui.updateDialogContent({ line: ORRIS_CITY_DONE, responses: ['Leave.'] });
       return true;
@@ -3487,7 +3511,7 @@ async function boot() {
 
   // In his Kingsreach workshop (2026-11-05) the rock line points across the
   // street instead of up the road — this re-homes the `kingsreach_rock` hook.
-  const ORRIS_ROCK_LINE_CITY = 'He goes quiet, which he does not do. He holds it up, turns it, and holds it up again. \u201cWhere did you \u2014 no. Don\u2019t tell me.\u201d He gives it back with both hands, the way you hand back something that is not yours. \u201cI have bound hearts and fangs and ore and once, memorably, a tooth. I cannot read this at all. It is very rare indeed, and those two facts sitting together are going to keep me up tonight. There are people in this city who read things for a living. Start with old Quillfeather, along the high street. Do not sell it to the first one who offers.\u201d';
+  const ORRIS_ROCK_LINE_CITY = 'He goes quiet, which he does not do. He holds it up, turns it, and holds it up again. \u201cWhere did you \u2014 no. Don\u2019t tell me.\u201d He gives it back with both hands, the way you hand back something that is not yours. \u201cI have bound hearts and fangs and ore and once, memorably, a tooth. I cannot read this at all. It is very rare indeed, and those two facts sitting together are going to keep me up tonight. There are people in this city who think about things all day long. Start with old Quillfeather, along the high street. Do not sell it to the first one who offers.\u201d';
   const ORRIS_CITY_DONE = 'There. Mind the edge \u2014 it remembers now. The bench is here whenever you have something worth binding.';
   const ORRIS_CITY_TAKEN = 'Leave it with me. Go on, off you go \u2014 bindings sulk if you watch them. Come back later.';
   const ORRIS_NOT_YET = 'Not yet! It\u2019s still taking. You can hear it if you put your ear to the bench, a sort of slow grumble. Come back later.';
@@ -3522,7 +3546,6 @@ async function boot() {
     // Enchanting only happens at his Kingsreach bench (2026-12-07).
     ui.updateDialogContent({ line: ORRIS_CITY_TAKEN, responses: ['Leave.'] });
     refreshItemsUi();
-    refreshStatsPanel();
     requestAutosave();
   }
 
@@ -3631,7 +3654,6 @@ async function boot() {
   function bagItemView(id) {
     const def = ITEMS[id];
     const actions = [];
-    if (def.viewMap) actions.push({ id: 'use', label: 'View' });
     if (isConsumable(def)) actions.push({ id: 'use', label: 'Use' });
     const wornId = def.slot ? equipment[def.slot] : null;
     if (def.slot && wornId !== id) actions.push({ id: 'equip', label: 'Equip' });
@@ -3673,8 +3695,6 @@ async function boot() {
   function onItemAction(itemId, action) {
     const def = ITEMS[itemId];
     if (!def) return;
-    // The Map of Celadune (2026-12-02) opens full screen.
-    if (def.viewMap && action === 'use') { ui.openMapView(def.image); audio.sfx(audio.SFX.item); return; }
     if (action === 'equip') { equipItem(itemId); return; }
     if (action === 'unequip') { unequipItem(def.slot); return; }
     if (action === 'use' && isConsumable(def)) ui.toast(usePotion(itemId).message);
@@ -3754,7 +3774,7 @@ async function boot() {
   // reassigning it here — always via non-mutating .filter(), never
   // .splice()/.push() — never touches the original scene module data).
   function buildPlaceView(place) {
-    const contents = place.items.map((id) => ({ id, name: ITEMS[id]?.name || id }));
+    const contents = place.items.map((id) => ITEMS[id]).filter(Boolean); // drawn with their pictures
     const takeResponses = place.items.map((id) => `Take ${ITEMS[id]?.name || id}`);
     const takeEffects = place.items.map((id) => ({ takeItem: id }));
     return {
@@ -4192,13 +4212,10 @@ async function boot() {
   // home door locked (world.homeNpcNearDoor + the "door is locked" toast in
   // interact(), same as any other NPC's home). Behind the counter (atHome,
   // reached via their door) they offer Buy/Sell like any other dialog
-  // response — openVendorGrid swaps the response list for an item grid
-  // in-place (ui.showDialogGrid) rather than opening a separate screen. Buy
-  // = the vendor's stock at full price; Sell = the player's non-quest items
-  // at half price (RPG-standard sell ratio). openVendorGrid owns the
-  // gold/inventory mutation and re-hands fresh lists to ui.refreshDialogGrid
-  // after each trade; each trade also plays the same received/gave item
-  // reveal used everywhere else in dialog (Buy = received, Sell = gave).
+  // response — openVendorShop opens the shop screen (shop.js, 2026-12-17) over
+  // the dialogue. Buy = the vendor's stock at full price; Sell = the player's
+  // non-quest items at half price (RPG-standard sell ratio). openVendorShop
+  // owns the gold/inventory changes; the screen re-reads its lists after each.
   // `sellPrice` overrides the usual half price (the Bag of Crowns sells for exactly 100).
   function sellValue(def) { return def?.sellPrice ?? Math.max(1, Math.floor((def?.price || 0) / 2)); }
   // A vendor's own price for an item (2026-12-02): `markup: { rate, items }`
@@ -4242,7 +4259,7 @@ async function boot() {
   // ---- Namira Vesper and the Ithrel (2026-11-05) ----
   const VAELWARD_PRICE = 90; // 60 -> 90 (2026-11-12 economy pass)
   const NYTHSURGE_PRICE = 120; // 80 -> 120 (2026-11-12 economy pass)
-  const WENDELL_ROCK_LINE = 'Oh, how marvellous. No, it isn’t writing, I’m sorry to say. I know every script in this shop and that is none of them. That’s older than letters. If anyone in Kingsreach can tell you what it is, it’s Namira Vesper at the Violet Lantern, just west of the square. Don’t let her frighten you. She does it to everyone.';
+  const WENDELL_ROCK_LINE = 'Oh, how marvellous. No, it isn’t writing, I’m sorry to say. I know every script there is and that is none of them. That’s older than letters. If anyone in Kingsreach can tell you what it is, it’s Namira Vesper at the Violet Lantern, just west of the square. Don’t let her frighten you. She does it to everyone.';
   const NKEMI_STONE_AMAZED = 'Where did you find this? No, don’t tell me yet. Do you know what you’re holding? Neither do I, not entirely, and I can count on one hand the things I can say that about. This isn’t a stone. It’s been waiting to be one. Leave it with me. I need time with it, and quiet, and a few books nobody in this city knows I own. Come back later and I’ll tell you what it is.';
   // Namira and the court wizard studied together at the Collegium at Wyrmcrest
   // (overworld A1, the School of Sorcery, northwest of the castle). She doubts
@@ -4270,7 +4287,6 @@ async function boot() {
     equipItem(id);
     stats.magic = stats.magicMax;
     ui.updateHud(stats);
-    refreshStatsPanel();
     ui.showReceivedItem(ITEMS[id]);
     audio.sfx(audio.SFX.magic);
   }
@@ -4365,11 +4381,6 @@ async function boot() {
         npc = { ...npc, chatter: npc.chatter.map((c) => (c.q === 'Is your armor any good?' ? { ...c, more: [{ q: opt[0], effect: opt[1] }, ...(c.more || [])] } : c)) };
       } else if (opt) { responses.splice(2, 0, opt[0]); responseEffects.splice(2, 0, opt[1]); }
     }
-    // Wendell can't read the stone, but he knows who can.
-    if (npc.id === 'wendell_quillfeather' && nkemiStone === 'none' && inventory.some((it) => it.id === 'mysterious_rock')) {
-      responses.unshift('Can you read this stone?');
-      responseEffects.unshift({ followUp: WENDELL_ROCK_LINE });
-    }
     // Small talk topics (npc.chatter) go just before "Leave."
     return withChatter({ line: npc.dialog.line, responses, responseEffects }, npc);
   }
@@ -4462,7 +4473,7 @@ async function boot() {
     return { ...dialog, responses, responseEffects: effects };
   }
 
-  function openVendorGrid(npcArg, mode) {
+  function openVendorShop(npcArg, mode) {
     // openNpcDialog passes a shallow COPY of the npc (`{ ...npc, dialog }`), so
     // mutating its gold wouldn't stick. Resolve the live world instance by id
     // so a vendor's purse actually changes across the session.
@@ -4519,77 +4530,69 @@ async function boot() {
       }
       return m;
     };
-    const buildBuy = () => {
+    // qty = how many the vendor has left (Infinity = unbounded, no count shown).
+    const buyList = () => {
       const avail = availById();
       return Object.keys(avail)
-        .filter((id) => avail[id] === Infinity || avail[id] > 0)
-        .map((id) => ITEMS[id]).filter((d) => d && d.price != null)
-        // qty = the vendor's remaining stock, so the buy tile can show a count
-        // (the grid only renders it for 2+; Infinity = unbounded, no count).
-        .map((d) => ({ id: d.id, name: d.name, image: d.image, glow: d.glow, price: buyPrice(npc, d), qty: avail[d.id] }));
+        .map((id) => ({ id, def: ITEMS[id], qty: avail[id] }))
+        .filter((e) => e.qty > 0 && e.def?.price != null)
+        .map((e) => ({ ...e, price: buyPrice(npc, e.def) }));
     };
-    const buildSell = () => inventory
-      .map((e) => ({ e, d: ITEMS[e.id] }))
-      .filter(({ d }) => d && !d.questItem && d.price != null)
-      .map(({ e, d }) => ({ id: d.id, name: d.name, image: d.image, glow: d.glow, value: sellValue(d), qty: e.qty }));
-    const refresh = () => ui.refreshDialogGrid({
-      playerGold: stats.gold, vendorGold: npc.gold,
-      items: mode === 'buy' ? buildBuy() : buildSell(),
-    });
-    ui.showDialogGrid({
-      kind: mode,
-      items: mode === 'buy' ? buildBuy() : buildSell(),
-      playerGold: stats.gold,
-      vendorGold: npc.gold ?? 0,
-      emptyText: mode === 'buy' ? 'Nothing for sale right now.' : 'You have nothing to sell.',
-      // Buy/Sell from the item's dropdown. Money changes hands BOTH ways: a
-      // purchase moves the price into the vendor's purse; a sale pays out of
-      // it (and can't happen if the vendor's short). addItem/removeItem run
-      // silent so only the coin sound (from addGold/spendGold) plays.
-      onSelect: (id) => {
+    const sellList = () => inventory
+      .map((e) => ({ id: e.id, def: ITEMS[e.id], qty: e.qty }))
+      .filter(({ def }) => def && !def.questItem && def.price != null)
+      .map((e) => ({ ...e, price: sellValue(e.def) }))
+      .sort(byKind);
+    // Roderick's menu is state-built (his lockbox quest + withShop), not the
+    // standard vendor menu.
+    const menu = () => (npc.id === 'roderick_vane' ? buildRoderickDialog() : buildVendorDialog(npc));
+    // Money changes hands BOTH ways: a purchase moves the price into the
+    // vendor's purse; a sale pays out of it (and can't happen if the vendor's
+    // short). addItem/removeItem run silent so only the coin sound plays.
+    function buy(id) {
+      const d = ITEMS[id];
+      const price = d ? buyPrice(npc, d) : 0;
+      if (!d || stats.gold < price) { audio.sfx(audio.SFX.denied); ui.toast('You can’t afford that.'); return; }
+      spendGold(price);
+      npc.gold = (npc.gold || 0) + price;
+      // Deplete resold stock first, then any limited base stock (infinite
+      // base stock has no counter to touch).
+      if ((npc.resale[id] ?? 0) > 0) npc.resale[id] -= 1;
+      else if (npc.stockLeft[id] !== undefined) npc.stockLeft[id] -= 1;
+      addItem(id, 1, true);
+      // Rodrigo hands the Infernal Glaive over himself (2026-12-02).
+      if (id === 'infernal_glaive' && npc.id === 'rodrigo_valdane') {
+        glaiveStage = 'bought';
+        ui.closeShop();
+        ui.showReceivedItem(d);
+        ui.updateDialogContent({ line: RODRIGO_SOLD, responses: ['Leave.'] });
+      }
+    }
+    function sell(id) {
+      const d = ITEMS[id];
+      if (!d || !inventory.find((e) => e.id === id)) return;
+      const value = sellValue(d);
+      if ((npc.gold || 0) < value) { audio.sfx(audio.SFX.denied); ui.toast('I haven’t the coin for that right now.'); return; }
+      removeItem(id, 1, true);
+      addGold(value);
+      npc.gold -= value;
+      if (!d.noResale) npc.resale[id] = (npc.resale[id] ?? 0) + 1; // now buyable from this vendor (not the Bag of Crowns: spent, gone)
+      if (d.failsQuest && questStatus(d.failsQuest) === 'active') failQuest(d.failsQuest);
+    }
+    ui.openShop({
+      vendor: npc,
+      tab: mode,
+      list: (tab) => (tab === 'buy' ? buyList() : sellList()),
+      item: (id, tab) => {
         const d = ITEMS[id];
-        if (mode === 'buy') {
-          const price = d ? buyPrice(npc, d) : 0;
-          if (!d || stats.gold < price) { audio.sfx(audio.SFX.denied); ui.toast('You can’t afford that.'); return; }
-          spendGold(price);
-          npc.gold = (npc.gold || 0) + price;
-          // Deplete resold stock first, then any limited base stock (infinite
-          // base stock has no counter to touch).
-          if ((npc.resale[id] ?? 0) > 0) npc.resale[id] -= 1;
-          else if (npc.stockLeft[id] !== undefined) npc.stockLeft[id] -= 1;
-          addItem(id, 1, true);
-          ui.showReceivedItem(d);
-          // Rodrigo hands the Infernal Glaive over himself (2026-12-02).
-          if (id === 'infernal_glaive' && npc.id === 'rodrigo_valdane') {
-            glaiveStage = 'bought';
-            requestAutosave();
-            refresh(); // update both purses before the grid closes
-            ui.leaveDialogGrid({ line: RODRIGO_SOLD, responses: ['Leave.'] });
-            return;
-          }
-        } else {
-          if (!d || !inventory.find((e) => e.id === id)) return;
-          const value = sellValue(d);
-          if ((npc.gold || 0) < value) { audio.sfx(audio.SFX.denied); ui.toast('I haven’t the coin for that right now.'); return; }
-          removeItem(id, 1, true);
-          addGold(value);
-          npc.gold -= value;
-          if (!d.noResale) npc.resale[id] = (npc.resale[id] ?? 0) + 1; // now buyable from this vendor (not the Bag of Crowns: spent, gone)
-          ui.showGaveItem(d);
-          if (d.failsQuest && questStatus(d.failsQuest) === 'active') failQuest(d.failsQuest);
-        }
-        refresh();
+        const view = { name: d.name, image: d.image, glow: d.glow, desc: d.description, effects: effectLinesFor(d) };
+        const worn = d.slot && equipment[d.slot] === id && inventory.find((e) => e.id === id)?.qty === 1;
+        if (tab === 'sell' && worn) view.note = 'Equipped';
+        return view;
       },
-      // Inspect from the dropdown — toast the item's catalog description.
-      onInspect: (id) => { const d = ITEMS[id]; if (d) ui.showItemInspect(d.description || d.name, statLineFor(d)); },
-      // Escape backs out of the grid — restore the Buy/Sell/Leave response
-      // list in the same dialog window (updateDialogContent swaps content
-      // without closing/reopening, same mechanism the goBack/thankYou flows
-      // already use elsewhere).
-      // Roderick's menu is state-built (his lockbox quest + withShop), not the
-      // standard vendor menu: rebuilding it with buildVendorDialog read his
-      // missing npc.dialog and threw, stranding the dialog (fixed 2026-10-12).
-      onBack: () => ui.updateDialogContent(npc.id === 'roderick_vane' ? buildRoderickDialog() : buildVendorDialog(npc)),
+      purses: () => ({ player: stats.gold, vendor: npc.gold || 0 }),
+      onTrade: (tab, id) => (tab === 'buy' ? buy(id) : sell(id)),
+      onBack: () => ui.updateDialogContent(menu()), // a trade can change it
     });
   }
 
@@ -5068,7 +5071,6 @@ async function boot() {
   function syncMirelleQuestText() {
     const run = MIRELLE_RUNS[mirelleStage - 1];
     if (run && QUESTS.vegetable_delivery) QUESTS.vegetable_delivery.description = run.quest;
-    ui.updateQuestsPanel(quests, QUESTS);
   }
 
   function buildMirelleDialog() {
@@ -5320,6 +5322,58 @@ async function boot() {
       responses: ['What do you want, exactly?', 'Tell me more about chestnuts.', 'Leave.'],
       responseEffects: [{ mateoOffer: true }, { mateoLecture: true }, null],
     };
+  }
+
+  // ---- Wendell Quillfeather (B3, reworked 2026-12-17, Danny) ----
+  // A poet and philosopher with far more to say than he can write down: his
+  // last quill split. Three feathers (Lily's gull shed five round Tidewrack)
+  // for a few gold and a Magic Potion. He used to sell books and maps.
+  const WENDELL_FEATHERS = 3;
+  const WENDELL_GOLD = 6;
+  const WENDELL_POEMS = [
+    'This one is called “On Doors.”\nI stood before a door today\nand wondered which of us was shut.\nIt had a handle. I had none.\nI knocked. I do not know for what.',
+    'An ode. To a turnip.\nO turnip, buried, cold and round,\nyou never asked to leave the ground.\nThey hauled you up to face the sky.\nMost mornings, turnip, so am I.',
+    '“The Moon Owes Rent.”\nThe moon has never paid a bill\nand hangs above the city still.\nI told my landlord this. Alas,\nthe moon, he says, does not break glass.',
+  ];
+  // The last poem only gets its ending once he has something to write it with.
+  const WENDELL_LEAF = 'This is the good one. Listen.\nThe last leaf held the autumn through\nand told the branch, “I’ll fall when I…”\nAnd that is where the quill broke.';
+  const WENDELL_LEAF_DONE = 'It’s finished! Listen.\nThe last leaf held the autumn through\nand told the branch, “I’ll fall when I want to.”\nIt fell that night. But, to be fair,\nit had its reasons, in the air.';
+  const WENDELL_THOUGHTS = [
+    'I have been watching the east gate. Everyone who leaves calls goodbye, and everyone who comes in says nothing at all. I think arriving must be the lonelier of the two. I meant to write that down.',
+    'If a thing is lost and nobody misses it, is it lost, or is it resting? I put the question to the town crier. He told me to write it down. With what, sir? With what?',
+    'A wall keeps out what’s outside. It also keeps in what’s inside. I said so to the guards, and they told me yes, that’s how walls work. I have never met a trade with less curiosity.',
+    'They say the court wizard took the princess. Everyone says it, in the same words, in the same order. I have written a great many lines in my life, friend, and I know the sound of one that’s been copied out.',
+  ];
+  let wendellPoem = 0, wendellThought = 0, wendellMet = false; // just for this sitting; nothing to save
+  function buildWendellDialog(returning = false) {
+    const status = questStatus('wendell_quills');
+    const have = inventory.find((it) => it.id === 'feather')?.qty || 0;
+    let line, ask = null;
+    if (status === 'completed') {
+      line = 'Two ballads and half a theory of doors since I saw you last! I ran out of paper on Tuesday and I’ve started on the walls. You’re in the second ballad. I made you taller.';
+    } else if (status === 'active') {
+      if (have >= WENDELL_FEATHERS) {
+        line = 'Don’t tell me. No, do tell me. Are those feathers?';
+        ask = ['Here are your three feathers.', { wendellTurnIn: true }];
+      } else {
+        line = have
+          ? `${have === 1 ? 'One feather' : 'Two feathers'}! I could write ${have === 1 ? 'a couplet' : 'a sonnet'} with that. But I know myself. Bring me three, or I’ll only be back where I started by supper.`
+          : 'Forgive me if I mutter. I’ve had the same couplet going round under my breath since you left, and if I stop it dies. No feathers yet?';
+      }
+    } else {
+      line = wendellMet
+        ? 'You again! I had a thought about you. It was a good one, too. It went out by the window about an hour ago.'
+        : 'Wait. Don’t move. You’ve just given me a line. “A stranger stood where the light was going…” And it’s gone. Gone! Wendell Quillfeather, friend. Poet, philosopher, and at this moment neither, for want of a quill.';
+      ask = ['What happened to your quills?', { wendellOffer: true }];
+    }
+    if (returning) line = 'Go on, then. I’m listening. I’m also thinking, but I can do both.';
+    wendellMet = true;
+    const rows = [];
+    // He can't read Lily's stone, but he knows who can.
+    if (nkemiStone === 'none' && inventory.some((it) => it.id === 'mysterious_rock')) rows.push(['Can you read this stone?', { followUp: WENDELL_ROCK_LINE }]);
+    if (ask) rows.push(ask);
+    rows.push(['Read me a poem.', { wendellPoem: true }], ['What’s on your mind?', { wendellThought: true }], ['Leave.', null]);
+    return { line, responses: rows.map((r) => r[0]), responseEffects: rows.map((r) => r[1]) };
   }
 
   function buildTobyDialog() {
@@ -5598,6 +5652,7 @@ async function boot() {
     else if (npc.id === 'abena_stoneward') dialog = buildAbenaDialog(npc);
     else if (npc.id === 'bastian_crowe') dialog = buildBastianDialog(npc);
     else if (npc.id === 'mateo_avellaneda') dialog = buildMateoDialog();
+    else if (npc.id === 'wendell_quillfeather') dialog = buildWendellDialog();
     else if (npc.id === 'bramblekin_chief') dialog = buildChiefDialog();
     else if (npc.bramblekin) dialog = buildBramblekinDialog(npc);
     else if (npc.vendor) dialog = buildVendorDialog(npc); // adds its own chatter
@@ -6988,8 +7043,6 @@ async function boot() {
       if (['Enter', ' '].includes(e.key)) { e.preventDefault(); continueFromDeath(); }
       return;
     }
-    // The map viewer takes every key; Escape closes it (2026-12-02).
-    if (ui.isMapViewOpen()) { e.preventDefault(); if (e.key === 'Escape') ui.closeMapView(); return; }
     // Fast travel in progress: swallow everything until the fade-in finishes.
     if (fastTraveling) { e.preventDefault(); return; }
     // Save modal open: it takes every key (arrows pick, Space/Enter confirm, Esc = No).

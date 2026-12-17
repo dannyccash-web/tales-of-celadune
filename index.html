@@ -106,179 +106,111 @@
         </div>
       </div>
 
+      <!-- Dialogue (2026-12-17): one window along the bottom. The portrait (or a
+           room's contents) on the left, the name and line in the middle, the
+           replies on the right. #dialog-item is the pop-out above it when an
+           item changes hands. Drawn by js/ui.js. -->
       <div id="dialog" class="hidden">
-        <div class="dialog-box" id="dialog-npc">
-          <!-- Name + title sit ABOVE the window frame for ALL dialogue
-               (2026-07-22, Danny — unified with the vendor layout so every
-               conversation reads the same way). #vendor-gold shows only for
-               vendors; #dialog.vendor also flips the portrait to the left. -->
-          <div id="dialog-header">
-            <div class="dialog-header-text">
-              <h2 id="dialog-name">Mirelle</h2>
-              <h3 id="dialog-role">FARM OWNER</h3>
-            </div>
-            <div id="vendor-gold" class="hidden"><span id="vendor-gold-value">0</span><span class="coin"></span></div>
-          </div>
-          <div id="portrait-frame">
-            <img id="dialog-portrait" src="assets/images/Mirelle_Portrait.png" alt="">
-          </div>
-          <!-- Unoccupied-building dialog (ui.openDialog with isPlace: true)
-               shows this in the portrait's slot instead — a "Contents"
-               headline + stacked item list, e.g. "Your House". -->
-          <div id="dialog-contents" class="hidden">
-            <h4 id="contents-heading">Contents</h4>
-            <ul id="contents-list"></ul>
-          </div>
-          <div class="dialog-text">
+        <div class="dialog-box" id="dialog-window">
+          <div id="portrait-frame"><img id="dialog-portrait" src="" alt=""></div>
+          <div id="dialog-contents" class="hidden"></div>
+          <div id="dialog-text">
+            <h2 id="dialog-name"></h2>
+            <h3 id="dialog-role"></h3>
             <p id="dialog-line"></p>
-            <!-- Vendor Buy/Sell grid (2026-07-16): for a vendor, picking Buy
-                 or Sell (an ordinary dialogue response) hides the greeting
-                 line above and shows this grid in its place — right beside the
-                 portrait, inside the same dialogue window. Portrait sits on
-                 the LEFT for vendors (see #dialog.vendor in style.css). -->
-            <div id="dialog-shop" class="hidden">
-              <div id="dialog-shop-label" class="section-subhead"></div>
-              <div id="dialog-shop-grid" class="item-grid"></div>
+          </div>
+          <div id="dialog-replies">
+            <svg id="dialog-arrow" width="46" height="28" viewBox="0 0 64 40" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <linearGradient id="goldgrad" x1="0" y1="1" x2="1" y2="0">
+                  <stop offset="0" stop-color="#6b4f28"/>
+                  <stop offset="0.55" stop-color="#c9a45c"/>
+                  <stop offset="1" stop-color="#eed694"/>
+                </linearGradient>
+              </defs>
+              <g stroke="url(#goldgrad)" stroke-width="2" fill="none" stroke-linejoin="miter">
+                <path d="M9 13 L16 20 L9 27 L2 20 Z"/>
+                <path d="M4 20 H42"/>
+                <path d="M24 5 L61 20 L24 35 Z"/>
+                <path d="M24 11 L45 20 L24 29"/>
+                <path d="M24 16 L34 20 L24 24"/>
+              </g>
+            </svg>
+            <div id="dialog-responses"></div>
+          </div>
+          <div id="dialog-item" class="hidden"></div>
+        </div>
+      </div>
+
+      <!-- Shop (2026-12-17): the Inventory's layout with a vendor in it. Opens
+           over their dialogue. Drawn by js/shop.js. -->
+      <div id="shop" class="hidden">
+        <div class="panel-box">
+          <div class="shop-left">
+            <h2 id="shop-name"></h2>
+            <h3 id="shop-role"></h3>
+            <div class="shop-portrait"><img id="shop-portrait" src="" alt=""></div>
+            <div class="inv-stats">
+              <div class="inv-stat"><div class="inv-stat-num"><span id="shop-gold-player"></span><span class="coin"></span></div><div class="inv-stat-label">Your gold</div></div>
+              <div class="inv-stat"><div class="inv-stat-num"><span id="shop-gold-vendor"></span><span class="coin"></span></div><div class="inv-stat-label" id="shop-vendor-label"></div></div>
             </div>
           </div>
-        </div>
-        <div class="dialog-box" id="dialog-response-box">
-          <svg id="dialog-arrow" width="64" height="40" viewBox="0 0 64 40" xmlns="http://www.w3.org/2000/svg">
-            <defs>
-              <linearGradient id="goldgrad" x1="0" y1="1" x2="1" y2="0">
-                <stop offset="0" stop-color="#6b4f28"/>
-                <stop offset="0.55" stop-color="#c9a45c"/>
-                <stop offset="1" stop-color="#eed694"/>
-              </linearGradient>
-            </defs>
-            <g stroke="url(#goldgrad)" stroke-width="2" fill="none" stroke-linejoin="miter">
-              <path d="M9 13 L16 20 L9 27 L2 20 Z"/>
-              <path d="M4 20 H42"/>
-              <path d="M24 5 L61 20 L24 35 Z"/>
-              <path d="M24 11 L45 20 L24 29"/>
-              <path d="M24 16 L34 20 L24 24"/>
-            </g>
-          </svg>
-          <div id="dialog-responses"></div>
-          <!-- While the vendor grid (top box) has focus, the response list is
-               hidden and this hint fills the response box instead. -->
-          <div id="dialog-shop-hint" class="hidden">&#8592;&#8594; Select&nbsp;&nbsp;·&nbsp;&nbsp;Space to trade&nbsp;&nbsp;·&nbsp;&nbsp;Esc to go back</div>
-          <!-- Item-received reveal: hidden until ui.showReceivedItem() plays it.
-               Sits in the empty right side of the response box, under the
-               portrait, and animates down from that direction (see
-               @keyframes received-drop in style.css). Also used for vendor
-               trades — Buy = received, Sell = gave (showGaveItem). -->
-          <div id="dialog-received" class="hidden">
-            <div class="received-caret"></div>
-            <div class="received-label">Received</div>
-            <div class="received-frame"><img id="received-image" src="" alt=""></div>
-            <div class="received-name" id="received-name">Item Name</div>
+          <div class="inv-right">
+            <div class="inv-tabs" id="shop-tabs"></div>
+            <div class="inv-bag" id="shop-grid"></div>
+            <div class="inv-detail" id="shop-detail"></div>
           </div>
         </div>
       </div>
 
+      <!-- Menu (2026-12-17): Quests, Map (fast travel) and Settings. Drawn by
+           js/menu.js. Keep the key list in step with main.js's keydown handler. -->
       <div id="menu" class="hidden">
         <div class="panel-box">
-          <div class="panel-tabs">
-            <div class="panel-tab active" data-tab="travel">Travel</div>
-            <div class="panel-tab" data-tab="quests">Quests</div>
-            <div class="panel-tab" data-tab="stats">Stats</div>
-            <div class="panel-tab" data-tab="audio">Audio</div>
-            <div class="panel-tab" data-tab="controls">Controls</div>
+          <div class="inv-tabs" id="menu-tabs"></div>
+          <div class="menu-page" id="menu-quests">
+            <div class="menu-list" id="quest-list"></div>
+            <div class="quest-detail" id="quest-detail"></div>
           </div>
-          <div class="panel-content">
-            <!-- Fast travel (2026-10-10): one row per TOWN the player has
-                 visited (a scene carrying `travel` in its data). Rendered by
-                 ui.js's updateTravelPanel(); Space on a row opens the
-                 confirm box below, which sits over the whole panel. -->
-            <section class="tab-pane" data-pane="travel">
-              <div class="travel-list" id="travel-list">
-                <p class="quests-empty">You haven’t visited any towns yet.</p>
-              </div>
-            </section>
-            <section class="tab-pane hidden" data-pane="audio">
-              <div class="slider-row">
-                <span class="stat-label">Music</span>
+          <div class="menu-page hidden" id="menu-map">
+            <div class="map-frame">
+              <img src="assets/images/map_of_celadune.png" alt="Map of Celadune">
+              <div id="map-pins"></div>
+            </div>
+            <div class="map-side">
+              <div class="menu-cap">Travel to</div>
+              <div id="travel-list"></div>
+              <div class="inv-btn" id="btn-travel">Travel</div>
+            </div>
+          </div>
+          <div class="menu-page hidden" id="menu-settings">
+            <div class="menu-sound">
+              <div class="menu-cap">Sound</div>
+              <div class="slider-row" id="music-row">
+                <div class="slider-label">Music<span id="music-value">50%</span></div>
                 <div class="slider-track">
-                  <div class="bar"><div class="bar-bg"><div class="bar-fill volume" id="music-fill"></div></div></div>
+                  <div class="slider-fill" id="music-fill"></div>
                   <div class="slider-thumb" id="music-thumb"></div>
-                  <input type="range" min="0" max="100" value="50" id="music-slider" class="slider-input">
+                  <input type="range" min="0" max="100" value="50" id="music-slider" class="slider-input" aria-label="Music volume">
                 </div>
-                <span class="stat-value" id="music-value">50%</span>
               </div>
-              <div class="slider-row">
-                <span class="stat-label">Effects</span>
+              <div class="slider-row" id="sfx-row">
+                <div class="slider-label">Effects<span id="sfx-value">100%</span></div>
                 <div class="slider-track">
-                  <div class="bar"><div class="bar-bg"><div class="bar-fill volume" id="sfx-fill"></div></div></div>
+                  <div class="slider-fill" id="sfx-fill"></div>
                   <div class="slider-thumb" id="sfx-thumb"></div>
-                  <input type="range" min="0" max="100" value="100" id="sfx-slider" class="slider-input">
-                </div>
-                <span class="stat-value" id="sfx-value">100%</span>
-              </div>
-            </section>
-            <section class="tab-pane hidden" data-pane="stats">
-              <!-- Level/XP removed 2026-07-22 (Danny) — progression is
-                   gear-driven, not level-driven. Luck was removed 2026-11-17. -->
-              <div class="stat-row"><span class="stat-label">Attack</span><span class="stat-value" id="stat-attack">1</span></div>
-              <div class="stat-row"><span class="stat-label">Defense</span><span class="stat-value" id="stat-defense">1</span></div>
-              <div class="stat-row"><span class="stat-label">Speed</span><span class="stat-value" id="stat-speed">1</span></div>
-              <!-- Damage subsection (2026-09-11, Danny): what's equipped in
-                   each hand (or Unarmed) + its damage, plus Magic (no spell
-                   system yet) — populated by ui.js's updateDamagePanel(),
-                   called from main.js's refreshStatsPanel()/refreshDamagePanel(). -->
-              <div class="section-subhead">Damage</div>
-              <div class="damage-list" id="damage-list"></div>
-            </section>
-            <section class="tab-pane hidden" data-pane="quests">
-              <div class="quest-list" id="quest-list">
-                <p class="quests-empty" id="quests-empty">No quests yet.</p>
-              </div>
-            </section>
-            <!-- Controls (2026-07-10): static, read-only reference — like
-                 Stats/Quests it has no Level-1 interactive content, so the
-                 existing panel keyboard nav covers it with no JS changes.
-                 Keep these rows in sync with main.js's keydown handler. -->
-            <section class="tab-pane hidden" data-pane="controls">
-              <div class="controls-list">
-                <div class="control-row">
-                  <span class="control-keys">
-                    <span class="key-cap">&#8593;</span><span class="key-cap">&#8595;</span><span class="key-cap">&#8592;</span><span class="key-cap">&#8594;</span>
-                  </span>
-                  <span class="control-desc">Move. In menus and battle, moves the selection.</span>
-                </div>
-                <div class="control-row">
-                  <span class="control-keys"><span class="key-cap">Space</span><span class="key-cap">Enter</span></span>
-                  <span class="control-desc">Interact — talk, take, enter doors, confirm a choice. Reveals the rest of a line of dialogue.</span>
-                </div>
-                <div class="control-row">
-                  <span class="control-keys"><span class="key-cap">Esc</span></span>
-                  <span class="control-desc">Step back — cancel, or back out one level of a menu.</span>
-                </div>
-                <div class="control-row">
-                  <span class="control-keys"><span class="key-cap">I</span></span>
-                  <span class="control-desc">Open and close the Inventory.</span>
-                </div>
-                <div class="control-row">
-                  <span class="control-keys"><span class="key-cap">M</span></span>
-                  <span class="control-desc">Open and close the Menu.</span>
-                </div>
-                <div class="control-row">
-                  <span class="control-keys"><span class="key-cap">S</span></span>
-                  <span class="control-desc">Save your game.</span>
+                  <input type="range" min="0" max="100" value="100" id="sfx-slider" class="slider-input" aria-label="Effects volume">
                 </div>
               </div>
-            </section>
-          </div>
-          <!-- Fast-travel confirmation (2026-10-10). Covers the whole menu
-               box while open; Left/Right (or Up/Down) pick Yes/No, Space
-               confirms, Escape backs out to the town list. -->
-          <div id="travel-confirm" class="hidden">
-            <div class="confirm-box">
-              <p id="travel-confirm-text">Travel to this town?</p>
-              <div class="confirm-buttons">
-                <button id="btn-travel-yes" class="menu-btn">Yes</button>
-                <button id="btn-travel-no" class="menu-btn">No</button>
-              </div>
+            </div>
+            <div class="menu-controls">
+              <div class="menu-cap">Controls</div>
+              <div class="control-row"><span class="control-keys"><span class="key-cap">&#8593;</span><span class="key-cap">&#8595;</span><span class="key-cap">&#8592;</span><span class="key-cap">&#8594;</span></span>Move, or change the selection</div>
+              <div class="control-row"><span class="control-keys"><span class="key-cap">Space</span><span class="key-cap">Enter</span></span>Talk, take, open, confirm</div>
+              <div class="control-row"><span class="control-keys"><span class="key-cap">Esc</span></span>Go back</div>
+              <div class="control-row"><span class="control-keys"><span class="key-cap">I</span></span>Inventory</div>
+              <div class="control-row"><span class="control-keys"><span class="key-cap">M</span></span>Menu</div>
+              <div class="control-row"><span class="control-keys"><span class="key-cap">S</span></span>Save your game</div>
             </div>
           </div>
         </div>
@@ -302,19 +234,9 @@
         </div>
       </div>
 
-      <!-- Vendor item dropdown (2026-07-16): opens under the focused tile in
-           the Buy/Sell grid. Primary action is "Buy" or "Sell" (set by ui.js),
-           then Inspect (toasts the item's description) and Cancel. Same
-           expand-from-tile styling as #item-popout. -->
-      <div id="vendor-popout">
-        <div class="popout-action" id="vendor-popout-trade" data-action="trade">Buy</div>
-        <div class="popout-action" data-action="inspect">Inspect</div>
-        <div class="popout-action" data-action="cancel">Cancel</div>
-      </div>
-
       <!-- Shared transient info banner (2026-07-16, Danny): matches the battle
            scene's top status window so every pop-up notice reads the same —
-           toasts (item found, door locked, an item's Inspect description...)
+           toasts (item found, door locked, potion drunk...)
            and quest add/complete notices all render here. Same nested-clip
            trapezoid recipe as #battle-status. -->
       <div id="toast" class="top-banner hidden">
@@ -392,13 +314,6 @@
            system exists yet, so this is the whole "penalty" for now). -->
       <!-- On death the screen fades to black over 2s (ui.startDeathFade) before
            the Game Over screen fades in on top (2026-07-31, Danny). -->
-      <!-- Map viewer (2026-12-02): the Map of Celadune, blown up over
-           everything when it's used or inspected from the Inventory. Escape
-           (or a click) closes it. ui.openMapView / closeMapView. -->
-      <div id="map-view" class="hidden">
-        <div class="map-view-frame"><img id="map-view-img" alt="Map of Celadune"></div>
-        <div class="map-view-hint">Esc to close</div>
-      </div>
       <div id="death-fade" class="hidden"></div>
       <!-- Fast travel fade (2026-10-10): to black, swap scenes, back from
            black. Its own element (not #death-fade) so hideGameOver can't

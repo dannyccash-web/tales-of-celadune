@@ -1,10 +1,14 @@
 // Layer 4: fixed UI — HUD, interaction hint, placeholder dialog, toasts.
 // Also handles scaling the 1920x1080 stage to fit the browser window.
 
+import { effectLinesFor } from './data/items.js';
+import { $, el, replay, applyGlow, applyItemGlow, itemImg, fxLine } from './dom.js';
 import { inventoryKey, openInventory, closeInventory } from './inventory.js';
+import { menuKey, openMenu, closeMenu } from './menu.js';
+import { isShopOpen, shopKey, closeShop } from './shop.js';
 export { updateItemsPanel, initInventory } from './inventory.js';
-
-const $ = (id) => document.getElementById(id);
+export { initMenu, setVolumeSlider } from './menu.js';
+export { openShop, closeShop } from './shop.js';
 
 export function fitStage() {
   const stage = $('stage');
@@ -41,24 +45,14 @@ export function setMagicBarVisible(visible) {
   $('magic-stat').classList.toggle('hidden', !visible);
 }
 
-// Flash + glow the health fill (remove/reflow/add pattern so it replays on
-// every hit, same trick as the dialog portrait's entrance animation). Call
-// this alongside updateHud() whenever the player takes damage.
-export function flashHealthDamage() {
-  const el = $('health-fill');
-  el.classList.remove('flash-damage');
-  void el.offsetWidth; // force reflow
-  el.classList.add('flash-damage');
-}
+// Flash + glow the health fill. Call this alongside updateHud() whenever the
+// player takes damage.
+export function flashHealthDamage() { replay($('health-fill'), 'flash-damage'); }
 
-// ---- Placeholder dialog (full dialog system comes later) ----
+// ---- Dialogue (one window along the bottom since 2026-12-17, Danny) ----
+// Portrait on the left, name and line in the middle, replies on the right.
 
-const RESPONSE_ROW_H = 53; // matches .response line-height
-const ARROW_BASE_TOP = 48; // first row, arrow vertically centered
-
-// mode: 'text' (normal line + response list) or 'grid' (a vendor's Buy/Sell
-// item grid has taken over the response box — see dialogGridState below).
-const dialogState = { open: false, selected: 0, npc: null, onClose: null, typing: false, mode: 'text', pages: [''], page: 0, pageResponses: [], paging: false };
+const dialogState = { open: false, selected: 0, npc: null, onClose: null, typing: false, pages: [''], page: 0, pageResponses: [], paging: false };
 
 // ---- Typewriter effect for the NPC's dialog line ----
 const TYPE_MS_PER_CHAR = 22;
@@ -90,27 +84,39 @@ function finishTyping() {
 }
 
 // ---- Paged dialogue (2026-07-19, Danny) ----
-// A long line is split into pages that fit the frame; the player reads a page,
+// A long line is split into pages that fit the window; the player reads a page,
 // picks "Continue" to advance, and the real response options only appear on the
-// final page. Split on sentence boundaries, packing sentences up to PAGE_CHARS.
-const PAGE_CHARS = 200;
+// final page. Pages are filled a sentence at a time, measured in the real
+// element, so a page is never taller than the space for it. A single sentence
+// that doesn't fit on its own breaks at a comma or dash if there is one.
+const LINE_BOTTOM = 322; // the line may run down to here inside the 350px window
+function fits(text) {
+  const line = $('dialog-line');
+  line.textContent = text.trim();
+  return line.offsetTop + line.offsetHeight <= LINE_BOTTOM;
+}
 function paginate(text) {
   if (!text) return [''];
   // Sentence = body + terminator(s) + any closing quotes/brackets + trailing
-  // space; the final `[^.!?]+` alt catches an un-terminated tail. Lossless by
-  // construction — the OLD regex (`[^.!?]+[.!?]*(?:\s+|$)`) silently DROPPED
-  // the last word of any sentence ending in a closer, e.g. `...that one.”`
-  // rendered as `...that ”`, which is the "dialogue cut off mid-sentence" bug
-  // (2026-07-20). Verified lossless across single/multi-page lines.
+  // space; the final `[^.!?]+` alt catches an un-terminated tail. Lossless.
   const sentences = text.match(/[^.!?]*[.!?]+[”’"')\]]*\s*|[^.!?]+/g) || [text];
   const pages = [];
   let cur = '';
   for (const s of sentences) {
-    if (cur && (cur + s).length > PAGE_CHARS) { pages.push(cur.trim()); cur = s; }
-    else cur += s;
+    if (fits(cur + s)) { cur += s; continue; }
+    if (cur) pages.push(cur);
+    cur = s;
+    while (!fits(cur)) {
+      const words = cur.split(/(?<=\s)/);
+      let n = words.length - 1;
+      while (n > 1 && !fits(words.slice(0, n).join(''))) n -= 1;
+      for (let i = n; i > n / 2; i--) if (/[,;:\u2014\u2026]\s*$/.test(words[i - 1])) { n = i; break; }
+      pages.push(words.slice(0, n).join(''));
+      cur = words.slice(n).join('');
+    }
   }
-  if (cur.trim()) pages.push(cur.trim());
-  return pages.length ? pages : [text];
+  if (cur.trim()) pages.push(cur);
+  return pages.map((p) => p.trim());
 }
 
 // Start showing a (possibly multi-page) line. `responses` are the REAL options,
@@ -137,10 +143,9 @@ function showDialogPage(animate = true) {
   dialogState.selected = 0;
   const shown = more ? ['Continue'] : dialogState.pageResponses;
   renderResponses(shown);
-  $('dialog-arrow').classList.toggle('hidden', !shown?.length);
-  // No options at all (a demon royal's "you're not leaving" line): the empty
-  // response frame is hidden too.
-  $('dialog-response-box').style.visibility = shown?.length ? '' : 'hidden';
+  // No options at all (a demon royal's "you're not leaving" line): the whole
+  // reply column is hidden.
+  $('dialog-replies').classList.toggle('empty', !shown?.length);
   refreshSelection();
 }
 
@@ -176,83 +181,47 @@ export function openDialog(npc, onClose, onResponse) {
   dialogState.used = new Set(); // responses picked this conversation
   dialogState.markUsed = false;
 
+  // Shown first: the line is split into pages by measuring it in place.
+  $('dialog').classList.remove('hidden');
   $('dialog-name').textContent = npc.name;
   $('dialog-role').textContent = npc.role || '';
 
-  // An unoccupied building (npc.isPlace, e.g. "Your House") has no portrait
-  // — that slot shows a "Contents" list instead, built once here since which
-  // mode is active doesn't change for the life of one open dialog. NPCs
-  // still get the usual slide-in-from-the-right portrait.
-  const portraitFrame = $('portrait-frame');
-  const contentsFrame = $('dialog-contents');
-  if (npc.noPortrait) {
-    // Text-only windows (B1's headstones, 2026-11-16): no picture at all.
-    portraitFrame.classList.add('hidden');
-    contentsFrame.classList.add('hidden');
-  } else if (npc.isPlace) {
-    portraitFrame.classList.add('hidden');
-    contentsFrame.classList.remove('hidden');
-    renderContentsList(npc.contents);
-  } else {
-    portraitFrame.classList.remove('hidden');
-    contentsFrame.classList.add('hidden');
-    // Portrait: slide in quickly from the right, fading 0% -> 100% opacity.
-    // Remove + reflow + re-add so the CSS animation replays on every open.
-    const portrait = $('dialog-portrait');
-    portrait.src = npc.portrait;
-    portrait.classList.remove('portrait-enter');
-    void portrait.offsetWidth; // force reflow
-    portrait.classList.add('portrait-enter');
+  // What stands on the left: a portrait; for an unoccupied building
+  // (npc.isPlace, e.g. "Your House") the things in the room; for a text-only
+  // window (npc.noPortrait: headstones, locked gates) nothing at all.
+  const bare = !!npc.noPortrait;
+  const isPlace = !bare && !!npc.isPlace;
+  $('dialog-window').classList.toggle('no-portrait', bare);
+  $('portrait-frame').classList.toggle('hidden', bare || isPlace);
+  $('dialog-contents').classList.toggle('hidden', !isPlace);
+  if (isPlace) renderContents(npc.contents);
+  else if (!bare) {
+    $('dialog-portrait').src = npc.portrait;
+    replay($('dialog-portrait'), 'portrait-enter'); // slides in from the left
   }
 
   beginPagedLine(npc.dialog.line, npc.dialog.responses);
 
-  // Name/title always live in the header above the box (dialog-name/dialog-role,
-  // set above — same for every dialog now). Vendors additionally get the
-  // portrait-on-the-left shop layout (see #dialog.vendor in style.css) and show
-  // their own gold in the header; everyone else keeps portrait-on-the-right and
-  // no gold readout.
-  const isVendor = !!npc.vendor;
-  $('dialog').classList.toggle('vendor', isVendor);
-  $('vendor-gold').classList.toggle('hidden', !isVendor);
-  if (isVendor) setVendorGold(npc.gold || 0);
-
   // Optional scene backdrop behind the dialog (e.g. the Bramblekin camp) —
   // cleared in closeDialog. Falsy npc.background = the usual dimmed world.
   setSceneBackdrop(npc.background);
-
-  // Defensive reset: a dialog always opens in text mode (greeting shown,
-  // grid + arrow shown, grid hidden), even if the last one was closed
-  // mid-shop-grid somehow (closeDialog() also resets this).
-  dialogState.mode = 'text';
-  $('dialog-line').classList.remove('hidden');
-  $('dialog-shop').classList.add('hidden');
-  $('dialog-arrow').classList.remove('hidden');
-  $('dialog-responses').classList.remove('hidden');
-
-  $('dialog').classList.remove('hidden');
-  refreshSelection();
 }
 
-// items: [{id, name}] — the "Contents" list shown in a place's dialog
-// (instead of a portrait). Re-called whenever an item is taken so the list
-// stays in sync with what's actually left in the room.
-function renderContentsList(items) {
-  const list = $('contents-list');
-  list.innerHTML = '';
-  if (!items || !items.length) {
-    const li = document.createElement('li');
-    li.className = 'contents-empty';
-    li.textContent = 'Nothing here.';
-    list.appendChild(li);
-    return;
-  }
+// What's left in a room: [{ name, image }], redrawn whenever something is taken.
+function renderContents(items) {
+  const root = $('dialog-contents');
+  root.innerHTML = '';
+  root.appendChild(el('div', 'menu-cap', 'Contents'));
+  if (!items?.length) { root.appendChild(el('p', 'menu-empty', 'Nothing here.')); return; }
+  const row = el('div', 'contents-row');
   items.forEach((item) => {
-    const li = document.createElement('li');
-    li.className = 'contents-item';
-    li.textContent = item.name;
-    list.appendChild(li);
+    const cell = el('div', 'contents-item');
+    const tile = el('div', 'inv-tile');
+    tile.appendChild(itemImg(item));
+    cell.append(tile, el('div', null, item.name));
+    row.appendChild(cell);
   });
+  root.appendChild(row);
 }
 
 function renderResponses(responses) {
@@ -274,15 +243,15 @@ function renderResponses(responses) {
 function refreshSelection() {
   const nodes = $('dialog-responses').querySelectorAll('.response');
   nodes.forEach((el, i) => el.classList.toggle('selected', i === dialogState.selected));
-  $('dialog-arrow').style.top = `${ARROW_BASE_TOP + dialogState.selected * RESPONSE_ROW_H}px`;
+  // The gold arrow slides to the middle of the selected reply (replies can
+  // wrap onto two lines). Both live in #dialog-replies.
+  const cur = nodes[dialogState.selected];
+  if (cur) $('dialog-arrow').style.top = `${cur.offsetTop + cur.offsetHeight / 2 - 14}px`;
 }
 
 export function dialogKey(key) {
   if (!dialogState.open) return;
-  // The vendor Buy/Sell grid takes over the response box's keyboard focus
-  // entirely while open — Left/Right move the tile selection, Space trades,
-  // Escape returns to the Buy/Sell/Leave response list (not a full close).
-  if (dialogState.mode === 'grid') { dialogGridKey(key); return; }
+  if (isShopOpen()) { shopKey(key); return; } // the shop sits over the dialogue
   // Count from what's actually rendered — mid-page that's just "Continue" (1),
   // otherwise the real response list.
   const count = $('dialog-responses').querySelectorAll('.response').length || 1;
@@ -363,7 +332,7 @@ export function updateDialogContent(content) {
   // typewriter (a place's static description that didn't change isn't re-typed,
   // per the 2026-07-09 fix) but pagination applies either way.
   beginPagedLine(line, responses, lineChanged);
-  if (contents) renderContentsList(contents);
+  if (contents) renderContents(contents);
 }
 
 // Exported 2026-09-18 so main.js can close the dialog with no player input —
@@ -375,66 +344,34 @@ export function closeDialog() {
   dialogState.typing = false;
   dialogState.open = false;
   $('dialog').classList.add('hidden');
-  $('dialog-response-box').style.visibility = '';
-  const received = $('dialog-received');
   clearTimeout(transferTimer);
-  received.classList.add('hidden');
-  received.classList.remove('received-enter');
-  received.classList.remove('gave');
-  // A vendor visit that ends mid-grid (e.g. the player just walks off — Esc
-  // in grid mode only backs out one level, so this is the only other way to
-  // leave a grid open) shouldn't leave stale state for the next dialog.
-  dialogGridState.open = false;
-  dialogGridState.popoutOpen = false;
-  $('vendor-popout').classList.remove('open');
-  dialogState.mode = 'text';
-  $('dialog-shop').classList.add('hidden');
-  $('dialog-line').classList.remove('hidden');
-  $('dialog-arrow').classList.remove('hidden');
-  $('dialog-responses').classList.remove('hidden');
-  $('dialog').classList.remove('vendor');
-  $('vendor-gold').classList.add('hidden');
+  $('dialog-item').classList.add('hidden');
+  closeShop();
   setSceneBackdrop(null);
   if (dialogState.onClose) dialogState.onClose();
 }
 
-// Item-transfer reveal, both directions (2026-07-10): RECEIVED (caret
-// pointing down, block drops in from above — the item "arriving") and GAVE
-// (caret pointing up, block rises in from below — the item "leaving", e.g.
-// feeding Gaffer his corn). One shared element/#dialog-received block; the
-// .gave class flips the caret and the entrance animation. Caller is
-// responsible for actually mutating inventory state first — this is purely
-// the visual beat.
+// Item-transfer pop-out above the dialogue window: RECEIVED (drops in, with
+// what the item does) and GAVE (rises out of the window). Purely the visual
+// beat; the caller has already changed the inventory. It clears itself even if
+// the dialogue stays open (2026-07-17, Danny).
 let transferTimer = null;
-function showItemTransfer(itemDef, mode) {
-  $('received-image').src = itemDef.image;
-  applyItemGlow($('received-image'), itemDef);
-  $('received-image').alt = itemDef.name;
-  $('received-name').textContent = itemDef.name;
-  const el = $('dialog-received');
-  el.classList.toggle('gave', mode === 'gave');
-  el.querySelector('.received-label').textContent = mode === 'gave' ? 'Gave' : 'Received';
-  el.classList.remove('hidden');
-  el.classList.remove('received-enter');
-  void el.offsetWidth; // force reflow so the animation replays
-  el.classList.add('received-enter');
-  // The reveal is a brief beat, not a persistent panel — clear it after ~3s
-  // even if the dialog stays open (2026-07-17, Danny).
+function showItemTransfer(def, gave) {
+  const card = $('dialog-item');
+  card.innerHTML = '';
+  const tile = el('div', 'inv-tile');
+  tile.appendChild(itemImg(def));
+  const text = el('div');
+  text.append(el('div', 'menu-cap', gave ? 'Gave' : 'Received'), el('div', 'dialog-item-name', def.name));
+  if (!gave) effectLinesFor(def).forEach((fx) => text.appendChild(fxLine(fx)));
+  card.append(tile, text);
+  card.classList.remove('hidden', 'item-received', 'item-gave');
+  replay(card, gave ? 'item-gave' : 'item-received');
   clearTimeout(transferTimer);
-  transferTimer = setTimeout(() => {
-    el.classList.add('hidden');
-    el.classList.remove('received-enter');
-    el.classList.remove('gave');
-  }, 3000);
+  transferTimer = setTimeout(() => card.classList.add('hidden'), gave ? 3000 : 5000);
 }
-
-export function showReceivedItem(itemDef) {
-  showItemTransfer(itemDef, 'received');
-}
-
-export function showGaveItem(itemDef) {
-  showItemTransfer(itemDef, 'gave');
-}
+export const showReceivedItem = (def) => showItemTransfer(def, false);
+export const showGaveItem = (def) => showItemTransfer(def, true);
 
 // ---- Info banner (shared, 2026-07-16) ----
 // One top banner (battle-status styled) for every transient notice. `gold`
@@ -473,43 +410,6 @@ function showBanner(text, { ms = 2500, gold = false } = {}) {
 
 export function toast(message, ms = 2500) {
   showBanner(message, { ms });
-}
-
-// Inspect a piece of gear (2026-07-22): the description, then its stat modifier
-// on a second line — beneficial in green, detrimental in red, mirroring how
-// combat colors +N/−N damage. `statLine` is items.js's statLineFor() output
-// (e.g. "2 DMG", "+1 DEF", "+1 ATK / +2 DEF", "-1 DEF"); null/omitted = just
-// the description (non-gear items).
-// ---- Map viewer (2026-12-02) ----
-export function openMapView(src) {
-  $('map-view-img').src = src;
-  $('map-view').classList.remove('hidden');
-  $('map-view').onclick = closeMapView; // a click closes it too
-}
-export function closeMapView() { $('map-view').classList.add('hidden'); }
-export function isMapViewOpen() { return !$('map-view').classList.contains('hidden'); }
-
-export function showItemInspect(description, statLine) {
-  const txt = $('toast-text');
-  txt.classList.remove('banner-gold');
-  txt.textContent = '';
-  txt.appendChild(document.createTextNode(description || ''));
-  if (statLine) {
-    txt.appendChild(document.createElement('br'));
-    const wrap = document.createElement('span');
-    wrap.className = 'item-mod';
-    // Each "+1 ATK" / "2 DMG" segment (slash-separated) colored by sign:
-    // a leading minus = detrimental (red), everything else beneficial (green).
-    statLine.split(/\s*\/\s*/).forEach((seg, i) => {
-      if (i) wrap.appendChild(document.createTextNode('   '));
-      const span = document.createElement('span');
-      span.className = /^-\s*\d/.test(seg.trim()) ? 'mod-neg' : 'mod-pos';
-      span.textContent = seg.trim();
-      wrap.appendChild(span);
-    });
-    txt.appendChild(wrap);
-  }
-  revealBanner(5500); // 5.5s: two seconds longer again (2026-11-21, Danny)
 }
 
 // Quest lifecycle events use the same banner, gold-styled as their own beat.
@@ -560,49 +460,6 @@ export function showCatch(itemDef, caption) {
   toast(caption || `You caught: ${itemDef.name}!`);
 }
 
-// ---- Vendor Buy/Sell grid (2026-07-15, expanded 2026-07-16) ----
-// Part of the dialogue window itself: picking "Buy" or "Sell" (an ordinary
-// dialogue response, see main.js's buildVendorDialog) calls showDialogGrid(),
-// which swaps the greeting (top box, right of the portrait) for the item
-// grid. The Buy/Sell/Leave choices stay visible in the response box; the grid
-// just takes keyboard focus (the response arrow hides). Navigation is true 2D
-// (arrows move a lit selection across rows/columns); Space opens a per-item
-// dropdown (#vendor-popout: Buy/Sell · Inspect · Cancel). main.js owns the
-// gold/inventory mutation via onSelect and re-hands fresh lists to
-// refreshDialogGrid; ui.js is presentation + nav only.
-const dialogGridState = {
-  open: false, kind: 'buy', items: [], playerGold: 0, vendorGold: 0,
-  focus: 0, cols: 1, emptyText: '',
-  onSelect: null, onInspect: null, onBack: null,
-  popoutOpen: false, popoutFocus: 0,
-};
-
-export function isDialogGridOpen() { return dialogGridState.open; }
-
-// An enchanted weapon carries a `glow` colour (items.js's generator). Any place
-// an item's image is shown runs it through here, so the glow follows the item
-// into the inventory grid, the received/gave reveals, the popout and the shop
-// grid without each of those needing to know about enchanting. A plain item
-// clears the filter, so re-using an <img> element can't leave a stale glow.
-//
-// 2026-10-13 (Danny): the glow now PULSES slowly. The colour rides on a CSS
-// custom property (--glow) and the .enchant-glow class runs the shared
-// `enchant-pulse` keyframes (style.css), so every enchanted item — and every
-// enemy currently under an enchantment's effect (setEnemyGlow) — breathes in
-// step with the same animation.
-function applyGlow(el, color) {
-  if (!el) return;
-  el.style.filter = '';
-  if (color) {
-    el.style.setProperty('--glow', color);
-    el.classList.add('enchant-glow');
-  } else {
-    el.style.removeProperty('--glow');
-    el.classList.remove('enchant-glow');
-  }
-}
-export function applyItemGlow(img, def) { applyGlow(img, def?.glow || null); }
-
 // An enemy hit by an enchanted weapon glows in that enchantment's colour for
 // as long as the effect lasts (main.js sets/clears enemy.statusGlow and calls
 // this; renderBattleEnemies re-applies it whenever the slots are rebuilt).
@@ -622,522 +479,34 @@ function fillStatusTag(tag, enemy) {
   if (enemy.burning) add('Burning', 'st-burning');
 }
 
-export function showDialogGrid({ kind, items, playerGold, vendorGold, emptyText, onSelect, onInspect, onBack }) {
-  Object.assign(dialogGridState, {
-    open: true, kind: kind || 'buy', items: items || [],
-    playerGold: playerGold || 0, vendorGold: vendorGold || 0,
-    emptyText: emptyText || '', onSelect, onInspect, onBack,
-    focus: 0, popoutOpen: false, popoutFocus: 0,
-  });
-  dialogState.mode = 'grid';
-  $('dialog-shop-label').textContent = kind === 'sell' ? 'Sell' : 'Buy';
-  // Top box: grid takes the greeting's place. Bottom box: responses stay put,
-  // but the arrow hides since focus is on the grid now.
-  $('dialog-line').classList.add('hidden');
-  $('dialog-shop').classList.remove('hidden');
-  $('dialog-arrow').classList.add('hidden');
-  setVendorGold(dialogGridState.vendorGold);
-  renderDialogGrid();
-}
-
-function setVendorGold(g) {
-  const el = $('vendor-gold-value');
-  if (el) el.textContent = Number(g).toLocaleString();
-}
-
-function affordable(it) {
-  return dialogGridState.kind === 'buy'
-    ? dialogGridState.playerGold >= it.price      // player can pay
-    : dialogGridState.vendorGold >= it.value;     // vendor can pay
-}
-
-function renderDialogGrid() {
-  const items = dialogGridState.items;
-  if (dialogGridState.focus >= items.length) dialogGridState.focus = Math.max(0, items.length - 1);
-  const grid = $('dialog-shop-grid');
-  grid.innerHTML = '';
-  if (!items.length) {
-    const p = document.createElement('p');
-    p.className = 'items-empty';
-    p.textContent = dialogGridState.emptyText;
-    grid.appendChild(p);
-    return;
-  }
-  items.forEach((it, i) => {
-    const tile = buildDialogGridTile(it, i);
-    tile.classList.toggle('focused', i === dialogGridState.focus);
-    grid.appendChild(tile);
-  });
-  measureGridCols();
-}
-
-// Column count = how many tiles share the first tile's offsetTop. Needed for
-// up/down (±cols) 2D navigation, since the grid is auto-fill and the count
-// depends on the rendered width.
-function measureGridCols() {
-  const tiles = $('dialog-shop-grid').querySelectorAll('.item-tile');
-  if (!tiles.length) { dialogGridState.cols = 1; return; }
-  const top0 = tiles[0].offsetTop;
-  let cols = 0;
-  for (const t of tiles) { if (t.offsetTop === top0) cols++; else break; }
-  dialogGridState.cols = Math.max(1, cols);
-}
-
-function buildDialogGridTile(it, i) {
-  const buying = dialogGridState.kind === 'buy';
-  const tile = document.createElement('div');
-  tile.className = 'item-tile';
-  // No affordability dimming (2026-07-16, Danny): every tile looks the same;
-  // trying to buy/sell what can't be afforded just fires the top info banner
-  // (main.js's onSelect guards) instead of screening the item back.
-  const frame = document.createElement('div');
-  frame.className = 'item-frame';
-  const img = document.createElement('img');
-  img.className = 'item-image';
-  img.src = it.image; img.alt = it.name; applyItemGlow(img, it);
-  frame.appendChild(img);
-  const label = document.createElement('div');
-  label.className = 'item-label';
-  label.textContent = it.name;
-  // Show a quantity in parentheses only for 2+ (Danny, 2026-07-23) — a lone
-  // item gets no "(1)". Applies to both grids: sell = the player's own count,
-  // buy = the vendor's remaining stock (finite items only; Infinity = unbounded).
-  if (it.qty != null && it.qty !== Infinity && it.qty > 1) {
-    const qty = document.createElement('span'); qty.className = 'item-qty'; qty.textContent = ` (${it.qty})`;
-    label.appendChild(qty);
-  }
-  const price = document.createElement('div');
-  price.className = 'item-price';
-  price.textContent = String(buying ? it.price : it.value);
-  tile.appendChild(frame);
-  tile.appendChild(label);
-  tile.appendChild(price);
-  tile.addEventListener('mouseenter', () => { if (!dialogGridState.popoutOpen) { dialogGridState.focus = i; refreshDialogGridFocus(); } });
-  tile.addEventListener('click', () => { dialogGridState.focus = i; refreshDialogGridFocus(); openVendorPopout(); });
-  return tile;
-}
-
-function refreshDialogGridFocus() {
-  const tiles = $('dialog-shop-grid').querySelectorAll('.item-tile');
-  tiles.forEach((el, i) => el.classList.toggle('focused', i === dialogGridState.focus));
-  const cur = tiles[dialogGridState.focus];
-  if (cur) cur.scrollIntoView({ block: 'nearest' });
-}
-
-// Called by main.js after a trade — repaint with the new gold + item list.
-// Keeps the current selection where possible.
-export function refreshDialogGrid({ items, playerGold, vendorGold } = {}) {
-  if (items) dialogGridState.items = items;
-  if (playerGold != null) dialogGridState.playerGold = playerGold;
-  if (vendorGold != null) { dialogGridState.vendorGold = vendorGold; setVendorGold(vendorGold); }
-  if (dialogGridState.open) renderDialogGrid();
-}
-
-// ---- The per-item dropdown (#vendor-popout) ----
-function vendorPopoutActionEls() {
-  return Array.from(document.querySelectorAll('#vendor-popout .popout-action'))
-    .filter((el) => !el.classList.contains('disabled'));
-}
-
-function openVendorPopout() {
-  const it = dialogGridState.items[dialogGridState.focus];
-  if (!it) return;
-  const buying = dialogGridState.kind === 'buy';
-  const trade = $('vendor-popout-trade');
-  trade.textContent = buying ? 'Buy' : 'Sell';
-  // Buy/Sell is always selectable — affordability is checked when confirmed,
-  // and an unaffordable attempt just fires the top info banner (main.js's
-  // onSelect), rather than greying the action out here.
-  trade.classList.remove('disabled');
-  const tile = $('dialog-shop-grid').querySelectorAll('.item-tile')[dialogGridState.focus];
-  positionVendorPopout(tile);
-  dialogGridState.popoutOpen = true;
-  dialogGridState.popoutFocus = 0;
-  $('vendor-popout').classList.add('open');
-  refreshVendorPopoutFocus();
-}
-
-function closeVendorPopout() {
-  dialogGridState.popoutOpen = false;
-  $('vendor-popout').classList.remove('open');
-}
-
-function refreshVendorPopoutFocus() {
-  const enabled = vendorPopoutActionEls();
-  document.querySelectorAll('#vendor-popout .popout-action').forEach((el) => el.classList.remove('focused'));
-  enabled.forEach((el, i) => el.classList.toggle('focused', i === dialogGridState.popoutFocus));
-}
-
-function runVendorPopoutAction(action) {
-  const it = dialogGridState.items[dialogGridState.focus];
-  closeVendorPopout();
-  if (!it) return;
-  if (action === 'trade') { if (dialogGridState.onSelect) dialogGridState.onSelect(it.id); }
-  else if (action === 'inspect') { if (dialogGridState.onInspect) dialogGridState.onInspect(it.id); }
-  // 'cancel' just closes.
-}
-
-// Same screen-space -> stage-space conversion as the inventory popout, since
-// #vendor-popout also lives inside the CSS-scaled #ui. Positioned flush under
-// the focused tile.
-function positionVendorPopout(anchorEl) {
-  if (!anchorEl) return;
-  const stageRect = $('stage').getBoundingClientRect();
-  const tileRect = anchorEl.getBoundingClientRect();
-  const scale = stageRect.width / 1920;
-  const pop = $('vendor-popout');
-  pop.style.left = `${(tileRect.left - stageRect.left) / scale}px`;
-  pop.style.top = `${(tileRect.bottom - stageRect.top) / scale}px`;
-  pop.style.width = `${tileRect.width / scale}px`;
-}
-
-function dialogGridKey(key) {
-  // Dropdown open: it owns the keys (up/down between actions, Space confirm,
-  // Escape closes just the dropdown back to the grid).
-  if (dialogGridState.popoutOpen) {
-    const acts = vendorPopoutActionEls();
-    if (key === 'Escape') { closeVendorPopout(); return; }
-    if (key === 'ArrowUp') { dialogGridState.popoutFocus = (dialogGridState.popoutFocus + acts.length - 1) % acts.length; refreshVendorPopoutFocus(); return; }
-    if (key === 'ArrowDown') { dialogGridState.popoutFocus = (dialogGridState.popoutFocus + 1) % acts.length; refreshVendorPopoutFocus(); return; }
-    if (key === ' ' || key === 'Enter') { const el = acts[dialogGridState.popoutFocus]; if (el) runVendorPopoutAction(el.dataset.action); return; }
-    return;
-  }
-  // Grid nav.
-  const items = dialogGridState.items;
-  const n = items.length;
-  if (key === 'Escape') { hideDialogGrid(); return; }
-  if (!n) return;
-  const cols = dialogGridState.cols || 1;
-  let f = dialogGridState.focus;
-  if (key === 'ArrowLeft') f = Math.max(0, f - 1);
-  else if (key === 'ArrowRight') f = Math.min(n - 1, f + 1);
-  else if (key === 'ArrowUp') f = f - cols >= 0 ? f - cols : f;
-  else if (key === 'ArrowDown') f = f + cols < n ? f + cols : f;
-  else if (key === ' ' || key === 'Enter') { openVendorPopout(); return; }
-  else return;
-  dialogGridState.focus = f;
-  refreshDialogGridFocus();
-}
-
-// Wire the dropdown's action rows for mouse users (keyboard path above goes
-// through dialogGridKey). Called once from main.js boot.
-export function initVendorGrid() {
-  document.querySelectorAll('#vendor-popout .popout-action').forEach((el) => {
-    el.addEventListener('click', (e) => {
-      e.stopPropagation();
-      if (el.classList.contains('disabled')) return;
-      runVendorPopoutAction(el.dataset.action);
-    });
-  });
-  document.addEventListener('click', (e) => {
-    if (!dialogGridState.popoutOpen) return;
-    if ($('vendor-popout').contains(e.target)) return;
-    if (e.target.closest('.item-tile')) return;
-    closeVendorPopout();
-  });
-}
-
-// Leave the shop grid and show `content` in the same window instead of the
-// usual Buy/Sell menu (2026-12-02: Rodrigo's line when the Glaive is bought).
-export function leaveDialogGrid(content) {
-  if (!dialogGridState.open) { updateDialogContent(content); return; }
-  dialogGridState.onBack = () => updateDialogContent(content);
-  hideDialogGrid();
-}
-
-// Leaves grid mode and returns keyboard focus to the response list — used by
-// Escape (dialogGridKey) and defensively by closeDialog(). onBack restores the
-// Buy/Sell/Leave response content in the same window.
-function hideDialogGrid() {
-  if (!dialogGridState.open) return;
-  const cb = dialogGridState.onBack;
-  closeVendorPopout();
-  dialogGridState.open = false;
-  dialogState.mode = 'text';
-  $('dialog-shop').classList.add('hidden');
-  $('dialog-line').classList.remove('hidden');
-  $('dialog-arrow').classList.remove('hidden');
-  $('dialog-responses').classList.remove('hidden');
-  if (cb) cb();
-}
-
 // ---- Menu / Inventory panels ----
-// Both share the same tabbed-panel structure (see .panel-box in style.css);
-// only one is ever open at a time, mirroring the topbar's two icon buttons.
+// Only one is ever open at a time. What's inside them, and their keys, live in
+// menu.js and inventory.js.
+let panel = null; // 'menu' | 'inventory' | null
 
-const panelState = { menu: false, inventory: false };
+export function isAnyPanelOpen() { return !!panel; }
 
-export function isMenuOpen() { return panelState.menu; }
-export function isInventoryOpen() { return panelState.inventory; }
-export function isAnyPanelOpen() { return panelState.menu || panelState.inventory; }
-
-function setActiveTab(panelEl, tabName) {
-  panelEl.querySelectorAll('.panel-tab').forEach((el) => {
-    el.classList.toggle('active', el.dataset.tab === tabName);
-  });
-  panelEl.querySelectorAll('.tab-pane').forEach((el) => {
-    el.classList.toggle('hidden', el.dataset.pane !== tabName);
-  });
-  // Start each tab scrolled to the top (2026-07-26).
-  const content = panelEl.querySelector('.panel-content');
-  if (content) content.scrollTop = 0;
+export function closeAllPanels() {
+  if (!panel) return;
+  $(panel).classList.add('hidden');
+  if (panel === 'menu') closeMenu(); else closeInventory();
+  panel = null;
 }
 
-function openPanel(name) {
-  panelState[name] = true;
-  const root = $(name);
-  root.classList.remove('hidden');
-  if (name === 'inventory') { openInventory(); return; } // its own layout + keys: js/inventory.js
-  // Always land on the top tab, tab-list focus (Level 0) — a fresh,
-  // predictable starting point every time the panel opens, regardless of
-  // where the player left off last time.
-  const firstTab = root.querySelector('.panel-tab');
-  if (firstTab) setActiveTab(root, firstTab.dataset.tab);
-  audioFocusIndex = 0;
-  travelFocusIndex = firstSelectableTravel();
-  setNavLevel(root, 'tabs');
+// I / M: open, close, or switch straight from one to the other.
+function togglePanel(name) {
+  const same = panel === name;
+  closeAllPanels();
+  if (same) return;
+  panel = name;
+  $(name).classList.remove('hidden'); // before drawing: both measure themselves
+  if (name === 'menu') openMenu(); else openInventory();
 }
-
-function closePanel(name) {
-  panelState[name] = false;
-  $(name).classList.add('hidden');
-  if (name === 'inventory') closeInventory();
-  if (name === 'menu') closeTravelConfirm();
-  navLevel = 'tabs';
-}
-
-// ---- Keyboard-only navigation ----
-// The Menu is navigated in levels, and Escape always steps back one (I/M can
-// still close from anywhere):
-//   Level 0 "tabs"    Up/Down cycle the active tab. Space enters it.
-//                      Escape closes the whole panel.
-//   Level 1 "content"  varies per tab. Audio: Up/Down move between the rows,
-//                      Left/Right adjust. Travel: Up/Down pick a town, Space
-//                      asks to go. The rest just scroll. Escape returns to
-//                      the tab list (Level 0).
-// The gold arrow lives on whichever level has focus (setNavLevel() and the
-// .content-mode CSS toggle). The Inventory has no levels: see js/inventory.js.
-
-const SLIDER_STEP = 5; // percent, per arrow key press
-let audioFocusIndex = 0; // 0 = music, 1 = sfx
-let navLevel = 'tabs'; // 'tabs' | 'content' (Menu only)
-
-function activePanelName() {
-  if (panelState.menu) return 'menu';
-  if (panelState.inventory) return 'inventory';
-  return null;
-}
-
-function currentTabName(root) {
-  const active = root.querySelector('.panel-tab.active');
-  return active ? active.dataset.tab : null;
-}
-
-// Move focus between Level 0 (tab list) and Level 1 (that tab's content),
-// updating which gold arrow is visible to match.
-function setNavLevel(root, level) {
-  navLevel = level;
-  root.querySelector('.panel-tabs').classList.toggle('content-mode', level === 'content');
-  refreshAudioFocus();
-  refreshTravelFocus();
-}
-
-function cycleTab(root, dir) {
-  const tabs = Array.from(root.querySelectorAll('.panel-tab'));
-  const idx = tabs.findIndex((el) => el.classList.contains('active'));
-  const next = tabs[(idx + dir + tabs.length) % tabs.length];
-  setActiveTab(root, next.dataset.tab);
-  audioFocusIndex = 0;
-  travelFocusIndex = firstSelectableTravel();
-  refreshAudioFocus();
-  refreshTravelFocus();
-}
-
-function refreshAudioFocus() {
-  const rows = document.querySelectorAll('#menu .slider-row');
-  rows.forEach((row, i) => row.classList.toggle('focused', navLevel === 'content' && i === audioFocusIndex));
-}
-
-function adjustAudioSlider(dir) {
-  const id = ['music', 'sfx'][audioFocusIndex];
-  const input = $(`${id}-slider`);
-  input.value = Math.max(0, Math.min(100, Number(input.value) + dir * SLIDER_STEP));
-  input.dispatchEvent(new Event('input'));
-}
+export const toggleMenu = () => togglePanel('menu');
+export const toggleInventory = () => togglePanel('inventory');
 
 export function panelKey(key) {
-  const name = activePanelName();
-  if (!name) return;
-  const root = $(name);
-
-  if (name === 'inventory') { if (inventoryKey(key)) closePanel('inventory'); return; }
-
-  // Fast-travel confirm box, when open, owns the keyboard (like the popout):
-  // any arrow flips Yes/No, Space/Enter confirms, Escape backs out to the list.
-  if (travelConfirm) {
-    if (key === 'Escape') { closeTravelConfirm(); return; }
-    if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(key)) {
-      travelConfirm.sel = 1 - travelConfirm.sel;
-      refreshTravelConfirm();
-      return;
-    }
-    if (key === ' ' || key === 'Enter') {
-      if (travelConfirm.sel === 0) confirmTravel(); else closeTravelConfirm();
-    }
-    return;
-  }
-
-  const tab = currentTabName(root);
-
-  // Level 1: inside the active tab's content.
-  if (navLevel === 'content') {
-    if (key === 'Escape') { setNavLevel(root, 'tabs'); return; }
-
-    // Travel: Up/Down walk the town list (skipping the one you're in),
-    // Space asks to confirm the trip.
-    if (tab === 'travel') {
-      if (key === 'ArrowUp') { moveTravelFocus(-1); return; }
-      if (key === 'ArrowDown') { moveTravelFocus(1); return; }
-      if (key === ' ' || key === 'Enter') { if (travelFocusIndex >= 0) openTravelConfirm(travelFocusIndex); }
-      return;
-    }
-
-    if (tab === 'audio') {
-      if (key === 'ArrowUp') { audioFocusIndex = (audioFocusIndex + 1) % 2; refreshAudioFocus(); return; }
-      if (key === 'ArrowDown') { audioFocusIndex = (audioFocusIndex + 1) % 2; refreshAudioFocus(); return; }
-      if (key === 'ArrowLeft') { adjustAudioSlider(-1); return; }
-      if (key === 'ArrowRight') { adjustAudioSlider(1); return; }
-      return;
-    }
-
-    // Stats/Quests/Controls have no focusable content — Up/Down just scroll
-    // the (possibly long) list so it doesn't get cut off (2026-07-26).
-    const content = root.querySelector('.panel-content');
-    if (content) {
-      if (key === 'ArrowUp') { content.scrollBy({ top: -90 }); return; }
-      if (key === 'ArrowDown') { content.scrollBy({ top: 90 }); return; }
-    }
-    return;
-  }
-
-  // Level 0: the tab list.
-  if (key === 'Escape') { closeAllPanels(); return; }
-  if (key === 'ArrowUp') { cycleTab(root, -1); return; }
-  if (key === 'ArrowDown') { cycleTab(root, 1); return; }
-  if (key === ' ' || key === 'Enter') {
-    travelFocusIndex = firstSelectableTravel();
-    setNavLevel(root, 'content');
-    return;
-  }
-}
-
-// ---- Fast travel (Menu > Travel, 2026-10-10) ----
-// main.js owns WHICH towns are listed (the ones the player has visited) and
-// what travelling does; ui.js only renders the list, runs the keyboard/mouse
-// nav and the Yes/No confirm, and calls handlers.onTravel(sceneId) on Yes.
-// The town the player is standing in is listed as "You are here" and can't
-// be picked.
-let travelDests = []; // [{ id, name, here }]
-let travelFocusIndex = -1; // -1 = nothing selectable
-let travelConfirm = null; // { id, name, sel: 0 = Yes, 1 = No } while the box is open
-let travelHandlers = {};
-
-function firstSelectableTravel() {
-  return travelDests.findIndex((d) => !d.here);
-}
-
-function refreshTravelFocus() {
-  document.querySelectorAll('#travel-list .travel-row').forEach((row, i) => {
-    row.classList.toggle('focused', navLevel === 'content' && i === travelFocusIndex);
-  });
-}
-
-function moveTravelFocus(dir) {
-  if (travelFocusIndex < 0) return;
-  // Clamp at the ends (no wrap), skipping the town you're already in.
-  for (let i = travelFocusIndex + dir; i >= 0 && i < travelDests.length; i += dir) {
-    if (!travelDests[i].here) { travelFocusIndex = i; break; }
-  }
-  refreshTravelFocus();
-}
-
-function renderTravelList() {
-  const list = $('travel-list');
-  if (!list) return;
-  list.innerHTML = '';
-  if (!travelDests.length) {
-    const p = document.createElement('p');
-    p.className = 'quests-empty';
-    p.textContent = 'You haven’t visited any towns yet.';
-    list.appendChild(p);
-    return;
-  }
-  travelDests.forEach((d, i) => {
-    const row = document.createElement('div');
-    row.className = 'travel-row' + (d.here ? ' here' : '');
-    const name = document.createElement('span');
-    name.className = 'travel-name';
-    name.textContent = d.name;
-    row.appendChild(name);
-    if (d.here) {
-      const note = document.createElement('span');
-      note.className = 'travel-note';
-      note.textContent = 'You are here';
-      row.appendChild(note);
-    } else {
-      // Mouse: a click is the same as focusing the row and pressing Space.
-      row.addEventListener('click', () => {
-        travelFocusIndex = i;
-        setNavLevel($('menu'), 'content');
-        openTravelConfirm(i);
-      });
-    }
-    list.appendChild(row);
-  });
-}
-
-// dests: [{ id, name, here }] in display order. Called by main.js whenever
-// the list or the player's current scene changes.
-export function updateTravelPanel(dests) {
-  travelDests = dests || [];
-  if (travelFocusIndex >= travelDests.length || travelDests[travelFocusIndex]?.here) {
-    travelFocusIndex = firstSelectableTravel();
-  }
-  renderTravelList();
-  refreshTravelFocus();
-}
-
-function openTravelConfirm(i) {
-  const d = travelDests[i];
-  if (!d || d.here) return;
-  travelConfirm = { id: d.id, name: d.name, sel: 0 };
-  $('travel-confirm-text').textContent = `Travel to ${d.name}?`;
-  $('travel-confirm').classList.remove('hidden');
-  refreshTravelConfirm();
-}
-
-function refreshTravelConfirm() {
-  if (!travelConfirm) return;
-  $('btn-travel-yes').classList.toggle('selected', travelConfirm.sel === 0);
-  $('btn-travel-no').classList.toggle('selected', travelConfirm.sel === 1);
-}
-
-function closeTravelConfirm() {
-  travelConfirm = null;
-  const box = $('travel-confirm');
-  if (box) box.classList.add('hidden');
-}
-
-function confirmTravel() {
-  const id = travelConfirm?.id;
-  closeTravelConfirm();
-  if (id && travelHandlers.onTravel) travelHandlers.onTravel(id);
-}
-
-export function initTravel(handlers) {
-  travelHandlers = handlers || {};
-  $('btn-travel-yes').addEventListener('click', () => { if (travelConfirm) confirmTravel(); });
-  $('btn-travel-no').addEventListener('click', () => closeTravelConfirm());
+  if (panel && (panel === 'menu' ? menuKey : inventoryKey)(key)) closeAllPanels();
 }
 
 // Fade the whole stage to black (onDone fires once it's fully black), then
@@ -1150,18 +519,6 @@ export function travelFadeOut(onDone) {
 export function travelFadeIn(onDone) {
   $('travel-fade').classList.remove('show');
   setTimeout(() => { if (onDone) onDone(); }, TRAVEL_FADE_MS);
-}
-
-export function toggleMenu() {
-  if (panelState.menu) { closePanel('menu'); return; }
-  closePanel('inventory');
-  openPanel('menu');
-}
-
-export function toggleInventory() {
-  if (panelState.inventory) { closePanel('inventory'); return; }
-  closePanel('menu');
-  openPanel('inventory');
 }
 
 // ---- Save modal (2026-11-19, Danny) ----
@@ -1246,183 +603,14 @@ export function initSaveModal({ onRequest }) {
   $('btn-save-load').addEventListener('click', () => { if (saveModal?.phase === 'ask') chooseSave(2); });
   $('save-modal').addEventListener('click', (e) => { if (e.target === $('save-modal')) chooseSave(1); });
 }
-// Set a Menu > Audio slider from code (loading a save), firing its normal
-// handler so the audio level follows.
-export function setVolumeSlider(id, v) {
-  const input = $(`${id}-slider`);
-  if (!input) return;
-  input.value = Math.round(Math.max(0, Math.min(1, v)) * 100);
-  input.dispatchEvent(new Event('input'));
-}
-
-export function closeAllPanels() {
-  closePanel('menu');
-  closePanel('inventory');
-}
-
-function initSlider(id, initial, onChange) {
-  const input = $(`${id}-slider`);
-  const fill = $(`${id}-fill`);
-  const thumb = $(`${id}-thumb`);
-  const value = $(`${id}-value`);
-  const apply = (pct) => {
-    fill.style.width = `${pct}%`;
-    thumb.style.left = `${pct}%`;
-    value.textContent = `${pct}%`;
-  };
-  input.value = Math.round(initial * 100);
-  apply(Number(input.value));
-  input.addEventListener('input', () => {
-    const pct = Number(input.value);
-    apply(pct);
-    onChange(pct / 100);
-  });
-}
-
-export function updateStatsPanel(stats) {
-  // Level/XP removed 2026-07-22 — progression is gear-driven.
-  // main.js passes GEAR-INCLUSIVE values (the effective total). Show just the
-  // number — no "(+N)" annotation (2026-08-03, Danny): the displayed value
-  // already reflects equipped gear, so e.g. +1 armor + +1 hood just reads "3".
-  $('stat-attack').textContent = stats.attack;
-  $('stat-defense').textContent = stats.defense;
-  $('stat-speed').textContent = stats.speed;
-}
-
-// ---- Stats tab > Damage subsection (2026-09-11, Danny) ----
-// Pure rendering — main.js's refreshDamagePanel()/damageSlotSummary() build
-// the {name, damage, effects} data for Main Hand / Off Hand / Magic; this
-// just draws it, same read-only-list treatment as the Quests tab above.
-function renderDamageRow(list, slotLabel, entry) {
-  const row = document.createElement('div');
-  row.className = 'damage-row';
-
-  const slot = document.createElement('div');
-  slot.className = 'damage-slot';
-  slot.textContent = slotLabel;
-  row.appendChild(slot);
-
-  const info = document.createElement('div');
-  info.className = 'damage-info';
-
-  const name = document.createElement('div');
-  name.className = 'damage-name';
-  name.textContent = entry.name;
-  info.appendChild(name);
-
-  const value = document.createElement('div');
-  value.className = 'damage-value';
-  value.textContent = `${entry.damage} damage`;
-  info.appendChild(value);
-
-  if (entry.effects && entry.effects.length) {
-    const fx = document.createElement('div');
-    fx.className = 'damage-effects';
-    fx.textContent = entry.effects.join(' \u00b7 ');
-    info.appendChild(fx);
-  }
-
-  row.appendChild(info);
-  list.appendChild(row);
-}
-
-export function updateDamagePanel(data) {
-  const list = $('damage-list');
-  if (!list) return; // defensive — panel not in the DOM for some reason
-  list.innerHTML = '';
-  renderDamageRow(list, 'Main Hand', data.mainhand);
-  renderDamageRow(list, 'Off Hand', data.offhand);
-  renderDamageRow(list, 'Magic', data.magic);
-}
-
-// ---- Quests tab (Menu) ----
-// Read-only list — no Level 1 interactive content, so panelKey()'s "no
-// interactive rows yet" fallthrough already covers keyboard nav here.
-
-function renderQuestRow(quest, def) {
-  const row = document.createElement('div');
-  row.className = 'quest-row';
-
-  const text = document.createElement('div');
-  text.className = 'quest-text';
-  const name = document.createElement('div');
-  name.className = 'quest-name';
-  name.textContent = def.name;
-  const desc = document.createElement('div');
-  desc.className = 'quest-desc';
-  desc.textContent = def.description;
-  text.append(name, desc);
-
-  const icon = document.createElement('span');
-  icon.className = 'quest-icon';
-  if (quest.status === 'completed') { icon.classList.add('done'); icon.textContent = '✓'; }
-  else if (quest.status === 'failed') { icon.classList.add('failed'); icon.textContent = '✕'; }
-
-  row.append(text, icon);
-  return row;
-}
-
-// quests: [{id, status}], catalog: { id: {name, description} } — see
-// js/data/quests.js. Active quests list first; completed/failed quests sink
-// below a "Completed" subhead (failed ones marked with a red X instead of a
-// green check, but still grouped there per Danny's spec).
-export function updateQuestsPanel(quests, catalog) {
-  const list = $('quest-list');
-  list.innerHTML = '';
-
-  if (!quests.length) {
-    const p = document.createElement('p');
-    p.className = 'quests-empty';
-    p.textContent = 'No quests yet.';
-    list.appendChild(p);
-    return;
-  }
-
-  const active = quests.filter((q) => q.status === 'active');
-  const resolved = quests.filter((q) => q.status === 'completed' || q.status === 'failed');
-
-  active.forEach((q) => {
-    const def = catalog[q.id];
-    if (def) list.appendChild(renderQuestRow(q, def));
-  });
-
-  if (resolved.length) {
-    const heading = document.createElement('div');
-    heading.className = 'section-subhead';
-    heading.textContent = 'Completed';
-    list.appendChild(heading);
-    resolved.forEach((q) => {
-      const def = catalog[q.id];
-      if (def) list.appendChild(renderQuestRow(q, def));
-    });
-  }
-}
-
-export function initPanels(audio) {
-  ['menu', 'inventory'].forEach((name) => {
-    const root = $(name);
-    root.querySelectorAll('.panel-tab').forEach((tabEl) => { // (Menu only; the Inventory draws its own tabs)
-      // A mouse click on a tab is a shortcut for "select this tab, back at
-      // the tab list" (Level 0) — the slider/item content underneath still
-      // works by direct click/drag regardless of nav level, so clicking a
-      // tab doesn't need to also "enter" it the way Space does.
-      tabEl.addEventListener('click', () => {
-        setActiveTab(root, tabEl.dataset.tab);
-        audioFocusIndex = 0;
-        setNavLevel(root, 'tabs');
-      });
-    });
-    // Clicking the dark backdrop (outside the panel box) closes it too —
-    // there's no close button (I/M toggle, or Escape, close it instead, so
-    // the panel stays fully controller/keyboard-navigable).
-    root.addEventListener('click', (e) => { if (e.target === root) closePanel(name); });
-  });
-
+// The top-right buttons, and clicking the dark backdrop to close a panel
+// (there's no close button: everything is playable without a mouse).
+export function initPanels() {
   $('btn-menu').addEventListener('click', toggleMenu);
   $('btn-inventory').addEventListener('click', toggleInventory);
-
-  initSlider('music', audio.getMusicVolume(), audio.setMusicVolume);
-  initSlider('sfx', audio.getSfxVolume(), audio.setSfxVolume);
+  ['menu', 'inventory'].forEach((name) => {
+    $(name).addEventListener('click', (e) => { if (e.target === $(name)) closeAllPanels(); });
+  });
 }
 
 // ---- Battle (2026-07-08, action row reworked to slot-based 2026-07-09) ----
@@ -1463,7 +651,7 @@ export function openBattle({ enemies, onAction, onConfirmTarget, onCancelTarget,
   // cleared in closeBattle. Falsy = the usual dimmed game world (2026-07-22).
   setSceneBackdrop(background);
   $('battle').classList.remove('hidden');
-  replayClass($('battle-status'), 'banner-enter'); // drop the status banner in, like a toast
+  replay($('battle-status'), 'banner-enter'); // drop the status banner in, like a toast
 }
 
 export function closeBattle() {
@@ -1591,19 +779,12 @@ export function renderBattleEnemies(enemies) {
 function slotFor(enemy) {
   return battleUiState.enemySlots.find((s) => s.enemy === enemy)?.el || null;
 }
-function replayClass(el, cls) {
-  if (!el) return;
-  el.classList.remove(cls);
-  void el.offsetWidth; // reflow so the CSS animation restarts
-  el.classList.add(cls);
-}
-
 // The hit / lunge class comes off again when its animation ends (2026-11-20):
 // left on, its finished animation kept overriding a status glow's pulse on the
 // same portrait, so a poisoned foe never visibly glowed.
 function replayOnce(el, cls) {
   if (!el) return;
-  replayClass(el, cls);
+  replay(el, cls);
   const done = (e) => { if (e.target.classList?.contains('enemy-portrait')) { el.classList.remove(cls); el.removeEventListener('animationend', done); } };
   el.addEventListener('animationend', done);
 }
@@ -1639,7 +820,7 @@ function addFrost(slot, enemy) {
 // Vaelward's screen-edge glow, on while the ward is up.
 export function setWardGlow(on) { $('ward-glow')?.classList.toggle('on', !!on); }
 export function enemyAttackAnim(enemy) { replayOnce(slotFor(enemy), 'attacking'); }
-export function shakeScreen() { replayClass($('battle'), 'screen-shake'); }
+export function shakeScreen() { replay($('battle'), 'screen-shake'); }
 
 // Dissolve an enemy's portrait into ~22 ember/ash motes: the portrait gets
 // .dying (CSS fade/lift/blur), and the particles are appended to the slot
@@ -1876,7 +1057,7 @@ export function startDeathFade(onDone) {
 export function showGameOver() {
   const go = $('game-over');
   go.classList.remove('hidden');
-  replayClass(go, 'go-fade-in'); // fade the death screen in over the black
+  replay(go, 'go-fade-in'); // fade the death screen in over the black
 }
 
 export function hideGameOver() {

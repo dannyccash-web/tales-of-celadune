@@ -69,9 +69,6 @@ export const SLOT_LABEL = {
   mainhand: 'Main Hand', offhand: 'Off Hand', spell: 'Spell', item: 'Battle Item',
 };
 
-// Short secondary stat line shown under an item's name on its tile within
-// Equipment/Weapons (e.g. "2 DMG" for the dagger, per Danny's mockup) — null
-// if the item has nothing worth showing yet (armor with no bonuses set).
 // ---- ENCHANTING (Orris Fenwick, C2, 2026-09-18) ----------------------------
 // Orris upgrades a plain weapon using a reagent the player is carrying. Rather
 // than mutating the item in place (the catalog is keyed by id and the save
@@ -183,35 +180,6 @@ export function effectLinesFor(item) {
   if (item.magicCost) add(`Costs ${item.magicCost} magic`);
   if (item.bloodDrain) add('Drains 1 health every 5s', { bad: true });
   return out;
-}
-
-export function statLineFor(item) {
-  if (item.spell) {
-    const what = item.spellDamage ? `${item.spellDamage.min}-${item.spellDamage.max} DMG ALL` : 'REFLECT';
-    return `${what} · ${item.magicCost} MP`;
-  }
-  if (item.damage != null) {
-    const dmg = typeof item.damage === 'object' ? `${item.damage.min}-${item.damage.max}` : item.damage;
-    // Surface a weapon's bonusDamageVs (e.g. Mara's Cutlass vs sea creatures)
-    // right on its own damage stat line, not just in the separate Stats >
-    // Damage panel (2026-09-12, Danny: "make sure the bonus damage... is
-    // accounted for and noted in the item's damage description").
-    const bonus = item.bonusDamageVs ? ` (+${item.bonusDamageVs.amount} vs ${item.bonusDamageVs.label})` : '';
-    // A weapon that also raises a stat (the Small Shield's +1 DEF) says so on
-    // the same line (2026-11-20).
-    const extra = [];
-    if (item.attackBonus) extra.push(`+${item.attackBonus} ATK`);
-    if (item.defenseBonus) extra.push(`+${item.defenseBonus} DEF`);
-    if (item.speedBonus) extra.push(`+${item.speedBonus} SPD`);
-    if (item.strikes > 1) extra.push(`${item.strikes} HITS`);
-    if (item.ignite) extra.push(`${Math.round(item.ignite.chance * 100)}% IGNITE`);
-    return `${dmg} DMG${bonus}${extra.length ? ' · ' + extra.join(' · ') : ''}`;
-  }
-  const parts = [];
-  if (item.attackBonus) parts.push(`+${item.attackBonus} ATK`);
-  if (item.defenseBonus) parts.push(`+${item.defenseBonus} DEF`);
-  if (item.speedBonus) parts.push(`+${item.speedBonus} SPD`);
-  return parts.length ? parts.join(' / ') : null;
 }
 
 const ITEMS = {
@@ -743,10 +711,8 @@ const ITEMS = {
   // round 4) — Mara Hollowmast's reward for driving the miremen off the
   // Maiden's Grace and saving her: same base damage as the longsword, but
   // priced higher (a keepsake, not just steel) and it bites harder against
-  // the sea creatures that trapped her down there — see statLineFor()
-  // above, which now prints that bonus on the item's own damage line, not
-  // just in the separate Stats > Damage panel (weaponDamage()/bonusDamageVs/
-  // weaponEffectSummary, buildMaraHollowmastDialog).
+  // the sea creatures that trapped her down there (weaponDamage reads
+  // bonusDamageVs; see also buildMaraHollowmastDialog).
   cutlass: {
     id: 'cutlass',
     name: 'Mara’s Cutlass',
@@ -876,18 +842,6 @@ const ITEMS = {
     slot: 'head',
     defenseBonus: 1,
     price: 15,
-  },
-  // Map of Celadune (2026-12-02, Danny): sold by Wendell Quillfeather in
-  // Kingsreach. `viewMap`: Use or Inspect shows it full screen (main.js
-  // onItemAction, ui.openMapView); Escape closes it.
-  map_of_celadune: {
-    id: 'map_of_celadune',
-    name: 'Map of Celadune',
-    image: 'assets/images/map_of_celadune.png',
-    description: 'A finely inked map of all Celadune, drawn by Wendell Quillfeather of Kingsreach. Use it to unfold it.',
-    questItem: false,
-    viewMap: true,
-    price: 25,
   },
   // ---- STEEL ARMOR (2026-12-02, Danny) ----
   // Durgan Coldforge's plain steel: a step up from leather (+2 where leather is
@@ -1038,6 +992,7 @@ const ITEMS = {
     id: 'bridge_pins',
     name: 'Iron Bridge Pins',
     image: 'assets/images/bridge_pins.png',
+    noArt: true, // picture still to come; the quest log shows a question mark
     description: 'Three thick iron pins that lock the middle span of Ketta’s bridge in place.',
     questItem: true,
   },
@@ -1045,6 +1000,7 @@ const ITEMS = {
     id: 'bridge_rope',
     name: 'Haul Rope',
     image: 'assets/images/bridge_rope.png',
+    noArt: true, // picture still to come; the quest log shows a question mark
     description: 'A coil of heavy haul rope, cut clean through at one end. It lowers the bridge’s middle span.',
     questItem: true,
   },

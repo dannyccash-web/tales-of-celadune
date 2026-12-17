@@ -67,7 +67,7 @@ Use this to keep dialogue and new content pointed the right way. **SPOILER-SENSI
 
 - Fonts (Google): MedievalSharp = HUD labels, gold count, Inventory/Menu, NPC name headings + canvas name labels. Metamorphous = dialog body, response options (selected #fff, unselected #a6a8ab), diamond icon letters. Lato = role caps (semibold #f3d19b, letter-spaced) and bar values.
 - Gold frames are gradients (see css vars --frame-light/--frame-dark, --gold-bright/--gold-dark). Dialog boxes: 2px inner + 2px outer rect 9px out. Bars: pointed-hex clip-path with gradient border via padding trick.
-- Dialog: 500x500 portrait window bottom-anchored right, image 500 wide top-justified; responses left-justified with the gold SVG arrow sliding in its own column.
+- Dialogue is ONE window along the bottom (2026-12-17, see "Menu, dialogue and shop rebuilt"): portrait on the LEFT, name/role/line in the middle, replies on the right with the gold SVG arrow sliding in its own column.
 - Icons: 3px multiply drop shadow to bottom-right, fixed angle regardless of rotation (canvas silhouette cache in world.js). Shadow alpha is SHADOW_ALPHA in world.js (0.46).
 - NPCs steer around player/obstacles (side-committed steering, step+lookahead). Test logic headless in node: `new World({getContext:()=>({})}, scene, {})`, then `update()` in a loop. `window.world` is a live debug handle.
 - Testing live: Pages caches JS for 10 min — `fetch(f, {cache:'reload'})` each module, then reload. rAF freezes when the browser window is hidden (drive `world.update` manually under automation).
@@ -2717,3 +2717,31 @@ Danny liked another game's character screen; this is Celadune's version. **Super
 - **2026-12-17 (Danny):** Drop, Swap/Choose and the on-screen key hints removed. **Nothing can be dropped** (there's no limit on what the player can carry), so don't add it back. Effect lines are coloured: bonuses (`good`: anything starting with "+", and less fire damage) green, drawbacks (`bad`: the health drain) red, plain facts (damage, magic cost, chance to poison) uncoloured. Pop-out names 18 -> 16px, more space above the detail strip. The 800px height is close to the limit: the longest description (the Blazing weapons) and the fullest pop-out (Nythsurge) just fit.
 - **2026-12-17, round 2 (Danny):** ALL comparison with worn gear removed: "Now using", old -> new numbers, "Lose: …", and the stat row's preview arrows. The detail strip just lists the item's own effects, same lines as the pop-outs.
 - **Pushing without the 1GB `.git` copy:** `git clone --depth 1 --filter=blob:none --no-checkout <remote url> /tmp/gd_x`, then `git --git-dir=/tmp/gd_x/.git --work-tree="<project>" read-tree HEAD`, `add <files>`, commit, push, `rm -rf /tmp/gd_x`. A few MB instead of 1.2GB.
+
+## Menu, dialogue and shop rebuilt in the Inventory's style (2026-12-17, round 3)
+
+Danny approved the mockups. **Supersedes every older note on the Menu's five tabs and levels, the two-box dialogue, vendors' in-dialogue item grid, `#vendor-popout`, the Inspect banner, the Stats/Damage tab, the Yes/No travel box and the Map of Celadune item** (all removed, about 1,500 lines lighter).
+
+**New modules:** `js/dom.js` (shared helpers: `$`, `el`, `replay`, enchant glow, `fxLine`, `keepInView`), `js/itemgrid.js` (the 8x4 scrolling item grid, detail strip and tabs, shared by Inventory and shop), `js/shop.js`, `js/menu.js`, `js/data/map.js`. ui.js keeps the dialogue, banners, save box, battle and the open/close of panels. All three panels are 1720x800 (`.panel-box`).
+
+**Dialogue** (ui.js, `#dialog-window`)
+- 1720 wide, bottom-anchored at y950, at least 350 tall; a long reply list makes it grow upward. World stays visible behind it.
+- **Every portrait stands on the left** and slides in from the left (`portrait-enter`). Art is mirrored so it faces the text. 500px wide in a 550px frame that rises out of the window; shorter art (chest, well, Kazharoth) sits on the bottom edge.
+- **Pages are measured now** (`paginate`/`fits`), not cut at 200 characters: sentences are added while they fit; a sentence too long on its own breaks at a comma or dash. Lossless. Lines may contain `\n` (Wendell's poems).
+- Unoccupied buildings show pictures of what's left in the room (`contents` = the item defs). `noPortrait` windows use the full width.
+- Items changing hands: `#dialog-item`, a pop-out above the window. RECEIVED also lists the item's effects and stays 5s; GAVE 3s.
+
+**Shop** (shop.js; main.js `openVendorShop`, was `openVendorGrid`)
+- Buy/Sell in the vendor's menu open it on that tab, over the dialogue; Escape goes back to the (rebuilt) menu. Vendor art and both purses on the left; tabs, priced tiles, detail strip on the right.
+- Space on an item lights its Buy/Sell button, Space again trades and stays on the button. Selling the only copy of something you're wearing says "Equipped".
+- `list(tab)`, `item(id, tab)`, `purses()` are re-read after every trade; the gold number blinks.
+
+**Menu** (menu.js): Quests, Map, Settings. No Stats tab (the Inventory shows those numbers).
+- Keys: Up/Down through the list, Left/Right change tab (on a volume slider they change the volume), Up off the top goes to the tabs, Escape closes.
+- **Quests:** list left, detail right. quests.js entries carry **`giver: { npc, scene, place? }`** (name + portrait come from scene data) and **`needs: [{ item, qty, label }]`** (pictures that light up). **Give every new quest both.** Progress counted any other way goes in main.js `questProgress()` (boars, horses, Rodrigo's weapons as question marks). An item with `noArt: true` draws as a question mark (the two missing bridge parts).
+- **Map:** the painted map is there from the start, with a pin per visited travel stop and a white "You are here" pin anywhere else. Space on a place lights Travel, Space again goes. **A new travel stop needs a spot in `js/data/map.js`** (1600x900 map pixels) or it won't be listed. Caves fall back to their `returns` scene.
+- The `map_of_celadune` item is gone; a save that bought it gets its 25 gold back on load.
+
+**Wendell Quillfeather (B3) is no longer a vendor.** Eccentric POET & PHILOSOPHER, state-built (`buildWendellDialog`): four poems (the last one only gets its ending after his quest), four musings, still points Lily's stone to Namira. Quest **`wendell_quills` "Quills for Quillfeather"**: 3 feathers for 6 gold + a Magic Potion. Lily's gull left five in Tidewrack, the only ones in the game. His building is "Wendell's House" with the home interior. Orris's city line no longer calls him a reader. His portrait still shows him holding a map.
+
+**Verified** in headless Chrome: all 767 long dialogue strings paged without losing a character or overflowing, with and without a role line; every NPC in 17 scenes talked to and each reply picked, nothing overflowing; every quest's page; shops (multi-buy, sold out, can't afford, sell worn gear, 74-item list, Roderick's menu, Rodrigo's Glaive); travel by key and mouse; sliders + save; Wendell start to finish; the Inventory suite; a new game.

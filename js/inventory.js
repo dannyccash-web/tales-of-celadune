@@ -16,48 +16,30 @@
 //           does it.
 //   Escape  backs out: buttons -> browsing -> closes the Inventory.
 import { categoryFor, SLOT_LABEL } from './data/items.js';
-import { applyItemGlow } from './ui.js';
+import { $, el, itemImg, fxLine } from './dom.js';
+import { ItemGrid, drawDetail, drawTabs, byKind, ARROWS, isYes } from './itemgrid.js';
 
-const $ = (id) => document.getElementById(id);
-const COLS = 8;
-const ROWS = 4; // rows visible at once; more than that scrolls inside the bag
 const TABS = [
   ['all', 'All'], ['equipment', 'Armor'], ['weapons', 'Weapons'],
   ['magic', 'Magic'], ['items', 'Items'], ['quest', 'Quest'],
 ];
 // The worn slots as laid out on screen: [left column, right column] per row.
 const GEAR = [['head', 'mainhand'], ['clothing', 'offhand'], ['hands', 'spell'], ['feet', 'item']];
-// Bag order within "All" (and every tab): gear by slot, then supplies, then
-// everything else, quest items last. Ties keep the order they were picked up.
-const SORT = ['head', 'clothing', 'hands', 'feet', 'mainhand', 'offhand', 'spell', 'item'];
 
 let handlers = null;
-let bag = [];      // [{ id, qty, def }] shown in the current tab
 let source = { inventory: [], catalog: {}, equipment: {} };
 const st = {
   open: false,
   zone: 'bag',     // 'bag' | 'tabs' | 'gear'
   tab: 'all',
-  index: 0,        // focused bag tile
-  top: 0,          // first visible bag row
   row: 0, col: 1,  // focused gear slot
   mode: 'browse',  // 'browse' | 'actions'
   action: 0,
 };
-
-function el(tag, cls, text) {
-  const n = document.createElement(tag);
-  if (cls) n.className = cls;
-  if (text != null) n.textContent = text;
-  return n;
-}
-function itemImg(def, cls) {
-  const img = el('img', cls);
-  img.src = def.image;
-  img.alt = def.name;
-  applyItemGlow(img, def);
-  return img;
-}
+const bag = new ItemGrid($('inv-bag'), (i, again) => {
+  st.zone = 'bag'; st.mode = 'browse';
+  if (again) enterActions(); else render();
+});
 
 const tabOf = (def) => (def.questItem ? 'quest' : categoryFor(def));
 const isWorn = (id, def) => !!def.slot && source.equipment[def.slot] === id;
@@ -65,13 +47,12 @@ const isWorn = (id, def) => !!def.slot && source.equipment[def.slot] === id;
 // What the bag shows: everything except the one copy being worn. A readied
 // battle item (a stack of potions) lives in its slot as a whole.
 function bagEntries(tab) {
-  const rank = (d) => (d.questItem ? 99 : SORT.includes(d.slot) ? SORT.indexOf(d.slot) : 50);
   return source.inventory
     .map(({ id, qty }) => ({ id, def: source.catalog[id], qty }))
     .filter((e) => e.def)
     .map((e) => (isWorn(e.id, e.def) ? { ...e, qty: e.def.slot === 'item' ? 0 : e.qty - 1 } : e))
     .filter((e) => e.qty > 0 && (tab === 'all' || tabOf(e.def) === tab))
-    .sort((a, b) => rank(a.def) - rank(b.def)); // stable
+    .sort(byKind);
 }
 
 const focusedSlot = () => GEAR[st.row][st.col];
@@ -79,92 +60,53 @@ const focusedSlot = () => GEAR[st.row][st.col];
 function focusView() {
   if (!handlers) return null;
   if (st.zone === 'gear') return { slot: focusedSlot(), ...handlers.slot(focusedSlot()) };
-  if (st.zone === 'bag' && bag[st.index]) return handlers.item(bag[st.index].id);
+  if (st.zone === 'bag' && bag.current) return handlers.item(bag.current.id);
   return null;
 }
 const actionsFor = (view) => view?.actions || [];
 
 // ---- Rendering ----
 function render() {
-  if (!$('inv-bag')) return;
-  bag = bagEntries(st.tab);
-  st.index = Math.max(0, Math.min(st.index, bag.length - 1));
-  if (st.zone === 'bag' && !bag.length) st.zone = 'tabs';
-  const view = focusView();
-  renderTabs();
-  renderBag();
+  bag.setItems(bagEntries(st.tab));
+  if (st.zone === 'bag' && !bag.items.length) st.zone = 'tabs';
+  drawTabs($('inv-tabs'), TABS, st.tab, st.zone === 'tabs', (id) => { setTab(id); st.zone = 'tabs'; render(); });
+  bag.draw(st.tab, st.zone === 'bag');
   renderGear();
   renderStats();
-  renderDetail(view);
+  renderDetail();
 }
 
-function renderTabs() {
-  const root = $('inv-tabs');
-  root.innerHTML = '';
-  TABS.forEach(([id, label]) => {
-    const t = el('div', 'inv-tab', label);
-    t.classList.toggle('active', st.tab === id);
-    t.classList.toggle('focused', st.zone === 'tabs' && st.tab === id);
-    t.addEventListener('click', () => { setTab(id); st.zone = 'tabs'; render(); });
-    root.appendChild(t);
-  });
-}
-
-// The tiles are only rebuilt when their contents change; moving the selection
-// just moves classes, so nothing flickers and the enchantment pulse on glowing
-// items doesn't restart with every key press.
-function changed(root, key) {
-  if (root.dataset.built === key) return false;
-  root.dataset.built = key;
-  root.innerHTML = '';
-  return true;
-}
-function renderBag() {
-  const root = $('inv-bag');
-  const rows = Math.max(ROWS, Math.ceil(bag.length / COLS));
-  if (changed(root, `${st.tab}|${bag.map((e) => `${e.id}:${e.qty}`).join()}`)) buildBag(root, rows);
-  [...root.children].forEach((t, i) => t.classList.toggle('focused', st.zone === 'bag' && i === st.index));
-  // Keep the focused row in view, moving by whole rows. Plain scrollTop math,
-  // not scrollIntoView: that miscalculates inside the CSS-scaled #stage.
-  if (st.zone === 'bag') {
-    const r = Math.floor(st.index / COLS);
-    if (r < st.top) st.top = r;
-    if (r > st.top + ROWS - 1) st.top = r - ROWS + 1;
+function renderDetail() {
+  const view = focusView();
+  if (!view) {
+    const n = bag.items.length;
+    drawDetail($('inv-detail'), {
+      name: st.tab === 'all' ? 'Everything in your bag' : TABS.find(([id]) => id === st.tab)[1],
+      desc: n ? `${n} ${n === 1 ? 'item' : 'items'}` : 'Nothing here yet.',
+    });
+    return;
   }
-  st.top = Math.max(0, Math.min(rows - ROWS, st.top));
-  root.scrollTop = st.top * rowPitch(root);
-}
-function buildBag(root, rows) {
-  for (let i = 0; i < rows * COLS; i++) {
-    const e = bag[i];
-    const t = el('div', 'inv-tile' + (e ? '' : ' empty'));
-    if (e) {
-      t.dataset.itemId = e.id;
-      t.appendChild(itemImg(e.def));
-      if (e.qty > 1) t.appendChild(el('span', 'inv-qty', e.qty));
-      if (e.def.questItem) t.appendChild(el('div', 'quest-badge'));
-      t.addEventListener('click', () => {
-        const again = st.zone === 'bag' && st.index === i;
-        st.zone = 'bag'; st.index = i; st.mode = 'browse';
-        if (again) enterActions(); else render();
-      });
-    }
-    root.appendChild(t);
-  }
-  root.classList.toggle('scrolls', rows > ROWS);
-}
-function rowPitch(root) {
-  const t = root.children;
-  return t.length > COLS ? t[COLS].offsetTop - t[0].offsetTop : 1;
+  const acts = actionsFor(view);
+  st.action = Math.max(0, Math.min(st.action, acts.length - 1));
+  drawDetail($('inv-detail'), view.empty ? { ...view, effects: [] } : view, acts.map((a, i) => ({
+    label: a.label,
+    lit: st.mode === 'actions' && st.action === i,
+    onClick: () => { st.mode = 'actions'; st.action = i; runAction(); },
+  })));
 }
 
+// Like the bag's tiles, the worn slots are only rebuilt when they change.
 function renderGear() {
   const root = $('inv-gear');
   const qtyOf = (id) => source.inventory.find((e) => e.id === id)?.qty || 0;
   const key = Object.entries(source.equipment).map(([k, id]) => `${k}:${id}:${k === 'item' ? qtyOf(id) : ''}`).join();
-  if (changed(root, key)) buildGear(root, qtyOf);
+  if (root.dataset.built !== key) {
+    root.dataset.built = key;
+    root.innerHTML = '';
+    buildGear(root, qtyOf);
+  }
   // Light the focused slot, and (dimmer) the one the focused bag item would go into.
-  const f = st.zone === 'bag' && bag[st.index];
+  const f = st.zone === 'bag' && bag.current;
   [...root.children].forEach((cell) => {
     const slot = cell.dataset.slot;
     cell.classList.toggle('focused', st.zone === 'gear' && slot === focusedSlot());
@@ -197,11 +139,6 @@ function buildGear(root, qtyOf) {
   }));
 }
 
-// One effect line: bonuses green, drawbacks red, plain facts uncoloured.
-function fxLine(fx) {
-  return el('div', `inv-fx${fx.bad ? ' bad' : fx.good ? ' good' : ''}`, fx.text);
-}
-
 function renderStats() {
   const root = $('inv-stats');
   root.innerHTML = '';
@@ -212,49 +149,14 @@ function renderStats() {
   });
 }
 
-function renderDetail(view) {
-  const root = $('inv-detail');
-  const oldArt = root.querySelector('.inv-detail-art img');
-  root.innerHTML = '';
-  const main = el('div', 'inv-detail-main');
-  const art = el('div', 'inv-detail-art');
-  const text = el('div', 'inv-detail-text');
-  const side = el('div', 'inv-effects');
-  main.append(art, text, side);
-  const foot = el('div', 'inv-foot');
-  root.append(main, foot);
-
-  if (!view) {
-    const label = TABS.find(([id]) => id === st.tab)[1];
-    text.appendChild(el('h2', null, st.tab === 'all' ? 'Everything in your bag' : label));
-    text.appendChild(el('p', null, bag.length ? `${bag.length} ${bag.length === 1 ? 'item' : 'items'}` : 'Nothing here yet.'));
-    return;
-  }
-
-  if (view.image) art.appendChild(oldArt?.alt === view.name ? oldArt : itemImg(view));
-  text.appendChild(el('h2', null, view.name));
-  text.appendChild(el('p', null, view.desc));
-  if (!view.empty) (view.effects || []).forEach((fx) => side.appendChild(fxLine(fx)));
-  if (view.note) side.appendChild(el('div', 'inv-fx note', view.note));
-
-  const acts = actionsFor(view);
-  st.action = Math.max(0, Math.min(st.action, acts.length - 1));
-  acts.forEach((a, i) => foot.appendChild(button(a.label, i, () => { st.mode = 'actions'; st.action = i; runAction(); })));
-}
-function button(label, i, onClick) {
-  const b = el('div', 'inv-btn', label);
-  b.classList.toggle('focused', st.mode !== 'browse' && st.action === i);
-  b.addEventListener('click', onClick);
-  return b;
-}
-
 // ---- Moving around ----
 function setTab(id) {
-  st.tab = id; st.index = 0; st.top = 0; st.mode = 'browse'; st.action = 0;
+  st.tab = id; st.mode = 'browse'; st.action = 0;
+  bag.reset();
 }
 function move(dx, dy) {
   if (st.zone === 'tabs') {
-    if (dy > 0) { if (bag.length) { st.zone = 'bag'; st.index = 0; } return; }
+    if (dy > 0) { if (bag.items.length) { st.zone = 'bag'; bag.reset(); } return; }
     const i = TABS.findIndex(([id]) => id === st.tab) + dx;
     if (i < 0) { st.zone = 'gear'; st.row = 0; st.col = 1; return; }
     if (dx && i < TABS.length) setTab(TABS[i][0]);
@@ -265,17 +167,14 @@ function move(dx, dy) {
     if (dx < 0) { st.col = 0; return; }
     if (st.col === 0) { st.col = 1; return; }
     // Off the right edge: into the bag at the same height, or the tabs if it's empty.
-    if (!bag.length) { st.zone = 'tabs'; return; }
+    if (!bag.items.length) { st.zone = 'tabs'; return; }
     st.zone = 'bag';
-    st.index = Math.min((st.top + st.row) * COLS, Math.floor((bag.length - 1) / COLS) * COLS);
+    bag.enterAtRow(st.row);
     return;
   }
-  const row = Math.floor(st.index / COLS), col = st.index % COLS;
-  if (dx < 0 && col === 0) { st.zone = 'gear'; st.row = Math.max(0, Math.min(GEAR.length - 1, row - st.top)); st.col = 1; return; }
-  if (dx) { if (col + dx < COLS && st.index + dx < bag.length) st.index += dx; return; }
-  if (dy < 0 && row === 0) { st.zone = 'tabs'; return; }
-  if (dy < 0) { st.index -= COLS; return; }
-  if (row < Math.floor((bag.length - 1) / COLS)) st.index = Math.min(st.index + COLS, bag.length - 1);
+  const edge = bag.move(dx, dy);
+  if (edge === 'left') { st.zone = 'gear'; st.row = bag.visibleRow; st.col = 1; }
+  if (edge === 'up') st.zone = 'tabs';
 }
 
 // ---- Acting ----
@@ -289,15 +188,15 @@ function runAction() {
   const view = focusView();
   const act = actionsFor(view)[st.action];
   if (!act) return;
-  const id = view.slot ? source.equipment[view.slot] : bag[st.index].id;
+  const id = view.slot ? source.equipment[view.slot] : bag.current.id;
   const slot = source.catalog[id]?.slot;
   const before = slot && source.equipment[slot];
   st.mode = 'browse'; st.action = 0;
-  handlers.onAction(id, act.id); // re-renders through updateInventory()
+  handlers.onAction(id, act.id); // re-renders through updateItemsPanel()
   if (act.id === 'equip') {
     // Stay with the swap: focus whatever came off, so swapping back is one step.
-    const i = bag.findIndex((e) => e.id === before);
-    if (i >= 0) st.index = i;
+    const i = bag.items.findIndex((e) => e.id === before);
+    if (i >= 0) bag.index = i;
     render();
     const cell = document.querySelector(`.inv-slot[data-slot="${slot}"]`);
     if (cell) { // brief glow (style.css); taken off again so reopening doesn't replay it
@@ -310,18 +209,17 @@ function runAction() {
 }
 // Returns true when the Inventory should close.
 export function inventoryKey(key) {
-  const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[key];
-  const yes = key === ' ' || key === 'Enter';
+  const d = ARROWS[key];
   if (st.mode === 'actions') {
     const n = actionsFor(focusView()).length;
     if (key === 'Escape') { st.mode = 'browse'; st.action = 0; render(); }
     else if (d) { st.action = Math.max(0, Math.min(n - 1, st.action + d[0] + d[1])); render(); }
-    else if (yes) runAction();
+    else if (isYes(key)) runAction();
     return false;
   }
   if (key === 'Escape') return true;
   if (d) { move(...d); render(); return false; }
-  if (yes) { if (st.zone === 'tabs') { move(0, 1); render(); } else enterActions(); }
+  if (isYes(key)) { if (st.zone === 'tabs') { move(0, 1); render(); } else enterActions(); }
   return false;
 }
 
@@ -341,9 +239,3 @@ export function updateItemsPanel(inventory, catalog, equipment = {}) {
   source = { inventory, catalog, equipment };
   if (st.open) render();
 }
-
-// The mouse wheel scrolls the bag natively; remember where it ended up so the
-// next key press carries on from there.
-$('inv-bag')?.addEventListener('scroll', () => {
-  if (st.open) st.top = Math.round($('inv-bag').scrollTop / rowPitch($('inv-bag')));
-});
