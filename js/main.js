@@ -645,6 +645,10 @@ async function boot() {
       const stable = Object.keys(HORSES).map((h) => SCENES.B1.npcs.find((n) => n.id === h));
       return tally('Horses fed', stable.map((n) => ({ image: n.portrait, done: horsesFed.includes(n.id) })));
     }
+    if (id === 'harlan_gruel') {
+      const veg = vegetablesHeld().flatMap((v) => Array(v.qty).fill(ITEMS[v.id].image));
+      return tally('Vegetables', Array.from({ length: GRUEL_VEGETABLES }, (_, i) => ({ image: veg[i], done: i < veg.length })));
+    }
     // What's still missing is a question mark: nobody knows what they are yet.
     if (id === 'rodrigo_strange_weapons') {
       return tally('Strange weapons', ROYAL_WEAPONS.map((_, i) => {
@@ -1868,6 +1872,54 @@ async function boot() {
       learnSpell(id);
       requestAutosave();
       ui.updateDialogContent({ line: NKEMI_LEARNED[id], responses: ['Leave.'] });
+      return true;
+    }
+    // ---- Harlan Brewick's hearty gruel (2026-12-17) ----
+    if (effect.harlanMenu) {
+      ui.updateDialogContent(buildVendorDialog(world.npcs.find((n) => n.id === npc.id) || npc));
+      return true;
+    }
+    if (effect.harlanOffer) {
+      ui.updateDialogContent({
+        line: GRUEL_OFFER,
+        responses: ['I’ll bring you three vegetables.', 'Not right now.'],
+        responseEffects: [{ harlanAccept: true }, { harlanMenu: true }],
+      });
+      return true;
+    }
+    if (effect.harlanAccept) {
+      startQuest('harlan_gruel');
+      ui.updateDialogContent({
+        line: 'Good! Carrots, cabbages, corn, whatever you can lay hands on. The gruel doesn’t judge. People judge the gruel, mind, but never to its face.',
+        responses: ['Go back.', 'Leave.'],
+        responseEffects: [{ harlanMenu: true }, null],
+      });
+      return true;
+    }
+    if (effect.harlanGive) {
+      let picked = effect.harlanGive;
+      const left = vegetablesHeld(picked), need = GRUEL_VEGETABLES - picked.length;
+      // No real choice (only one kind, or just enough): hand over the rest.
+      if (need && (left.length === 1 || left.reduce((n, v) => n + v.qty, 0) <= need)) {
+        picked = [...picked, ...left.flatMap((v) => Array(v.qty).fill(v.id))].slice(0, GRUEL_VEGETABLES);
+      }
+      if (picked.length < GRUEL_VEGETABLES) {
+        ui.updateDialogContent({
+          line: picked.length ? `${GRUEL_PICKED[picked[picked.length - 1]]} ${need === 1 ? 'One more.' : 'Two more.'}` : 'Have you, now! Let’s see what we’re working with. Which ones can you spare?',
+          responses: [...left.map((v) => `${GRUEL_PICK[v.id]}.${v.qty > 1 ? ` (${v.qty})` : ''}`), 'Never mind.'],
+          responseEffects: [...left.map((v) => ({ harlanGive: [...picked, v.id] })), { harlanMenu: true }],
+        });
+        return true;
+      }
+      picked.forEach((id) => removeItem(id, 1, true));
+      ui.showGaveItem(ITEMS[picked[GRUEL_VEGETABLES - 1]]);
+      completeQuest('harlan_gruel'); // puts the gruel in his Buy stock (questStock)
+      requestAutosave();
+      ui.updateDialogContent({
+        line: `${picked.every((id) => id === picked[0]) ? GRUEL_SAME[picked[0]] : 'Look at that. A proper mixture. It won’t know what hit it.'} Into the pot they go, with some barley, a bit of apple, and whatever this is. Stir, stir, don’t look directly at it, and there! Three bowls of hearty gruel, fresh on the menu. What, free? You brought the vegetables, friend, but I brought the courage.`,
+        responses: ['Go back.', 'Leave.'],
+        responseEffects: [{ harlanMenu: true }, null],
+      });
       return true;
     }
     if (effect.sorchaAccept) {
@@ -3724,14 +3776,14 @@ async function boot() {
       removeItem(itemId, 1);
       stats.health = stats.healthMax;
       ui.updateHud(stats);
-      return { ok: true, message: `You hold your nose and eat ${def.name}. +${stats.health - before} health — you’re fully restored.` };
+      return { ok: true, message: `${def.eatLine} +${stats.health - before} health — you’re fully restored.` };
     }
     if (def.heal) {
       const before = stats.health;
       removeItem(itemId, 1);
       stats.health = Math.min(stats.healthMax, stats.health + def.heal);
       ui.updateHud(stats);
-      return { ok: true, message: `You use a ${def.name}. +${stats.health - before} health.` };
+      return { ok: true, message: `You ${itemId === 'health_potion' ? 'drink a' : 'eat the'} ${def.name}. +${stats.health - before} health.` };
     }
     if (def.restoreMagic) {
       const before = stats.magic;
@@ -4303,6 +4355,44 @@ async function boot() {
   const RODRIGO_HAVE_ALL = 'Three. That’s it. That’s all of them, I can feel it. They’ve stopped humming at each other and started humming together. I have what I need. This is not a job for an afternoon. I need the forge hotter than it has ever been and a week of nights to work in. Come back later. Then we’ll talk price.';
   const RODRIGO_SOLD = 'It’s yours. Hold it. Go on. Feel that? No bite. I hammered every last scrap of the hunger out of those three and left the fire in. Forty years, and that is the best thing I have ever made, and the best thing anyone in Aldermoor ever will. Take it somewhere that deserves it. And when people ask who forged it, you tell them Rodrigo Valdane.';
   const RODRIGO_NOT_YET = 'Finished? I have barely started arguing with it. Every time I quench it, it boils the barrel dry. Come back later.';
+  // ---- Harlan Brewick's hearty gruel (B3, 2026-12-17, Danny) ----
+  // Any three vegetables (`vegetable: true` in items.js), mixed or not, and three
+  // bowls go on sale in his larder (questStock in b3.js). If the player carries
+  // more than he needs they pick which ones to hand over, since animals and
+  // quests want some of them; the picks ride in the effects until the third, so
+  // backing out costs nothing.
+  const GRUEL_VEGETABLES = 3;
+  const GRUEL_PICK = { carrot: 'A carrot', cabbage: 'A cabbage', corn: 'An ear of corn' };
+  const GRUEL_PICKED = {
+    carrot: 'A carrot. Good. That’s the color sorted.',
+    cabbage: 'A cabbage. Lovely. That’s the smell sorted.',
+    corn: 'Corn. Fine. That’s the chewing sorted.',
+  };
+  const GRUEL_SAME = {
+    carrot: 'Three carrots. Well, nobody will lose it in the dark.',
+    cabbage: 'Three cabbages. I’ll open a window.',
+    corn: 'Three ears of corn. It’ll have texture, I’ll say that for it.',
+  };
+  const GRUEL_OFFER = 'My hearty gruel. It’s famous! Or it was, until the carts stopped coming and I ran out of things to throw in it. What’s left in the larder I have to sell, see. Bring me three vegetables, any three, I’m not fussy, and I’ll whip up a batch. And yes, before you ask, you can buy them off me. I run a tavern, not a charity.';
+  const GRUEL_SHORT = [
+    'Three vegetables, friend. Any three. If it grew in the ground and it isn’t a rock, I’ll boil it.',
+    'One vegetable? That’s not a gruel, that’s a garnish. Bring me three.',
+    'Two’s a salad, and nobody comes to the Tankard for a salad. One more and we’ve got a gruel.',
+  ];
+  const GRUEL_AFTER = 'Flying out of the pot! Well, oozing. A soldier told me it tasted exactly like his childhood. He went very quiet after that, and then he licked the bowl.';
+  function vegetablesHeld(except = []) {
+    return inventory.filter((it) => ITEMS[it.id]?.vegetable)
+      .map((it) => ({ id: it.id, qty: it.qty - except.filter((x) => x === it.id).length }))
+      .filter((it) => it.qty > 0);
+  }
+  function harlanGruelOption() {
+    const st = questStatus('harlan_gruel');
+    if (st === 'none') return ['What’s good here?', { harlanOffer: true }];
+    if (st === 'completed') return ['How’s the gruel going down?', { followUp: GRUEL_AFTER }];
+    const held = vegetablesHeld().reduce((n, v) => n + v.qty, 0);
+    if (held >= GRUEL_VEGETABLES) return ['I’ve brought you some vegetables.', { harlanGive: [] }];
+    return ['About those vegetables…', { followUp: GRUEL_SHORT[held] }];
+  }
   function buildVendorDialog(npc) {
     // A vendor with a SHOP is only open behind their counter. A vendor with no
     // `home` at all (2026-09-16, the Reedwalkers) is a travelling trader who
@@ -4370,6 +4460,11 @@ async function boot() {
       if (glaiveStage === 'none' && held.length) opt = ['Can you tell me anything about this weapon?', { rodrigoAsk: true }];
       else if (glaiveStage === 'forging') opt = ['Is it finished?', { rodrigoGlaive: true }];
       if (opt) { responses.splice(2, 0, opt[0]); responseEffects.splice(2, 0, opt[1]); }
+    }
+    // Harlan Brewick's hearty gruel (2026-12-17).
+    if (npc.id === 'harlan_brewick') {
+      const opt = harlanGruelOption();
+      responses.splice(2, 0, opt[0]); responseEffects.splice(2, 0, opt[1]);
     }
     // Durgan Coldforge: the rest of his armor needs ore (2026-11-06).
     if (npc.id === 'durgan_coldforge') {

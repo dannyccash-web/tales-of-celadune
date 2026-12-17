@@ -242,4 +242,11 @@ export default {
     giver: { npc: 'wendell_quillfeather', scene: 'B3' },
     needs: [{ item: 'feather', qty: 3, label: 'Feathers' }],
   },
+  // Harlan Brewick (B3, 2026-12-17): any three vegetables, mixed or not
+  // (counted in main.js's questProgress), and his gruel goes on sale.
+  harlan_gruel: {
+    name: 'Three of Anything',
+    description: 'Harlan Brewick of the Gilded Tankard wants to cook up a batch of his famous hearty gruel. Bring him any three vegetables. He isn’t fussy, and neither is the gruel.',
+    giver: { npc: 'harlan_brewick', scene: 'B3' },
+  },
 };

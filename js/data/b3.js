@@ -738,6 +738,7 @@ export default {
       // Eggatha lays the only one), sea bass + crimson sailback (Toby, Perrin),
       // the Moonscale Trout (Darius), Perrin's stew and the Cragclaw Eggs.
       vendor: true, stock: [{ id: 'apple', qty: 3 }, { id: 'carrot', qty: 3 }, { id: 'cabbage', qty: 2 }, { id: 'corn', qty: 2 }, { id: 'chestnut', qty: 1 }, { id: 'bluegill', qty: 2 }, { id: 'trout', qty: 1 }], gold: 50,
+      questStock: [{ questId: 'harlan_gruel', id: 'hearty_gruel', qty: 3 }], // once he's had his three vegetables (2026-12-17)
       awayLine: 'Just stretching my legs, friend. The Tankard’s on the north side of the square. Find me behind the bar and I’ll sort you out.',
       sprite: 'assets/images/harlan_brewick_overhead.png',
       portrait: 'assets/images/harlan_brewick.png',
@@ -767,7 +768,7 @@ export default {
         { q: 'Heard any news?', a: 'Only the news that never changes. The court wizard took the princess, the king shut the roads, and nobody in this city has sold a barrel to a stranger in a month. You’re the first new face through that door since the frost came down off the peaks.', more: [
           { q: 'How’s business?', a: 'Thin. The road east is barred, the road north is iced, and my best customers are soldiers who drink on credit. There’s a farmer down south who sends me squash, bless her. Without it the stew would be mostly hope.' },
         ] },
-        { q: 'What’s good here?', a: 'The stew. Always the stew. Don’t ask what’s in it on a Thursday.' },
+        // ("What’s good here?" is his gruel quest now: harlanGruelOption in main.js.)
       ],
     },
     {

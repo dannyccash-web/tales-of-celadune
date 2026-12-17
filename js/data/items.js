@@ -16,7 +16,9 @@
 //   Attack/Defense stat while equipped (see main.js's effectiveAttack()/
 //   effectiveDefense()). Omitted = +0. No items grant these yet.
 // - heal: HP restored when Used (health_potion only so far).
-// - fullHeal: true restores health to max when Used (Perrin's Seafood Stew).
+// - fullHeal: true restores health to max when Used (Perrin's Seafood Stew,
+//   Harlan's Hearty Gruel). `eatLine` is what the Use message opens with.
+// - vegetable: true counts towards Harlan's gruel quest (harlan_gruel).
 // - price: the shop BUY cost in gold (2026-07-12). Vendors sell for this;
 //   they buy back from the player at half (sellValue() = floor(price/2), in
 //   main.js). Quest items have no price and can't be sold. Items without a
@@ -217,8 +219,11 @@ const ITEMS = {
     id: 'corn',
     name: 'Corn',
     image: 'assets/images/Corn.png',
-    description: 'An ear of dried corn. Something out on the grassland, large and humming, would trade its soul for this.',
+    description: 'A plump ear of corn. Restores a little health, though something out on the grassland, large and humming, would trade its soul for it.',
     questItem: false,
+    slot: 'item',
+    heal: 1, // edible like the other food (2026-12-17, Danny)
+    vegetable: true,
     price: 2,
   },
   // Wheat (2026-11-24, Danny): the farm silo's one bundle (replaced the ear of
@@ -276,7 +281,23 @@ const ITEMS = {
     questItem: false,
     slot: 'item',
     fullHeal: true,
+    eatLine: 'You hold your nose and eat Perrin’s Seafood Stew.',
     price: 40,
+  },
+  // Harlan Brewick's famous hearty gruel (2026-12-17, Danny): three bowls go on
+  // sale at the Gilded Tankard once he's been brought three vegetables (quest
+  // harlan_gruel). Same full heal as the stew; under the vitality potion's 40,
+  // which heals fully AND raises the maximum.
+  hearty_gruel: {
+    id: 'hearty_gruel',
+    name: 'Hearty Gruel',
+    image: 'assets/images/hearty_gruel.png',
+    description: 'Barley, cabbage, corn, a bit of apple and whatever else Harlan found behind the bar, all boiled until it stopped arguing. Restores you to full health, to your stomach’s surprise.',
+    questItem: false,
+    slot: 'item',
+    fullHeal: true,
+    eatLine: 'You eat the Hearty Gruel quickly, before you can change your mind.',
+    price: 30,
   },
   vitality_potion: {
     id: 'vitality_potion',
@@ -325,6 +346,7 @@ const ITEMS = {
     questItem: false,
     slot: 'item',
     heal: 1,
+    vegetable: true,
     price: 2,
   },
   // Kenric's honey-cream pastry (2026-11-11): baked with Dame Eggatha's egg and
@@ -357,6 +379,7 @@ const ITEMS = {
     questItem: false,
     slot: 'item',
     heal: 1,
+    vegetable: true,
     price: 3,
   },
   apple: {
