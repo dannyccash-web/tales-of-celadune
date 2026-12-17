@@ -1197,7 +1197,7 @@ html, body {
 .inv-slot.empty .inv-callout-name { color: #7c7466; }
 .inv-fx { font: 15.5px/1.3 var(--font-lato); color: #d5cfc2; }
 .inv-fx.good { color: #7fd36f; }
-.inv-fx.bad, .inv-fx.lost { color: #e0705f; }
+.inv-fx.bad { color: #e0705f; }
 .inv-fx.note { color: var(--role-gold); }
 .inv-slot.focused .inv-callout, .inv-slot.focused .inv-callout::before { border-color: var(--gold-bright); }
 /* Where the focused bag item would go. */
@@ -1217,10 +1217,7 @@ html, body {
 }
 .inv-stat { flex: 1; text-align: center; white-space: nowrap; }
 .inv-stat-num { font: 32px var(--font-medieval); }
-.inv-stat-num span { font: 600 21px var(--font-lato); margin-left: 8px; }
 .inv-stat-label { font: 16px var(--font-lato); color: var(--text-dim); margin-top: 4px; }
-#inventory .up { color: #7fd36f; }
-#inventory .down { color: #e0705f; }
 
 .inv-tabs { display: flex; gap: 10px; border-bottom: 1px solid var(--frame-dark); margin-bottom: 8px; }
 .inv-tab {
@@ -1271,10 +1268,8 @@ html, body {
 .inv-detail-text { flex: 1; min-width: 0; }
 .inv-detail-text h2 { font: 400 28px/1.1 var(--font-medieval); }
 .inv-detail-text p { font: 16px/1.36 var(--font-meta); color: #cfcac0; margin-top: 7px; }
-.inv-compare { width: 250px; flex-shrink: 0; padding-top: 5px; }
-.inv-cmp-row { display: flex; justify-content: space-between; gap: 12px; font: 17px/1.3 var(--font-lato); color: var(--text-dim); margin-bottom: 5px; }
-.inv-cmp-row strong { font-weight: 600; color: var(--text); text-align: right; }
-.inv-compare .inv-fx { font-size: 17px; margin-bottom: 3px; }
+.inv-effects { width: 250px; flex-shrink: 0; padding-top: 5px; }
+.inv-effects .inv-fx { font-size: 17px; margin-bottom: 3px; }
 .inv-foot { display: flex; align-items: center; gap: 12px; height: 42px; flex-shrink: 0; }
 .inv-btn {
   font: 600 16px var(--font-lato);

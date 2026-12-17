@@ -3,10 +3,10 @@
 //
 // Presentation + keyboard only. main.js owns the state and the rules; it hands
 // over a `handlers` object (initInventory):
-//   item(id)           -> { name, image, glow, desc, worn, rows, gains, losses, note, actions }
+//   item(id)           -> { name, image, glow, desc, effects, note, actions }
 //                         for an item in the bag
-//   slot(slotName)     -> the same shape for a worn slot, plus { label, effects, empty }
-//   stats(id | null)   -> [{ label, now, next, dir }]; `id` previews wearing that item
+//   slot(slotName)     -> the same shape for a worn slot, plus { empty }
+//   stats()            -> [[label, value], ...]
 //   onAction(id, action) / onDenied()
 //
 // KEYS. There are no levels to enter: the arrows walk the whole screen.
@@ -205,12 +205,9 @@ function fxLine(fx) {
 function renderStats() {
   const root = $('inv-stats');
   root.innerHTML = '';
-  const previewId = st.zone === 'bag' ? bag[st.index]?.id : null;
-  (handlers ? handlers.stats(previewId) : []).forEach((s) => {
+  (handlers ? handlers.stats() : []).forEach(([label, value]) => {
     const cell = el('div', 'inv-stat');
-    const line = el('div', 'inv-stat-num', s.now);
-    if (s.next != null && s.next !== s.now) line.appendChild(el('span', s.dir < 0 ? 'down' : 'up', `→ ${s.next}`));
-    cell.append(line, el('div', 'inv-stat-label', s.label));
+    cell.append(el('div', 'inv-stat-num', value), el('div', 'inv-stat-label', label));
     root.appendChild(cell);
   });
 }
@@ -222,8 +219,8 @@ function renderDetail(view) {
   const main = el('div', 'inv-detail-main');
   const art = el('div', 'inv-detail-art');
   const text = el('div', 'inv-detail-text');
-  const cmp = el('div', 'inv-compare');
-  main.append(art, text, cmp);
+  const side = el('div', 'inv-effects');
+  main.append(art, text, side);
   const foot = el('div', 'inv-foot');
   root.append(main, foot);
 
@@ -237,21 +234,8 @@ function renderDetail(view) {
   if (view.image) art.appendChild(oldArt?.alt === view.name ? oldArt : itemImg(view));
   text.appendChild(el('h2', null, view.name));
   text.appendChild(el('p', null, view.desc));
-  if (view.worn) {
-    const r = el('div', 'inv-cmp-row');
-    r.append(el('span', null, 'Now using'), el('strong', null, view.worn));
-    cmp.appendChild(r);
-  }
-  (view.rows || []).forEach((row) => {
-    const r = el('div', 'inv-cmp-row');
-    const val = el('strong');
-    val.append(document.createTextNode(`${row.from} → `), el('span', row.dir < 0 ? 'down' : row.dir > 0 ? 'up' : null, row.to));
-    r.append(el('span', null, row.label), val);
-    cmp.appendChild(r);
-  });
-  (view.gains || []).forEach((fx) => cmp.appendChild(fxLine(fx)));
-  (view.losses || []).forEach((fx) => cmp.appendChild(el('div', 'inv-fx lost', `Lose: ${fx.text}`)));
-  if (view.note) cmp.appendChild(el('div', 'inv-fx note', view.note));
+  if (!view.empty) (view.effects || []).forEach((fx) => side.appendChild(fxLine(fx)));
+  if (view.note) side.appendChild(el('div', 'inv-fx note', view.note));
 
   const acts = actionsFor(view);
   st.action = Math.max(0, Math.min(st.action, acts.length - 1));

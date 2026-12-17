@@ -1354,7 +1354,7 @@ async function boot() {
   }
   ui.updateHud(stats);
   refreshStatsPanel();
-  ui.initInventory({ item: bagItemView, slot: wornSlotView, stats: statPreview, onAction: onItemAction, onDenied: () => audio.sfx(audio.SFX.denied) });
+  ui.initInventory({ item: bagItemView, slot: wornSlotView, stats: statRow, onAction: onItemAction, onDenied: () => audio.sfx(audio.SFX.denied) });
   ui.initVendorGrid();
   refreshItemsUi();
   ui.updateQuestsPanel(quests, QUESTS);
@@ -3624,10 +3624,10 @@ async function boot() {
   // primary action (top button) is Equip/Unequip for gear (def.slot set),
   // ---- Inventory view models (2026-12-16, the one-screen Inventory) ----
   // js/inventory.js draws these; the rules about what can be done with an item
-  // and how it compares with what's worn live here.
+  // live here. (It used to compare gear with what's worn; Danny had that taken
+  // out on 2026-12-17.)
 
-  // What an item in the bag shows: how it stacks up against what's in its slot
-  // now, and what can be done with it.
+  // What an item in the bag shows: what it does and what can be done with it.
   function bagItemView(id) {
     const def = ITEMS[id];
     const actions = [];
@@ -3635,29 +3635,9 @@ async function boot() {
     if (isConsumable(def)) actions.push({ id: 'use', label: 'Use' });
     const wornId = def.slot ? equipment[def.slot] : null;
     if (def.slot && wornId !== id) actions.push({ id: 'equip', label: 'Equip' });
-    const view = { name: def.name, image: def.image, glow: def.glow, desc: def.description, actions };
+    const view = { name: def.name, image: def.image, glow: def.glow, desc: def.description, effects: effectLinesFor(def), actions };
     if (def.questItem) view.note = 'Quest item';
-    if (wornId === id) { view.note = 'A spare: you’re already using one.'; return view; }
-    const fx = effectLinesFor(def);
-    if (!def.slot || def.slot === 'item' || def.slot === 'spell') { view.gains = fx; return view; }
-    // Gear: numbers side by side, then what else is gained or lost.
-    const worn = wornId && ITEMS[wornId];
-    view.worn = worn ? worn.name : 'Nothing';
-    const isWeapon = def.slot === 'mainhand' || def.slot === 'offhand';
-    const row = (label, from, to, a, b) => ({ label, from, to, dir: Math.sign(b - a) });
-    view.rows = [];
-    if (isWeapon) {
-      const a = worn?.damage ?? 1, b = def.damage ?? 1; // a bare hand hits for 1
-      view.rows.push(row('Damage', fmtDamage(a), fmtDamage(b), avgDamage(a), avgDamage(b)));
-    }
-    [['attackBonus', 'Attack'], ['defenseBonus', 'Defense'], ['speedBonus', 'Speed']].forEach(([f, label]) => {
-      const a = worn?.[f] || 0, b = def[f] || 0;
-      if (a || b) view.rows.push(row(label, `+${a}`, `+${b}`, a, b));
-    });
-    const extras = (d) => (d ? effectLinesFor(d).filter((x) => !x.stat) : []);
-    const has = (list, x) => list.some((y) => y.text === x.text);
-    view.gains = extras(def);
-    view.losses = extras(worn).filter((x) => !x.bad && !/^Costs/.test(x.text) && !has(view.gains, x));
+    else if (wornId === id) view.note = 'You already have one equipped.';
     return view;
   }
 
@@ -3676,32 +3656,16 @@ async function boot() {
     const actions = [];
     if (isConsumable(def)) actions.push({ id: 'use', label: 'Use' });
     actions.push({ id: 'unequip', label: 'Unequip' });
-    const effects = effectLinesFor(def);
-    return { name: def.name, image: def.image, glow: def.glow, desc: def.description, effects, gains: effects, actions };
+    return { name: def.name, image: def.image, glow: def.glow, desc: def.description, effects: effectLinesFor(def), actions };
   }
 
-  function fmtDamage(d) { return typeof d === 'object' ? `${d.min}–${d.max}` : `${d}`; }
-  function avgDamage(d) { return typeof d === 'object' ? (d.min + d.max) / 2 : d; }
-
-  // The stat row, and what each number would become wearing item `id`.
-  function statPreview(id) {
-    const read = () => {
-      const d = weaponDamage('mainhand');
-      return [['Attack', effectiveAttack()], ['Defense', effectiveDefense()], ['Speed', effectiveSpeed()], ['Damage', fmtDamage(d), avgDamage(d)]];
-    };
-    const now = read();
-    const def = id && ITEMS[id];
-    let next = null;
-    if (def?.slot) {
-      const keep = equipment[def.slot];
-      equipment[def.slot] = id;
-      next = read();
-      equipment[def.slot] = keep;
-    }
-    return now.map(([label, v, n = v], i) => {
-      const [, v2, n2 = v2] = next ? next[i] : now[i];
-      return { label, now: v, next: next ? v2 : null, dir: Math.sign(n2 - n) };
-    });
+  // The stat row: gear-inclusive numbers.
+  function statRow() {
+    const d = weaponDamage('mainhand');
+    return [
+      ['Attack', effectiveAttack()], ['Defense', effectiveDefense()], ['Speed', effectiveSpeed()],
+      ['Damage', typeof d === 'object' ? `${d.min}–${d.max}` : `${d}`],
+    ];
   }
 
   // What the Inventory's buttons do. (Nothing can be dropped: there's no limit

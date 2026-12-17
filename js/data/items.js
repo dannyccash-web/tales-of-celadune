@@ -146,20 +146,20 @@ export const ENCHANTS = {
 };
 
 // Everything an item does, as short lines for the Inventory (2026-12-16).
-// `stat` marks the plain numbers (the Inventory compares those itself), `good`
-// the bonuses (green), `bad` the drawbacks (red). Ysra's Staff's hidden `cursed` flag is NOT listed, same as
-// everywhere else: it must never be disclosed in-game.
+// `good` marks bonuses (green), `bad` drawbacks (red). Ysra's Staff's hidden
+// `cursed` flag is NOT listed, same as everywhere else: it must never be
+// disclosed in-game.
 export function effectLinesFor(item) {
   const out = [];
   const add = (text, more) => out.push({ text, good: text.startsWith('+'), ...more });
   const range = (d) => (typeof d === 'object' ? `${d.min}–${d.max}` : `${d}`);
   const pct = (n) => `${Math.round(n * 100)}%`;
-  if (item.damage != null) add(`${range(item.damage)} damage`, { stat: true });
+  if (item.damage != null) add(`${range(item.damage)} damage`);
   if (item.spellDamage) add(`${range(item.spellDamage)} damage`);
   if (item.useDamage) add(`${range(item.useDamage)} damage`);
-  if (item.attackBonus) add(`+${item.attackBonus} Attack`, { stat: true });
-  if (item.defenseBonus) add(`+${item.defenseBonus} Defense`, { stat: true });
-  if (item.speedBonus) add(`+${item.speedBonus} Speed`, { stat: true });
+  if (item.attackBonus) add(`+${item.attackBonus} Attack`);
+  if (item.defenseBonus) add(`+${item.defenseBonus} Defense`);
+  if (item.speedBonus) add(`+${item.speedBonus} Speed`);
   if (item.fireReduction) add(`${item.fireReduction} less fire damage`, { good: true });
   if (item.strikes > 1) add(`Strikes ${item.strikes === 2 ? 'twice' : `${item.strikes} times`}`);
   if (item.bonusDamageVs) add(`+${item.bonusDamageVs.amount} vs ${item.bonusDamageVs.label}`);
