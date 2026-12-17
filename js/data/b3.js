@@ -851,7 +851,7 @@ export default {
       sprite: 'assets/images/wendell_merriweather_overhead.png',
       portrait: 'assets/images/wendell_merriweather.png',
       speed: 45, startsHome: true,
-      home: { door: { x: 2204, y: 1415 }, interior: 'assets/images/home_interior.jpg' },
+      home: { door: { x: 2204, y: 1415 }, interior: 'assets/images/home_interior_2.jpg' },
       routine: [
         { do: 'wait', s: 131 },
         { do: 'leaveHome' },
@@ -961,7 +961,7 @@ export default {
       sprite: 'assets/images/sir_galen_thorne_overhead.png',
       portrait: 'assets/images/sir_galen_thorne.png',
       x: 2031, y: 760, speed: 45, startsHome: false,
-      home: { door: { x: 1992, y: 613 }, interior: 'assets/images/home_interior.jpg' },
+      home: { door: { x: 1992, y: 613 }, interior: 'assets/images/home_interior_2.jpg' },
       routine: [
         { do: 'wait', s: 3 },
         { do: 'goto', x: 1998, y: 1002 },
@@ -1023,7 +1023,7 @@ export default {
       sprite: 'assets/images/rowena_ashgrove_overhead.png',
       portrait: 'assets/images/rowena_ashgrove.png',
       x: 1528, y: 928, speed: 45, startsHome: false,
-      home: { door: { x: 1819, y: 528 }, interior: 'assets/images/home_interior.jpg' },
+      home: { door: { x: 1819, y: 528 }, interior: 'assets/images/home_interior_2.jpg' },
       routine: [
         { do: 'wait', s: 3 },
         { do: 'goto', x: 1428, y: 1099 },
@@ -1077,7 +1077,7 @@ export default {
       sprite: 'assets/images/maudlin_pryce_overhead.png',
       portrait: 'assets/images/maudlin_pryce.png',
       speed: 45, startsHome: true,
-      home: { door: { x: 606, y: 1516 }, interior: 'assets/images/home_interior.jpg' },
+      home: { door: { x: 606, y: 1516 }, interior: 'assets/images/home_interior_2.jpg' },
       routine: [
         { do: 'wait', s: 85 },
         { do: 'leaveHome' },
@@ -1142,7 +1142,7 @@ export default {
       sprite: 'assets/images/lucian_shale_overhead.png',
       portrait: 'assets/images/lucian_shale.png',
       x: 891, y: 1235, speed: 45, startsHome: false,
-      home: { door: { x: 575, y: 638 }, interior: 'assets/images/home_interior.jpg' },
+      home: { door: { x: 575, y: 638 }, interior: 'assets/images/home_interior_2.jpg' },
       routine: [
         { do: 'wait', s: 3 },
         { do: 'goto', x: 1084, y: 1383 },
@@ -1204,7 +1204,7 @@ export default {
       sprite: 'assets/images/lynette_varrowmere_overhead.png',
       portrait: 'assets/images/lynette_varrowmere.png',
       x: 1984, y: 1072, speed: 45, startsHome: false,
-      home: { door: { x: 1749, y: 1515 }, interior: 'assets/images/home_interior.jpg' },
+      home: { door: { x: 1749, y: 1515 }, interior: 'assets/images/home_interior_2.jpg' },
       routine: [
         { do: 'wait', s: 3 },
         { do: 'goto', x: 2028, y: 832 },
@@ -1260,7 +1260,7 @@ export default {
       sprite: 'assets/images/delphine_ravenwood_overhead.png',
       portrait: 'assets/images/delphine_ravenwood.png',
       x: 1436, y: 1381, speed: 45, startsHome: false,
-      home: { door: { x: 2135, y: 1516 }, interior: 'assets/images/home_interior.jpg' },
+      home: { door: { x: 2135, y: 1516 }, interior: 'assets/images/home_interior_2.jpg' },
       routine: [
         { do: 'wait', s: 3 },
         { do: 'goto', x: 1242, y: 1547 },
@@ -1316,7 +1316,7 @@ export default {
       sprite: 'assets/images/hamon_rook_overhead.png',
       portrait: 'assets/images/hamon_rook.png',
       x: 1223, y: 1583, speed: 45, startsHome: false,
-      home: { door: { x: 1951, y: 2419 }, interior: 'assets/images/home_interior.jpg' },
+      home: { door: { x: 1951, y: 2419 }, interior: 'assets/images/home_interior_2.jpg' },
       routine: [
         { do: 'wait', s: 3 },
         { do: 'goto', x: 1083, y: 1403 },
@@ -1377,7 +1377,7 @@ export default {
       sprite: 'assets/images/pip_kettlethorn_overhead.png',
       portrait: 'assets/images/pip_kettlethorn.png',
       x: 335, y: 1977, speed: 45, startsHome: false,
-      home: { door: { x: 196, y: 1981 }, interior: 'assets/images/home_interior.jpg' },
+      home: { door: { x: 196, y: 1981 }, interior: 'assets/images/home_interior_2.jpg' },
       routine: [
         { do: 'wait', s: 3 },
         { do: 'goto', x: 440, y: 1880 },
@@ -1430,7 +1430,7 @@ export default {
       sprite: 'assets/images/nerys_brinewell_overhead.png',
       portrait: 'assets/images/nerys_brinewell.png',
       x: 588, y: 2290, speed: 45, startsHome: false,
-      home: { door: { x: 641, y: 2151 }, interior: 'assets/images/home_interior.jpg' },
+      home: { door: { x: 641, y: 2151 }, interior: 'assets/images/home_interior_2.jpg' },
       routine: [
         { do: 'wait', s: 3 },
         { do: 'goto', x: 432, y: 2481 },
@@ -1483,7 +1483,7 @@ export default {
       sprite: 'assets/images/oriel_tallhorn_overhead.png',
       portrait: 'assets/images/oriel_tallhorn.png',
       x: 1958, y: 1565, speed: 45, startsHome: false,
-      home: { door: { x: 1877, y: 2108 }, interior: 'assets/images/home_interior.jpg' },
+      home: { door: { x: 1877, y: 2108 }, interior: 'assets/images/home_interior_2.jpg' },
       routine: [
         { do: 'wait', s: 3 },
         { do: 'goto', x: 1995, y: 1331 },
@@ -1524,7 +1524,7 @@ export default {
       sprite: 'assets/images/valerian_ashvale_overhead.png',
       portrait: 'assets/images/valerian_ashvale.png',
       x: 1251, y: 1415, speed: 45, startsHome: false,
-      home: { door: { x: 1401, y: 1926 }, interior: 'assets/images/home_interior.jpg' },
+      home: { door: { x: 1401, y: 1926 }, interior: 'assets/images/home_interior_2.jpg' },
       routine: [
         { do: 'wait', s: 3 },
         { do: 'goto', x: 1025, y: 1340 },

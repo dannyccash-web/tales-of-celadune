@@ -964,7 +964,7 @@ export default {
       sprite: 'assets/images/morrick_stillstone_overhead.png',
       portrait: 'assets/images/morrick_stillstone.png',
       speed: 45, startsHome: true,
-      home: { door: { x: 1235, y: 1500 }, approach: { x: 1290, y: 1500 }, interior: 'assets/images/home_interior.jpg' },
+      home: { door: { x: 1235, y: 1500 }, approach: { x: 1290, y: 1500 }, interior: 'assets/images/home_interior_2.jpg' },
       routine: [
         { do: 'wait', s: 35 },
         { do: 'leaveHome' },
@@ -1196,7 +1196,7 @@ export default {
       sprite: 'assets/images/ambrose_lacey_overhead.png',
       portrait: 'assets/images/ambrose_lacey.png',
       speed: 45, startsHome: true,
-      home: { door: { x: 1870, y: 1845 }, approach: { x: 1870, y: 1915 }, interior: 'assets/images/home_interior.jpg' },
+      home: { door: { x: 1870, y: 1845 }, approach: { x: 1870, y: 1915 }, interior: 'assets/images/home_interior_2.jpg' },
       routine: [
         { do: 'wait', s: 60 },
         { do: 'leaveHome' },

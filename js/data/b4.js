@@ -674,9 +674,9 @@ export default {
   ambushes: [],
 
   // ---- NPCs (2026-10-16) ----
-  // Eight characters (Arlen Talwyn and Valerian Ashvale moved to Kingsreach, B3,
+  // Six characters (Arlen Talwyn and Valerian Ashvale moved to Kingsreach, B3,
   // 2026-11-05; Annis Brookstead to her inn and Brigid Fallow to the north
-  // gate, both B2, 2026-12-02): the barricade garrison, the stranded camp, and
+  // gate, both B2, 2026-12-02; Caspar Sandoran and Lucetta Carrow went too, 2026-12-17): the barricade garrison, the stranded camp, and
   // the woodsman Ewan Hartwood at the camp by the river (2026-11-17; Dame
   // Elspeth Varrick was there until then, her entry is kept in
   // js/data/reserve.js for the King's castle).
@@ -701,7 +701,7 @@ export default {
       },
       chatter: [
         { q: 'What happened to the princess?', a: 'Taken from the castle by the court wizard, the same night the frost started creeping down those cliffs. The king has sealed every border so no one can carry her out of Aldermoor. That is what I know, and more than I ought to tell a stranger on the road.' },
-        { q: 'When will the road open?', a: 'When she is home. Not one day sooner. You may tell the man in the green coat the same thing. He has asked me eleven times since breakfast.' },
+        { q: 'When will the road open?', a: 'When she is home. Not one day sooner. The man in the green coat asked me eleven times a day until he gave up and walked back to Kingsreach. The answer never changed.' },
         { q: 'Where can I find the king?', a: 'Kingsreach, west along this road. The castle sits above the city. Do not expect to walk in and see him. Half the realm wants an audience this month.' },
       ],
     },
@@ -722,36 +722,6 @@ export default {
     },
 
     // ---- The stranded travellers ----
-    {
-      id: 'kaveh_sandoran', name: 'Caspar Sandoran', role: 'SPICE MERCHANT',
-      sprite: 'assets/images/caspar_sandoran_overhead.png',
-      portrait: 'assets/images/caspar_sandoran.png',
-      x: 1908, y: 1326, speed: 25, startsHome: false,
-      patrol: [{ x: 1908, y: 1326 }, { x: 1800, y: 1326 }],
-      dialog: {
-        line: 'Eleven days. Eleven days of saffron and cardamom sitting in that wagon. Do you know what damp does to saffron? Nothing good. Nothing good at all.',
-        responses: ['Leave.'],
-      },
-      chatter: [
-        { q: 'Where were you headed?', a: 'East, over the border, to buyers who will have bought from somebody else by the time that gate opens. Which is the polite way of saying I’m ruined.' },
-        { q: 'Can’t you sell it here?', a: 'To whom? I offered the captain a fair price on a sack of cumin and she looked at me as though I had offered her a sack of snakes.' },
-      ],
-    },
-    {
-      id: 'lupe_carreno', name: 'Lucetta Carrow', role: 'TEAMSTER',
-      sprite: 'assets/images/lucetta_carrow_overhead.png',
-      portrait: 'assets/images/lucetta_carrow.png',
-      x: 1643, y: 1052, speed: 30, startsHome: false, rotation: -Math.PI / 2,
-      patrol: [{ x: 1643, y: 1052 }, { x: 1720, y: 1100 }, { x: 1600, y: 990 }],
-      dialog: {
-        line: 'Don’t ask me when we’re moving. I don’t know. Nobody knows. I’m paid by the day to drive, and for six days I’ve driven exactly nowhere.',
-        responses: ['Leave.'],
-      },
-      chatter: [
-        { q: 'Is this your wagon?', a: 'I drive it. The spice man owns it. Every morning he asks me whether we’re leaving, and every morning I point at the barricade.' },
-        { q: 'What will you do?', a: 'If that gate isn’t open by the next full moon, I’m unhitching the team and going home. He can push his own saffron.' },
-      ],
-    },
     {
       id: 'tomas_dalisay', name: 'Tomas Dallow', role: 'PILGRIM',
       sprite: 'assets/images/tomas_dallow_overhead.png',
