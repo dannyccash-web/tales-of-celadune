@@ -636,7 +636,7 @@ export default {
       // down to the fountain and up to the north gate and back. No shop, so she
       // trades wherever she is (homeless vendor, like Nera).
       vendor: true,
-      stock: [{ id: 'health_potion', qty: 2 }, { id: 'magic_potion', qty: 1 }, { id: 'bread', qty: 3 }, { id: 'apple', qty: 2 }],
+      stock: [{ id: 'health_potion', qty: 2 }, { id: 'magic_potion', qty: 1 }, { id: 'bread', qty: 3 }, { id: 'apple', qty: 2 }, { id: 'carrot', qty: 3 }, { id: 'wheat', qty: 1 }], // carrots moved from Harlan; a spare wheat, since Pewter needs the silo's (2026-12-17)
       gold: 30,
       x: 2670, y: 1395, speed: 36, startsHome: false, rotation: Math.PI / 2,
       routine: [

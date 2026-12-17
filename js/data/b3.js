@@ -732,13 +732,11 @@ export default {
   npcs: [
     {
       id: 'harlan_brewick', name: 'Harlan Brewick', role: 'TAVERN KEEPER',
-      // Kingsreach's grocer (2026-11-11, Danny): food only, 1-3 of each, no
-      // bread. The chestnut stays at 1 (the game's 10th, for Matthias). Left out on
-      // purpose, because quests hang on them: the egg (Kenric's pastry; Dame
-      // Eggatha lays the only one), sea bass + crimson sailback (Toby, Perrin),
-      // the Moonscale Trout (Darius), Perrin's stew and the Cragclaw Eggs.
-      vendor: true, stock: [{ id: 'apple', qty: 3 }, { id: 'carrot', qty: 3 }, { id: 'cabbage', qty: 2 }, { id: 'corn', qty: 2 }, { id: 'chestnut', qty: 1 }, { id: 'bluegill', qty: 2 }, { id: 'trout', qty: 1 }], gold: 50,
-      questStock: [{ questId: 'harlan_gruel', id: 'hearty_gruel', qty: 3 }], // once he's had his three vegetables (2026-12-17)
+      // Sells health potions, a chestnut and a sea bass, plus his gruel once the
+      // quest is done (2026-12-17, Danny; he was the city's grocer until then).
+      // Carrots, which only he sold, moved to Nettle (B2): Biscuit needs one.
+      vendor: true, stock: [{ id: 'health_potion', qty: 3 }, { id: 'chestnut', qty: 1 }, { id: 'sea_bass', qty: 1 }], gold: 50,
+      questStock: [{ questId: 'harlan_gruel', id: 'hearty_gruel', qty: 3 }], // once he's had his three ingredients (2026-12-17)
       awayLine: 'Just stretching my legs, friend. The Tankard’s on the north side of the square. Find me behind the bar and I’ll sort you out.',
       sprite: 'assets/images/harlan_brewick_overhead.png',
       portrait: 'assets/images/harlan_brewick.png',
@@ -763,7 +761,7 @@ export default {
         { do: 'goto', x: 1275, y: 990 },
         { do: 'goHome' },
       ],
-      dialog: { line: 'Welcome to the Gilded Tankard! Sit anywhere that isn’t sticky. And if it’s fresh food you’re after, the larder’s open. Apples, carrots, the lot. What’ll it be?', responses: ['Leave.'] },
+      dialog: { line: 'Welcome to the Gilded Tankard! Sit anywhere that isn’t sticky. The larder’s nearly bare, I’m afraid, so it’s mostly health potions for sale. People do tend to want one after my cooking. What’ll it be?', responses: ['Leave.'] },
       chatter: [
         { q: 'Heard any news?', a: 'Only the news that never changes. The court wizard took the princess, the king shut the roads, and nobody in this city has sold a barrel to a stranger in a month. You’re the first new face through that door since the frost came down off the peaks.', more: [
           { q: 'How’s business?', a: 'Thin. The road east is barred, the road north is iced, and my best customers are soldiers who drink on credit. There’s a farmer down south who sends me squash, bless her. Without it the stew would be mostly hope.' },

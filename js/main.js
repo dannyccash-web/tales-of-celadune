@@ -646,8 +646,8 @@ async function boot() {
       return tally('Horses fed', stable.map((n) => ({ image: n.portrait, done: horsesFed.includes(n.id) })));
     }
     if (id === 'harlan_gruel') {
-      const veg = vegetablesHeld().flatMap((v) => Array(v.qty).fill(ITEMS[v.id].image));
-      return tally('Vegetables', Array.from({ length: GRUEL_VEGETABLES }, (_, i) => ({ image: veg[i], done: i < veg.length })));
+      const veg = gruelHeld().flatMap((v) => Array(v.qty).fill(ITEMS[v.id].image));
+      return tally('For the pot', Array.from({ length: GRUEL_NEEDED }, (_, i) => ({ image: veg[i], done: i < veg.length })));
     }
     // What's still missing is a question mark: nobody knows what they are yet.
     if (id === 'rodrigo_strange_weapons') {
@@ -769,6 +769,7 @@ async function boot() {
       if (maraTown) maraTown.defeated = !maraHollowmastRescued;
       applyGarrickRescueState(world.npcs.find((n) => n.id === 'garrick_hollowmast'));
     }
+    world.openShops(); // every shopkeeper behind their counter on arrival (2026-12-17)
     // Vertical "Level" HUD indicator (2026-09-11) — shown only inside a
     // scene that declares its own `level` (so far just C1C, the ship
     // dungeon's Level 1); hidden everywhere else.
@@ -1882,7 +1883,7 @@ async function boot() {
     if (effect.harlanOffer) {
       ui.updateDialogContent({
         line: GRUEL_OFFER,
-        responses: ['I’ll bring you three vegetables.', 'Not right now.'],
+        responses: ['I’ll find you three things.', 'Not right now.'],
         responseEffects: [{ harlanAccept: true }, { harlanMenu: true }],
       });
       return true;
@@ -1890,7 +1891,7 @@ async function boot() {
     if (effect.harlanAccept) {
       startQuest('harlan_gruel');
       ui.updateDialogContent({
-        line: 'Good! Carrots, cabbages, corn, whatever you can lay hands on. The gruel doesn’t judge. People judge the gruel, mind, but never to its face.',
+        line: 'Good! Whatever you can lay hands on. The gruel doesn’t judge. People judge the gruel, mind, but never to its face.',
         responses: ['Go back.', 'Leave.'],
         responseEffects: [{ harlanMenu: true }, null],
       });
@@ -1898,12 +1899,10 @@ async function boot() {
     }
     if (effect.harlanGive) {
       let picked = effect.harlanGive;
-      const left = vegetablesHeld(picked), need = GRUEL_VEGETABLES - picked.length;
-      // No real choice (only one kind, or just enough): hand over the rest.
-      if (need && (left.length === 1 || left.reduce((n, v) => n + v.qty, 0) <= need)) {
-        picked = [...picked, ...left.flatMap((v) => Array(v.qty).fill(v.id))].slice(0, GRUEL_VEGETABLES);
-      }
-      if (picked.length < GRUEL_VEGETABLES) {
+      const left = gruelHeld(picked), need = GRUEL_NEEDED - picked.length;
+      // Only one kind in the bag: nothing to choose, hand over three.
+      if (!picked.length && left.length === 1) picked = Array(GRUEL_NEEDED).fill(left[0].id);
+      if (picked.length < GRUEL_NEEDED) {
         ui.updateDialogContent({
           line: picked.length ? `${GRUEL_PICKED[picked[picked.length - 1]]} ${need === 1 ? 'One more.' : 'Two more.'}` : 'Have you, now! Let’s see what we’re working with. Which ones can you spare?',
           responses: [...left.map((v) => `${GRUEL_PICK[v.id]}.${v.qty > 1 ? ` (${v.qty})` : ''}`), 'Never mind.'],
@@ -1912,11 +1911,11 @@ async function boot() {
         return true;
       }
       picked.forEach((id) => removeItem(id, 1, true));
-      ui.showGaveItem(ITEMS[picked[GRUEL_VEGETABLES - 1]]);
+      ui.showGaveItem(ITEMS[picked[GRUEL_NEEDED - 1]]);
       completeQuest('harlan_gruel'); // puts the gruel in his Buy stock (questStock)
       requestAutosave();
       ui.updateDialogContent({
-        line: `${picked.every((id) => id === picked[0]) ? GRUEL_SAME[picked[0]] : 'Look at that. A proper mixture. It won’t know what hit it.'} Into the pot they go, with some barley, a bit of apple, and whatever this is. Stir, stir, don’t look directly at it, and there! Three bowls of hearty gruel, fresh on the menu. What, free? You brought the vegetables, friend, but I brought the courage.`,
+        line: `${picked.every((id) => id === picked[0]) ? GRUEL_SAME[picked[0]] : 'Look at that. A proper mixture. It won’t know what hit it.'} Into the pot they go, with some barley and whatever this is. Stir, stir, don’t look directly at it, and there! Three bowls of hearty gruel, fresh on the menu. What, free? You brought the food, friend, but I brought the courage.`,
         responses: ['Go back.', 'Leave.'],
         responseEffects: [{ harlanMenu: true }, null],
       });
@@ -4356,32 +4355,36 @@ async function boot() {
   const RODRIGO_SOLD = 'It’s yours. Hold it. Go on. Feel that? No bite. I hammered every last scrap of the hunger out of those three and left the fire in. Forty years, and that is the best thing I have ever made, and the best thing anyone in Aldermoor ever will. Take it somewhere that deserves it. And when people ask who forged it, you tell them Rodrigo Valdane.';
   const RODRIGO_NOT_YET = 'Finished? I have barely started arguing with it. Every time I quench it, it boils the barrel dry. Come back later.';
   // ---- Harlan Brewick's hearty gruel (B3, 2026-12-17, Danny) ----
-  // Any three vegetables (`vegetable: true` in items.js), mixed or not, and three
-  // bowls go on sale in his larder (questStock in b3.js). If the player carries
-  // more than he needs they pick which ones to hand over, since animals and
-  // quests want some of them; the picks ride in the effects until the third, so
-  // backing out costs nothing.
-  const GRUEL_VEGETABLES = 3;
-  const GRUEL_PICK = { carrot: 'A carrot', cabbage: 'A cabbage', corn: 'An ear of corn' };
+  // Any three ingredients (`gruel: true` in items.js: carrot, cabbage, corn,
+  // apple, wheat), mixed or not, and three bowls go on sale behind his bar
+  // (questStock in b3.js). Carrying more than one kind, the player always picks
+  // what to hand over, since animals and quests want some of them; the picks
+  // ride in the effects until the third, so backing out costs nothing.
+  const GRUEL_NEEDED = 3;
+  const GRUEL_PICK = { carrot: 'A carrot', cabbage: 'A cabbage', corn: 'An ear of corn', apple: 'An apple', wheat: 'A bundle of wheat' };
   const GRUEL_PICKED = {
     carrot: 'A carrot. Good. That’s the color sorted.',
     cabbage: 'A cabbage. Lovely. That’s the smell sorted.',
     corn: 'Corn. Fine. That’s the chewing sorted.',
+    apple: 'An apple! Ooh. That’s dessert sorted, and it’s all in the one bowl.',
+    wheat: 'Wheat. Grand. That’s the lumps sorted.',
   };
   const GRUEL_SAME = {
     carrot: 'Three carrots. Well, nobody will lose it in the dark.',
     cabbage: 'Three cabbages. I’ll open a window.',
     corn: 'Three ears of corn. It’ll have texture, I’ll say that for it.',
+    apple: 'Three apples. We’ll have to be careful, or it’ll end up tasting nice.',
+    wheat: 'Three bundles of wheat. That’s not a gruel, that’s a mattress. I can work with it.',
   };
-  const GRUEL_OFFER = 'My hearty gruel. It’s famous! Or it was, until the carts stopped coming and I ran out of things to throw in it. What’s left in the larder I have to sell, see. Bring me three vegetables, any three, I’m not fussy, and I’ll whip up a batch. And yes, before you ask, you can buy them off me. I run a tavern, not a charity.';
+  const GRUEL_OFFER = 'My hearty gruel. It’s famous! Or it was, until the carts stopped coming and I ran out of things to throw in it. Bring me three things for the pot, any three, and I’ll whip up a batch. Carrots, cabbage, corn, apples, wheat. I’m not fussy.';
   const GRUEL_SHORT = [
-    'Three vegetables, friend. Any three. If it grew in the ground and it isn’t a rock, I’ll boil it.',
-    'One vegetable? That’s not a gruel, that’s a garnish. Bring me three.',
+    'Three things for the pot, friend. Carrots, cabbage, corn, apples, wheat. If it grew and it isn’t a rock, I’ll boil it.',
+    'Just the one? That’s not a gruel, that’s a garnish. Bring me three.',
     'Two’s a salad, and nobody comes to the Tankard for a salad. One more and we’ve got a gruel.',
   ];
   const GRUEL_AFTER = 'Flying out of the pot! Well, oozing. A soldier told me it tasted exactly like his childhood. He went very quiet after that, and then he licked the bowl.';
-  function vegetablesHeld(except = []) {
-    return inventory.filter((it) => ITEMS[it.id]?.vegetable)
+  function gruelHeld(except = []) {
+    return inventory.filter((it) => ITEMS[it.id]?.gruel)
       .map((it) => ({ id: it.id, qty: it.qty - except.filter((x) => x === it.id).length }))
       .filter((it) => it.qty > 0);
   }
@@ -4389,9 +4392,9 @@ async function boot() {
     const st = questStatus('harlan_gruel');
     if (st === 'none') return ['What’s good here?', { harlanOffer: true }];
     if (st === 'completed') return ['How’s the gruel going down?', { followUp: GRUEL_AFTER }];
-    const held = vegetablesHeld().reduce((n, v) => n + v.qty, 0);
-    if (held >= GRUEL_VEGETABLES) return ['I’ve brought you some vegetables.', { harlanGive: [] }];
-    return ['About those vegetables…', { followUp: GRUEL_SHORT[held] }];
+    const held = gruelHeld().reduce((n, v) => n + v.qty, 0);
+    if (held >= GRUEL_NEEDED) return ['I’ve brought you something for the pot.', { harlanGive: [] }];
+    return ['About that gruel…', { followUp: GRUEL_SHORT[held] }];
   }
   function buildVendorDialog(npc) {
     // A vendor with a SHOP is only open behind their counter. A vendor with no

@@ -21,6 +21,8 @@ const CHEST_SPRITE = 'assets/images/treasure_chest_overhead.png';
 // it — and, now, the exact range at which that building's label appears, so the
 // label shows iff the door is interactable (2026-07-19, Danny). Bumped 40 -> 50.
 const DOOR_RANGE = 79; // 50 ×1.5625 — scaled for the 3000×3000 world (2026-08-15)
+const SHOP_HOLD_S = 120; // shopkeepers stay in this long after the player arrives...
+const SHOP_STAGGER_S = 30; // ...then leave this far apart (openShops)
 const SHADOW_OFFSET = 3; // px, always to the bottom-right regardless of rotation
 const SHADOW_ALPHA = 0.46; // multiply blend (see drawSprite) — bumped ~15% up from 0.4
 const FADE_S = 0.7; // NPC door fade duration
@@ -1346,7 +1348,25 @@ export class World {
     return Math.max(0, Math.min(0.9, 0.9 * (FAR - d) / (FAR - NEAR)));
   }
 
+  // Shops are open when the player arrives (2026-12-17, Danny): every vendor with
+  // a shop is put behind their counter on each scene entry (main.js enterScene)
+  // and stays SHOP_HOLD_S before setting out. They leave one at a time, in a
+  // different order each visit, then carry on with their usual routine.
+  openShops() {
+    const keepers = this.npcs.filter((n) => n.vendor && n.home && n.routine && !n.defeated && !n.hidden)
+      .map((n) => [Math.random(), n]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
+    keepers.forEach((n, i) => {
+      n.x = n.home.door.x; n.y = n.home.door.y;
+      n.atHome = true; n.alpha = 0; n.fading = null;
+      n.routineIndex = Math.max(0, n.routine.findIndex((st) => st.do === 'leaveHome'));
+      n.timer = 0; n.pause = 0; n.stuckTimer = 0; n.avoidSign = 0; n._ghost = 0;
+      n._gotoBest = n._homeBest = undefined; n._gotoNoProg = n._homeNoProg = 0;
+      n.shopHold = SHOP_HOLD_S + i * SHOP_STAGGER_S;
+    });
+  }
+
   updateRoutine(npc, dt) {
+    if (npc.shopHold > 0) { npc.shopHold -= dt; return; } // still minding the shop (openShops)
     const step = npc.routine[npc.routineIndex];
     if (npc._ghost > 0) {
       npc._ghost -= dt;

@@ -18,7 +18,7 @@
 // - heal: HP restored when Used (health_potion only so far).
 // - fullHeal: true restores health to max when Used (Perrin's Seafood Stew,
 //   Harlan's Hearty Gruel). `eatLine` is what the Use message opens with.
-// - vegetable: true counts towards Harlan's gruel quest (harlan_gruel).
+// - gruel: true can go in Harlan's pot (quest harlan_gruel).
 // - price: the shop BUY cost in gold (2026-07-12). Vendors sell for this;
 //   they buy back from the player at half (sellValue() = floor(price/2), in
 //   main.js). Quest items have no price and can't be sold. Items without a
@@ -223,7 +223,7 @@ const ITEMS = {
     questItem: false,
     slot: 'item',
     heal: 1, // edible like the other food (2026-12-17, Danny)
-    vegetable: true,
+    gruel: true,
     price: 2,
   },
   // Wheat (2026-11-24, Danny): the farm silo's one bundle (replaced the ear of
@@ -234,6 +234,7 @@ const ITEMS = {
     image: 'assets/images/wheat.png',
     description: 'A bundle of golden wheat from the silo on Mirelle’s farm, still smelling of summer.',
     questItem: false,
+    gruel: true,
     price: 2,
   },
   // Osric Graymantle's locket (2026-11-24): pressed on the player by his ghost
@@ -285,7 +286,7 @@ const ITEMS = {
     price: 40,
   },
   // Harlan Brewick's famous hearty gruel (2026-12-17, Danny): three bowls go on
-  // sale at the Gilded Tankard once he's been brought three vegetables (quest
+  // sale at the Gilded Tankard once he's been brought three ingredients (quest
   // harlan_gruel). Same full heal as the stew; under the vitality potion's 40,
   // which heals fully AND raises the maximum.
   hearty_gruel: {
@@ -337,7 +338,7 @@ const ITEMS = {
     heal: 1,
     price: 1,
   },
-  // Carrot (2026-11-11): sold by Harlan Brewick, Kingsreach's grocer.
+  // Carrot (2026-11-11): sold by Nettle Bramblewick, B2 (Harlan until 2026-12-17).
   carrot: {
     id: 'carrot',
     name: 'Carrot',
@@ -346,7 +347,7 @@ const ITEMS = {
     questItem: false,
     slot: 'item',
     heal: 1,
-    vegetable: true,
+    gruel: true,
     price: 2,
   },
   // Kenric's honey-cream pastry (2026-11-11): baked with Dame Eggatha's egg and
@@ -379,7 +380,7 @@ const ITEMS = {
     questItem: false,
     slot: 'item',
     heal: 1,
-    vegetable: true,
+    gruel: true,
     price: 3,
   },
   apple: {
@@ -390,6 +391,7 @@ const ITEMS = {
     questItem: false,
     slot: 'item',
     heal: 1,
+    gruel: true,
     price: 3,
   },
   bread: {
