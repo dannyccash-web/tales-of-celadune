@@ -3635,7 +3635,6 @@ async function boot() {
     if (isConsumable(def)) actions.push({ id: 'use', label: 'Use' });
     const wornId = def.slot ? equipment[def.slot] : null;
     if (def.slot && wornId !== id) actions.push({ id: 'equip', label: 'Equip' });
-    if (!def.questItem && !def.spell) actions.push({ id: 'drop', label: 'Drop' });
     const view = { name: def.name, image: def.image, glow: def.glow, desc: def.description, actions };
     if (def.questItem) view.note = 'Quest item';
     if (wornId === id) { view.note = 'A spare: you’re already using one.'; return view; }
@@ -3705,17 +3704,13 @@ async function boot() {
     });
   }
 
-  // What the Inventory's buttons do. `remove` is the "Drop" button.
+  // What the Inventory's buttons do. (Nothing can be dropped: there's no limit
+  // on what the player can carry. 2026-12-17, Danny)
   function onItemAction(itemId, action) {
     const def = ITEMS[itemId];
     if (!def) return;
     // The Map of Celadune (2026-12-02) opens full screen.
     if (def.viewMap && action === 'use') { ui.openMapView(def.image); audio.sfx(audio.SFX.item); return; }
-    if (action === 'remove') {
-      removeItem(itemId);
-      if (def?.failsQuest && questStatus(def.failsQuest) === 'active' && !inventory.some((e) => e.id === itemId)) failQuest(def.failsQuest);
-      return;
-    }
     if (action === 'equip') { equipItem(itemId); return; }
     if (action === 'unequip') { unequipItem(def.slot); return; }
     if (action === 'use' && isConsumable(def)) ui.toast(usePotion(itemId).message);

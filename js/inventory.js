@@ -13,8 +13,8 @@
 //   Arrows  move through the bag; Left off the bag's edge goes to the worn
 //           gear, Up off its top row goes to the tabs (Left/Right switch tab).
 //   Space   on an item or slot steps into its action buttons; on a button it
-//           does it; on "Drop it?" it means yes.
-//   Escape  backs out: confirm -> buttons -> browsing -> closes the Inventory.
+//           does it.
+//   Escape  backs out: buttons -> browsing -> closes the Inventory.
 import { categoryFor, SLOT_LABEL } from './data/items.js';
 import { applyItemGlow } from './ui.js';
 
@@ -41,7 +41,7 @@ const st = {
   index: 0,        // focused bag tile
   top: 0,          // first visible bag row
   row: 0, col: 1,  // focused gear slot
-  mode: 'browse',  // 'browse' | 'actions' | 'confirm' (Drop it? yes/no)
+  mode: 'browse',  // 'browse' | 'actions'
   action: 0,
 };
 
@@ -82,14 +82,7 @@ function focusView() {
   if (st.zone === 'bag' && bag[st.index]) return handlers.item(bag[st.index].id);
   return null;
 }
-// A slot's own actions, plus "Swap"/"Choose" when the bag holds something for it.
-function actionsFor(view) {
-  if (!view) return [];
-  const acts = [...view.actions];
-  if (view.slot && firstFor(view.slot) >= 0) acts.push({ id: 'browse', label: view.empty ? 'Choose' : 'Swap' });
-  return acts;
-}
-const firstFor = (slot) => bagEntries('all').findIndex((e) => e.def.slot === slot && !e.def.questItem);
+const actionsFor = (view) => view?.actions || [];
 
 // ---- Rendering ----
 function render() {
@@ -193,7 +186,7 @@ function buildGear(root, qtyOf) {
     const pop = el('div', 'inv-callout');
     pop.appendChild(el('div', 'inv-callout-slot', SLOT_LABEL[slot]));
     pop.appendChild(el('div', 'inv-callout-name', def ? def.name : 'Empty'));
-    (v?.effects || []).forEach((fx) => pop.appendChild(el('div', `inv-fx${fx.bad ? ' bad' : ''}`, fx.text)));
+    (v?.effects || []).forEach((fx) => pop.appendChild(fxLine(fx)));
     cell.append(tile, pop);
     cell.addEventListener('click', () => {
       const again = st.zone === 'gear' && st.row === r && st.col === c;
@@ -202,6 +195,11 @@ function buildGear(root, qtyOf) {
     });
     root.appendChild(cell);
   }));
+}
+
+// One effect line: bonuses green, drawbacks red, plain facts uncoloured.
+function fxLine(fx) {
+  return el('div', `inv-fx${fx.bad ? ' bad' : fx.good ? ' good' : ''}`, fx.text);
 }
 
 function renderStats() {
@@ -227,16 +225,12 @@ function renderDetail(view) {
   const cmp = el('div', 'inv-compare');
   main.append(art, text, cmp);
   const foot = el('div', 'inv-foot');
-  const btns = el('div', 'inv-actions');
-  const keys = el('div', 'inv-keys');
-  foot.append(btns, keys);
   root.append(main, foot);
 
   if (!view) {
     const label = TABS.find(([id]) => id === st.tab)[1];
     text.appendChild(el('h2', null, st.tab === 'all' ? 'Everything in your bag' : label));
     text.appendChild(el('p', null, bag.length ? `${bag.length} ${bag.length === 1 ? 'item' : 'items'}` : 'Nothing here yet.'));
-    hint(keys, bag.length ? [['← →', 'Switch'], ['↓', 'Items'], ['Esc', 'Close']] : [['← →', 'Switch'], ['Esc', 'Close']]);
     return;
   }
 
@@ -255,30 +249,19 @@ function renderDetail(view) {
     r.append(el('span', null, row.label), val);
     cmp.appendChild(r);
   });
-  (view.gains || []).forEach((fx) => cmp.appendChild(el('div', `inv-fx${fx.bad ? ' bad' : ''}`, fx.text)));
+  (view.gains || []).forEach((fx) => cmp.appendChild(fxLine(fx)));
   (view.losses || []).forEach((fx) => cmp.appendChild(el('div', 'inv-fx lost', `Lose: ${fx.text}`)));
   if (view.note) cmp.appendChild(el('div', 'inv-fx note', view.note));
 
-  if (st.mode === 'confirm') {
-    btns.appendChild(el('span', 'inv-ask', `Drop ${view.name}?`));
-    ['Yes', 'No'].forEach((label, i) => btns.appendChild(button(label, i, () => { st.action = i; confirmChoice(); })));
-    hint(keys, [['Space', st.action === 0 ? 'Yes' : 'No'], ['Esc', 'No']]);
-    return;
-  }
   const acts = actionsFor(view);
   st.action = Math.max(0, Math.min(st.action, acts.length - 1));
-  acts.forEach((a, i) => btns.appendChild(button(a.label, i, () => { st.mode = 'actions'; st.action = i; runAction(); })));
-  if (st.mode === 'actions') hint(keys, [...(acts.length > 1 ? [['← →', 'Choose']] : []), ['Space', acts[st.action]?.label || ''], ['Esc', 'Back']]);
-  else hint(keys, [['Arrows', 'Move'], ...(acts.length ? [['Space', 'Select']] : []), ['Esc', 'Close']]);
+  acts.forEach((a, i) => foot.appendChild(button(a.label, i, () => { st.mode = 'actions'; st.action = i; runAction(); })));
 }
 function button(label, i, onClick) {
   const b = el('div', 'inv-btn', label);
   b.classList.toggle('focused', st.mode !== 'browse' && st.action === i);
   b.addEventListener('click', onClick);
   return b;
-}
-function hint(root, pairs) {
-  pairs.forEach(([k, what]) => { root.append(el('span', 'inv-key', k), el('span', 'inv-key-what', what)); });
 }
 
 // ---- Moving around ----
@@ -322,16 +305,6 @@ function runAction() {
   const view = focusView();
   const act = actionsFor(view)[st.action];
   if (!act) return;
-  if (act.id === 'drop') { st.mode = 'confirm'; st.action = 0; render(); return; }
-  if (act.id === 'browse') { // jump to the first thing in the bag that fits this slot
-    const slot = view.slot;
-    const def = bagEntries('all')[firstFor(slot)].def;
-    setTab(tabOf(def));
-    st.index = bagEntries(st.tab).findIndex((e) => e.def.slot === slot);
-    st.zone = 'bag';
-    render();
-    return;
-  }
   const id = view.slot ? source.equipment[view.slot] : bag[st.index].id;
   const slot = source.catalog[id]?.slot;
   const before = slot && source.equipment[slot];
@@ -351,24 +324,10 @@ function runAction() {
   }
   render();
 }
-function confirmChoice() {
-  const yes = st.action === 0;
-  const id = bag[st.index]?.id;
-  st.mode = 'browse'; st.action = 0;
-  if (yes && id) handlers.onAction(id, 'remove');
-  render();
-}
-
 // Returns true when the Inventory should close.
 export function inventoryKey(key) {
   const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[key];
   const yes = key === ' ' || key === 'Enter';
-  if (st.mode === 'confirm') {
-    if (key === 'Escape') { st.action = 1; confirmChoice(); }
-    else if (d) { st.action = 1 - st.action; render(); }
-    else if (yes) confirmChoice();
-    return false;
-  }
   if (st.mode === 'actions') {
     const n = actionsFor(focusView()).length;
     if (key === 'Escape') { st.mode = 'browse'; st.action = 0; render(); }
