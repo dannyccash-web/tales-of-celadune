@@ -15,3 +15,8 @@ _*.tgz
 _*.py
 _*.js
 Claude outputs/
+
+# 3D model pipeline (2026-12-18): dependencies, raw downloads, API key
+tools/models/node_modules/
+tools/models/raw/
+tools/models/meshy_key.txt

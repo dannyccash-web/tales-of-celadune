@@ -7210,6 +7210,22 @@ async function boot() {
     if (KEYMAP[e.key]) { input[KEYMAP[e.key]] = false; e.preventDefault(); }
   });
 
+  // 3D character layer (prototype, 2026-12-18): only with ?3d in the URL, so
+  // the normal game never loads three.js. See render3d.js. F2 = look panel,
+  // F4 = switch between 3D and the 2D sprites.
+  let r3d = null;
+  if (new URLSearchParams(location.search).has('3d')) {
+    try {
+      const { Render3D } = await import('./render3d.js');
+      r3d = new Render3D(document.getElementById('stage'), document.getElementById('scene-backdrop'));
+      await r3d.init();
+      window.r3d = r3d;
+    } catch (err) {
+      console.error('[3d] could not start, using 2D sprites:', err);
+      r3d = null;
+    }
+  }
+
   let last = performance.now();
   let lastEdgeMessage = 0;
 
@@ -7537,6 +7553,7 @@ async function boot() {
     if (orrisLeaving && !ui.isDialogOpen()) { orrisLeaving = false; hideOrris(); requestAutosave(); }
     updateBloodDrain(dt);
     if (!(ferry?.empty && modalLock)) updateFerry(dt); // a fetch pauses with the world; a ride never has a modal open
+    if (r3d) r3d.frame(world, modalLock ? 0 : dt, state.started);
     world.render();
 
     audio.setWalking((!locked && world.player.moving) || !!ferry?.walking);

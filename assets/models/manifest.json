@@ -1,0 +1,38 @@
+{
+  "player": {
+    "src": "assets/models/player.glb",
+    "height": 2.236,
+    "quadruped": false,
+    "status": "placeholder",
+    "source": "Placeholder: KayKit Adventurers Knight (CC0, Kay Lousberg)",
+    "processed": "2026-12-18",
+    "heightMul": 1,
+    "walkSpeed": 120,
+    "yaw": 0,
+    "name": "Player"
+  },
+  "mirelle": {
+    "src": "assets/models/mirelle.glb",
+    "height": 2.236,
+    "quadruped": false,
+    "status": "placeholder",
+    "source": "Placeholder: KayKit Adventurers Rogue (CC0, Kay Lousberg)",
+    "processed": "2026-12-18",
+    "heightMul": 0.93,
+    "walkSpeed": 110,
+    "yaw": 0,
+    "name": "Mirelle"
+  },
+  "gaffer": {
+    "src": "assets/models/gaffer.glb",
+    "height": 1.0216,
+    "quadruped": true,
+    "status": "placeholder",
+    "source": "Placeholder: glTF sample Fox (model CC0 PixelMannen; rig + animation CC-BY 4.0 tomkranis)",
+    "processed": "2026-12-18",
+    "heightMul": 0.55,
+    "walkSpeed": 90,
+    "yaw": 0,
+    "name": "Old Gaffer"
+  }
+}

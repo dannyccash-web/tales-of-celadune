@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tales of Celadune — Model Review</title>
+<link href="https://fonts.googleapis.com/css2?family=MedievalSharp&family=Lato:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root { --gold: #c9a45c; --gold-bright: #f3d19b; --bg: #17110b; --panel: #221a11; --text: #f1e5cc; --dim: #a99a7c; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px Lato, sans-serif; display: flex; height: 100vh; }
+  h1 { font: 26px MedievalSharp, serif; color: var(--gold-bright); margin: 0 0 4px; }
+  #list { width: 260px; border-right: 1px solid #3a2c1b; padding: 18px; overflow: auto; }
+  #list p { color: var(--dim); font-size: 13px; margin: 0 0 16px; line-height: 1.4; }
+  .item { padding: 10px 12px; border: 1px solid #3a2c1b; margin-bottom: 8px; cursor: pointer; border-radius: 3px; }
+  .item.on { border-color: var(--gold); background: #2c2215; }
+  .item b { font: 18px MedievalSharp, serif; display: block; }
+  .badge { font-size: 11px; letter-spacing: 1px; text-transform: uppercase; padding: 1px 6px; border-radius: 2px; }
+  .placeholder { background: #4a3d2a; color: #e6d4ae; } .pending { background: #6b5214; color: #ffe39a; }
+  .approved { background: #2e5a2a; color: #c9f0bd; } .rejected { background: #6a2a22; color: #ffc6b8; }
+  #main { flex: 1; display: flex; flex-direction: column; }
+  #view { flex: 1; position: relative; }
+  #view canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #bar { display: flex; gap: 8px; padding: 10px 16px; border-top: 1px solid #3a2c1b; align-items: center; }
+  button { background: #2c2215; color: var(--text); border: 1px solid var(--gold); padding: 6px 14px; font: 14px Lato; cursor: pointer; border-radius: 2px; }
+  button.on { background: var(--gold); color: #1a120a; }
+  #info { margin-left: auto; color: var(--dim); font-size: 13px; }
+  #side { width: 320px; border-left: 1px solid #3a2c1b; padding: 18px; overflow: auto; }
+  #side h2 { font: 16px MedievalSharp, serif; color: var(--gold-bright); margin: 14px 0 6px; }
+  #side img { width: 100%; background: #2b2318; border: 1px solid #3a2c1b; display: block; }
+  #side .note { color: var(--dim); font-size: 13px; line-height: 1.45; }
+  code { background: #2c2215; padding: 1px 5px; border-radius: 2px; color: var(--gold-bright); }
+</style>
+<script type="importmap">{ "imports": { "three": "./js/vendor/three/build/three.module.js", "three/addons/": "./js/vendor/three/addons/" } }</script>
+</head>
+<body>
+<div id="list">
+  <h1>Model Review</h1>
+  <p>Every 3D model in <code>assets/models</code>. Drag the view to turn a model. To see one in the game, open the game with <code>?3d</code> at the end of the address.</p>
+  <div id="items"></div>
+</div>
+<div id="main">
+  <div id="view"></div>
+  <div id="bar">
+    <button data-clip="idle" class="on">Idle</button>
+    <button data-clip="walk">Walk</button>
+    <button id="spin" class="on">Turntable</button>
+    <button id="gameview">Game angle</button>
+    <span id="info"></span>
+  </div>
+</div>
+<div id="side">
+  <h2>Status</h2>
+  <div class="note" id="status"></div>
+  <h2>Original art</h2>
+  <img id="art" alt="">
+  <h2>Concept the model was made from</h2>
+  <img id="concept" alt="">
+  <div class="note" id="noconcept">No concept picture (placeholder model, or made outside the pipeline).</div>
+  <h2>How to approve</h2>
+  <div class="note">Tell Claude <code>approve mirelle</code>, or <code>redo mirelle: …</code> with what to change (face, clothes, size, proportions, the walk).</div>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+
+const view = document.getElementById('view');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.shadowMap.enabled = true;
+view.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x2a2117);
+const camera = new THREE.PerspectiveCamera(30, 1, 0.01, 100);
+scene.add(new THREE.HemisphereLight(0xfff1d6, 0x6e5a3e, 1.3));
+const sun = new THREE.DirectionalLight(0xfff0d0, 2.2);
+sun.position.set(2, 4, -1.5); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3 });
+const fill = new THREE.DirectionalLight(0xffe8cc, 1.1); fill.position.set(-1, 2, 4);
+scene.add(sun, fill);
+const ground = new THREE.Mesh(new THREE.CircleGeometry(3, 64).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x6b5a3c, roughness: 1 }));
+ground.receiveShadow = true; scene.add(ground);
+
+const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
+const holder = new THREE.Group(); scene.add(holder);
+let mixer = null, actions = {}, clipName = 'idle', spin = true, gameAngle = false, yaw = 0, drag = null, size = 1;
+
+function resize() {
+  const w = view.clientWidth, h = view.clientHeight;
+  renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize);
+view.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, yaw }; spin = false; document.getElementById('spin').classList.remove('on'); });
+addEventListener('pointerup', () => { drag = null; });
+addEventListener('pointermove', (e) => { if (drag) yaw = drag.yaw + (e.clientX - drag.x) * 0.01; });
+
+function placeCamera() {
+  // Game angle ≈ the in-game camera: from the south, about 37° above level.
+  // Distance that fits the model's height (plus margin) in the view.
+  const el = gameAngle ? 0.65 : 0.22;
+  const d = (size * 1.9) / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
+  camera.position.set(0, size * 0.5 + Math.sin(el) * d, Math.cos(el) * d);
+  camera.lookAt(0, size * 0.5, 0);
+}
+
+async function show(id, def, chars) {
+  document.querySelectorAll('.item').forEach((el) => el.classList.toggle('on', el.dataset.id === id));
+  holder.clear(); mixer = null; actions = {};
+  const gltf = await loader.loadAsync(def.src + `?v=${def.processed || ''}`);
+  const root = gltf.scene;
+  root.traverse((o) => { if (o.isMesh) { o.castShadow = true; } });
+  root.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(root, true);
+  const h = box.max.y - box.min.y, s = 1.7 / h;
+  root.scale.setScalar(s); root.position.y = -box.min.y * s;
+  holder.add(root);
+  holder.updateMatrixWorld(true);
+  const fit = new THREE.Box3().setFromObject(holder, true);
+  size = Math.max(fit.max.y - fit.min.y, (fit.max.x - fit.min.x) * 0.8, (fit.max.z - fit.min.z) * 0.8);
+  mixer = new THREE.AnimationMixer(root);
+  for (const c of gltf.animations) actions[c.name] = mixer.clipAction(c);
+  play(clipName);
+  placeCamera();
+  const tris = (() => { let n = 0; root.traverse((o) => { if (o.isMesh) n += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; }); return Math.round(n); })();
+  document.getElementById('info').textContent = `${def.src} · ${tris.toLocaleString()} triangles · clips: ${gltf.animations.map((a) => a.name).join(', ')}`;
+  document.getElementById('status').innerHTML = `<span class="badge ${def.status}">${def.status}</span><br><br>${def.source || ''}`;
+  const c = chars[id] || {};
+  const art = document.getElementById('art');
+  art.style.display = c.art ? 'block' : 'none'; if (c.art) art.src = c.art;
+  const con = document.getElementById('concept');
+  con.style.display = 'block'; document.getElementById('noconcept').style.display = 'none';
+  con.onerror = () => { con.style.display = 'none'; document.getElementById('noconcept').style.display = 'block'; };
+  con.src = `tools/models/review/${id}_concept.png?v=${def.processed || ''}`;
+}
+
+function play(name) {
+  clipName = name;
+  document.querySelectorAll('[data-clip]').forEach((b) => b.classList.toggle('on', b.dataset.clip === name));
+  for (const a of Object.values(actions)) a.stop();
+  (actions[name] || Object.values(actions)[0])?.play();
+}
+document.querySelectorAll('[data-clip]').forEach((b) => b.addEventListener('click', () => play(b.dataset.clip)));
+document.getElementById('spin').addEventListener('click', (e) => { spin = !spin; e.target.classList.toggle('on', spin); });
+document.getElementById('gameview').addEventListener('click', (e) => { gameAngle = !gameAngle; e.target.classList.toggle('on', gameAngle); placeCamera(); });
+
+const man = await (await fetch('assets/models/manifest.json', { cache: 'no-cache' })).json();
+const chars = (await (await fetch('tools/models/characters.json', { cache: 'no-cache' })).json()).characters;
+const items = document.getElementById('items');
+for (const [id, def] of Object.entries(man)) {
+  const el = document.createElement('div');
+  el.className = 'item'; el.dataset.id = id;
+  el.innerHTML = `<b>${def.name || id}</b><span class="badge ${def.status}">${def.status}</span>`;
+  el.addEventListener('click', () => show(id, def, chars));
+  items.appendChild(el);
+}
+resize();
+const first = Object.keys(man)[0];
+if (first) show(first, man[first], chars);
+const clock = new THREE.Clock();
+renderer.setAnimationLoop(() => {
+  const dt = clock.getDelta();
+  if (spin) yaw += dt * 0.6;
+  holder.rotation.y = yaw;
+  mixer?.update(dt);
+  renderer.render(scene, camera);
+});
+</script>
+</body>
+</html>

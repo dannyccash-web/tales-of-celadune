@@ -1,0 +1,36 @@
+{
+  "_about": "Characters the model pipeline knows how to make. art = the picture the concept is based on (none = made from the prompt alone). type = biped or quadruped. heightMeters = the rig's real-world height (bipeds only; the game scales models to its own size). idleAction / walkAction = Meshy animation ids, found with `node generate.mjs library biped idle`; leave them out to use the first match.",
+  "imageModel": "nano-banana-2",
+  "style": "Full body visible from head to feet, centred, on a plain light grey background, soft even lighting with no strong shadows. Painterly fantasy RPG character in the same style, colours and materials as the reference picture, with realistic adult proportions (not chibi, not cartoon). Nothing held in the hands, nothing touching the figure.",
+  "characters": {
+    "player": {
+      "art": null,
+      "type": "biped",
+      "heightMeters": 1.78,
+      "prompt": "Front view of a lean, weathered human man in his early thirties, a former soldier of the king's army who now works a farm. Deep brown hooded leather coat worn over dark leather armour, a dark red scarf and dark red lining showing at the collar and hem, fitted brown trousers, worn leather boots, plain belt. Hood down, short dark hair, short stubble, calm serious face. Standing straight in a relaxed A-pose, arms slightly away from the body."
+    },
+    "mirelle": {
+      "art": "assets/images/Mirelle_Portrait.png",
+      "type": "biped",
+      "heightMeters": 1.58,
+      "prompt": "Front view of this exact elderly farm woman: cream headscarf, rust-brown wool shawl over a cream blouse, a long patched cream and brown skirt, sturdy brown boots, small brass bells at her belt. Kind smiling face. Standing straight in a relaxed A-pose, arms slightly away from the body, hands empty (no staff, no vegetables)."
+    },
+    "gaffer": {
+      "art": "assets/images/Gaffer_Portrait.png",
+      "type": "quadruped",
+      "prompt": "Three-quarter side view of this exact old billy goat: shaggy grey-white matted coat, long curling horns, yellow eyes, a frayed rope collar. Standing on all four legs, head level, mouth closed, the whole animal including hooves and tail in frame."
+    },
+    "tuckwell": {
+      "art": "assets/images/Tuckwell_Portrait.png",
+      "type": "biped",
+      "heightMeters": 1.75,
+      "prompt": "Front view of this exact farmhand: wide straw hat, blue waistcoat over a cream shirt, brown trousers, boots. Standing straight in a relaxed A-pose, arms slightly away from the body, hands empty (no pitchfork)."
+    },
+    "brenna": {
+      "art": "assets/images/Brenna_Portrait.png",
+      "type": "biped",
+      "heightMeters": 1.66,
+      "prompt": "Front view of this exact farm woman: white kerchief, red bodice over a cream blouse, a long apron embroidered with flowers, brown skirt, boots. Standing straight in a relaxed A-pose, arms slightly away from the body, hands empty."
+    }
+  }
+}

@@ -1698,7 +1698,11 @@ export class World {
 
   drawNameLabel(npc) {
     const img = this.images[npc.sprite];
-    this.drawLabel(npc.name, npc.x, npc.y - img.height / 2 - 14);
+    // A 3D model stands taller on screen than its icon (render3d.js sets
+    // modelLift[npc] to how far its head rises), so lift the name above it.
+    const lift = this.modelLift && this.modelLift.get(npc);
+    if (lift) this.drawLabel(npc.name, npc.x, npc.y - lift - 10);
+    else this.drawLabel(npc.name, npc.x, npc.y - img.height / 2 - 14);
   }
 
   // Soft rising campfire smoke: each particle loops through a birth→rise→fade
@@ -2295,6 +2299,8 @@ export class World {
       // scripted encounter on a player who had no idea anyone was there.
       // Cleared in main.js once the encounter resolves.
       if (npc.atHome || npc.defeated || npc.hidden) continue;
+      // 3D character layer (render3d.js, ?3d): a model is drawn instead.
+      if (this.modelled && this.modelled.has(npc)) continue;
       const npcFlip = npc.moving
         && Math.floor(npc.walkTimer / WALK_FLIP_INTERVAL) % 2 === 1;
       this.drawSprite(this.images[npc.sprite], npc.x, npc.y, npc.rotation, npcFlip, npc.alpha);
@@ -2302,10 +2308,12 @@ export class World {
     const p = this.player;
     const stepFlip = p.moving
       && Math.floor(p.walkTimer / WALK_FLIP_INTERVAL) % 2 === 1;
-    this.drawSprite(
-      this.images['assets/images/Player_Overhead_1.png'],
-      p.x, p.y, p.rotation, stepFlip,
-    );
+    if (!(this.modelled && this.modelled.has('player'))) {
+      this.drawSprite(
+        this.images['assets/images/Player_Overhead_1.png'],
+        p.x, p.y, p.rotation, stepFlip,
+      );
+    }
 
     // Lit torch: a small flame flickering off the LEFT side of the player icon
     // whenever a torch is equipped (main.js sets playerTorch). Reuses drawFire
