@@ -464,7 +464,6 @@ export default {
     { label: 'Lucetta Carrow’s House', x: 300, y: 2370, r: 160 },
     { label: 'Maro Tidesong’s House', x: 2797, y: 1315, r: 160 },
     { label: 'Nettle’s Herbs & Candles', x: 2740, y: 975, r: 160 },
-    { label: 'Reedwalker Goods', x: 290, y: 2085, r: 160 },
   ],
 
   // Chimney smoke: the town houses' chimneys and the castle's roof stacks
@@ -507,7 +506,7 @@ export default {
   ambushes: [],
   // The castle town's people (2026-11-17): three Kingsguard (Bastian at the
   // keep doors, Rosalind at the east-gate corner, Tristan walking the ring road),
-  // Hester tending the queen's statue, Nettle's herb shop, Nera's, the bard Maro, and
+  // Hester tending the queen's statue, Nettle's herb shop, the bard Maro, and
   // three townsfolk with homes (the king's physician, the royal librarian, the
   // castle laundress). Routines were planned with A* on the 10px collision.
   // 2026-12-02: Annis Brookstead's inn (the long building on the west side,
@@ -628,41 +627,6 @@ export default {
         { q: 'What’s on your mind?', a: 'Why. Everyone asks where he took her. I keep asking why. A man who wanted gold would have taken gold. A man who meant her harm had years to do it. So he wants something only she can buy him. The throne, I think. Hold the heir and you hold the king.' },
         { q: 'Has he asked for anything?', a: 'That is what keeps me up at night. It has been weeks. No letter, no rider, no demand. If he meant to trade her, he would have named his price by now. A man who asks for nothing is a man who already has what he wanted. I cannot think what that is, and it frightens me.' },
         { q: 'Why walk the streets instead of the doors?', a: 'Captain’s orders. The doors are his, the gate corner is Dame Rosalind’s, and the streets are mine. Walk them long enough and you learn who belongs here and who does not. You, for instance. I have not decided about you yet.' },
-      ],
-    },
-    // ---- Nera Reedwalker (from C2, 2026-12-17, Danny) ----
-    // Keeps shop for the herd's sake while Tovan minds the last thrumhorn on the
-    // Windmarch. The north house of the pair south of the inn.
-    {
-      id: 'nera', name: 'Nera Reedwalker', role: 'TRADER',
-      vendor: true,
-      stock: [{ id: 'bread', qty: 3 }, { id: 'corn', qty: 4 }, { id: 'health_potion', qty: 2 }],
-      gold: 26,
-      awayLine: 'I am only stretching my legs. My shop is on the west road, south of the inn. I will be back behind the counter before long.',
-      sprite: 'assets/images/nera_reedwalker_overhead.png',
-      portrait: 'assets/images/nera_reedwalker.png',
-      speed: 45, startsHome: true,
-      home: { door: { x: 325, y: 2120 }, approach: { x: 390, y: 2120 }, interior: 'assets/images/general_goods_interior.jpg' },
-      routine: [
-        { do: 'wait', s: 140 }, { do: 'leaveHome' }, { do: 'goto', x: 389, y: 2356 }, { do: 'goto', x: 392, y: 2483 }, { do: 'goto', x: 634, y: 2521 },
-        { do: 'goto', x: 875, y: 2511 }, { do: 'goto', x: 1116, y: 2521 }, { do: 'goto', x: 1300, y: 2511 }, { do: 'goto', x: 1534, y: 2521 },
-        { do: 'goto', x: 1775, y: 2521 }, { do: 'goto', x: 2018, y: 2521 }, { do: 'goto', x: 2205, y: 2440 },
-        { do: 'wait', s: 12, long: true, face: -Math.PI / 2 }, { do: 'goto', x: 1975, y: 2495 }, { do: 'goto', x: 1735, y: 2469 },
-        { do: 'goto', x: 1496, y: 2469 }, { do: 'goto', x: 1300, y: 2459 }, { do: 'goto', x: 1064, y: 2469 }, { do: 'goto', x: 825, y: 2469 },
-        { do: 'goto', x: 587, y: 2469 }, { do: 'goto', x: 422, y: 2456 }, { do: 'goto', x: 431, y: 2235 }, { do: 'goto', x: 390, y: 2120 }, { do: 'goHome' },
-        { do: 'wait', s: 140 }, { do: 'leaveHome' }, { do: 'goto', x: 383, y: 1885 }, { do: 'goto', x: 385, y: 1665 }, { do: 'goto', x: 400, y: 1543 },
-        { do: 'goto', x: 357, y: 1472 }, { do: 'goto', x: 120, y: 1480 }, { do: 'wait', s: 10, long: true, face: Math.PI / 2 }, { do: 'goto', x: 373, y: 1498 },
-        { do: 'goto', x: 381, y: 1245 }, { do: 'goto', x: 380, y: 1010 }, { do: 'goto', x: 445, y: 846 }, { do: 'goto', x: 670, y: 756 },
-        { do: 'goto', x: 650, y: 690 }, { do: 'wait', s: 10, long: true, face: Math.PI }, { do: 'goto', x: 595, y: 775 }, { do: 'goto', x: 428, y: 830 },
-        { do: 'goto', x: 339, y: 1050 }, { do: 'goto', x: 329, y: 1284 }, { do: 'goto', x: 347, y: 1481 }, { do: 'goto', x: 385, y: 1645 },
-        { do: 'goto', x: 385, y: 1695 }, { do: 'goto', x: 359, y: 1925 }, { do: 'goto', x: 390, y: 2120 }, { do: 'goHome' },
-      ],
-      dialog: { line: 'Come in, come in. Nera Reedwalker. Four walls, a door, and a roof over all of it. Some mornings I wake up and think the sky has gone missing. If you are buying, I am selling.', responses: ['Leave.'] },
-      chatter: [
-        { q: 'Why open a shop here?', a: 'We had eleven thrumhorns. Then the thornback boars came out of the grass one night, and in the morning we had one. A family cannot live on one. So Tovan stays on the Windmarch and keeps her safe, and I sell what I can here until there is coin for a new herd.', more: [
-          { q: 'Do you miss him?', a: 'Every night. He hums in his sleep, did he tell you? He caught it from the herd. I used to complain about it. Now I lie there in all this quiet and I cannot sleep a wink.' },
-        ] },
-        { q: 'What do you make of the city?', a: 'The ground is hard, nobody looks up, and everyone asks where I am from as if the answer ought to have a street in it. But they pay good coin for corn. I can forgive a great deal for that.' },
       ],
     },
     {

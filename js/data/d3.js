@@ -248,6 +248,15 @@ export default {
   // and interact radius, matching INTERACT_RANGE (90) by default.
   interactables: [
     {
+      // A chestnut on the main road (2026-12-18, Danny): the twelfth, a spare
+      // for Matthias's ten and Dame Eggatha's one.
+      id: 'd3_chestnut_1',
+      x: 1000, y: 1545, w: 125, h: 125,
+      label: 'A fallen chestnut',
+      reward: { item: 'chestnut', qty: 1 },
+      message: 'You pick up a chestnut.',
+    },
+    {
       id: 'shiny-field-north',
       x: 1485, y: 593, w: 125, h: 125,
       label: 'A shiny object',

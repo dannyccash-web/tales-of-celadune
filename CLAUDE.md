@@ -2763,7 +2763,7 @@ Danny approved the mockups. **Supersedes every older note on the Menu's five tab
 - **Harlan sells no food any more:** 3 Health Potions, 1 Chestnut, 1 Sea Bass, plus the gruel after his quest. He had been the only source of **carrots**, and Biscuit needs one for `b1_horse_treats`, so **Nettle Bramblewick (B2) now sells 3 carrots** and 1 spare **wheat** (the silo's single bundle is Pewter's, and Harlan's pot takes wheat too). **Check who else needs a food item before removing it from a shop.**
 - **`World.openShops()`** (world.js, called at the end of main.js `enterScene`): on EVERY arrival in an area, each vendor with a shop is behind their counter and stays `SHOP_HOLD_S` (120s); then they set out one at a time, `SHOP_STAGGER_S` (30s) apart, in a random order, and carry on with their usual routine. It overrides `startsHome` and the first home wait for those vendors. Vendors with no shop (Nera, Nettle, Ewan) aren't affected.
 
-## Nera, Nettle and Ewan have shops in Kingsreach (2026-12-17, round 7)
+## Nettle and Ewan have shops in Kingsreach (2026-12-17, round 7; Nera reverted 2026-12-18)
 
 - **Ewan Hartwood** (from B4): "Hartwood’s Bait & Tackle", B1, the house east of the forge (door 2765,612), FISHMONGER, `fishing_village_home_interior`. Same stock, including the only special bait. The riverside camp in B4 is empty now; its fishing spot still works.
 - **Nera Reedwalker** (from C2): "Reedwalker Goods", B2, the north house of the south-west pair (door 325,2120), TRADER, `general_goods_interior`. Tovan and the thrumhorn stay on the Windmarch; his lines, hers and the thrumhorn's no-corn line say so. Tovan's chatter is shown now (his built dialog had never merged it), and one topic says where Nera went.
@@ -2771,3 +2771,10 @@ Danny approved the mockups. **Supersedes every older note on the Menu's five tab
 - All three follow the normal shop rules (trade at the counter only, `awayLine`, `openShops`). No homeless vendors are left, but the code still supports them. Every B2 house is taken; **B1 still has two empty: the long house at ~(2750,920) and the small one at ~(2760,2510).**
 - **Doors beat passers-by:** `nearestNpcInRange` returns nothing when the player is at the door of someone who's IN and that door is closer than the nearest walking NPC, so a busy street can't block a shop (and the name label doesn't show).
 - `_verify_b1_npcs.mjs` / `_verify_b2_npcs.mjs` ALL OK (Ewan 51% in, Nera 57%, Nettle 69%).
+
+## Nera back on the Windmarch; Ewan sells ordinary bait; a 12th chestnut (2026-12-18)
+
+- **Nera Reedwalker is back in C2** with Tovan, exactly as before round 7 (c2.js restored from commit 9900d44: HERDER, camp patrol, same stock and lines); her B2 shop, label and Tovan's "Are you out here alone?" are gone, and the thrumhorn/Tovan lines mentioning her are back to the originals. Danny hadn't meant to change her role. Her B2 house (door ~325,2120) is empty again. Tovan's chatter still shows (the round-7 `withChatter` fix stays).
+- **Ewan (B1) sells 3 ordinary fishing bait** instead of the special bait; his "fancy tin" topic became "Any tips for fishing?". **Nothing sells special bait now**: the item and `chooseBait`/`rarestCatch` still work but it can't be got.
+- **Chestnut on the farm's main road** (D3 `d3_chestnut_1`, 1000,1545, between the two thatched cottages and the field). **12 chestnuts now**: 8 on the ground (C3 ×3, C4 ×2, D4 ×2, D3 ×1) + 1 each at Emeric, Roderick, Agatha, Harlan. Needed: Matthias 10 + Dame Eggatha 1, so one spare.
+

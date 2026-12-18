@@ -1111,14 +1111,15 @@ export default {
     },
     // Ewan Hartwood (from B4, 2026-12-17, Danny): lost his cabin to the burning
     // chasm and lived in a tent by the river; now he sells fish and bait from the
-    // house beside the forge. The only special fishing bait in the game, which
-    // always lands the rarest catch at a spot (main.js chooseBait / rarestCatch).
+    // house beside the forge. Sold the game's only special bait until 2026-12-18
+    // (Danny swapped it for ordinary bait; the special bait item and its fishing
+    // code are still there, unused).
     {
       id: 'ewan_hartwood', name: 'Ewan Hartwood', role: 'FISHMONGER',
       sprite: 'assets/images/ewan_hartwood_overhead.png',
       portrait: 'assets/images/ewan_hartwood.png',
       vendor: true,
-      stock: [{ id: 'trout', qty: 3 }, { id: 'bluegill', qty: 2 }, { id: 'special_fishing_bait', qty: 3 }],
+      stock: [{ id: 'trout', qty: 3 }, { id: 'bluegill', qty: 2 }, { id: 'fishing_bait', qty: 3 }],
       gold: 25,
       awayLine: 'Just off to have a look at the water. The shop’s next door to the forge, up the north end. Give me a little while and I’ll be back behind the counter.',
       speed: 45, startsHome: true,
@@ -1146,7 +1147,7 @@ export default {
         { q: 'Have you always sold fish?', a: 'No, I was a woodsman. I had a cabin off the King’s Road, past the trees. Built it myself, twelve years back. Then one night the ground split open like a seam, and fire came up out of it. By morning there was nothing where my cabin stood but a crack full of flame. I lived in a tent by the river for a good while after that. Then it occurred to me that Kingsreach has roofs.', more: [
           { q: 'What is that chasm?', a: 'Wish I knew. You can feel the heat a hundred paces off, and it hasn’t cooled a day since it opened. Some nights you’d hear things moving down in it. That’s the other reason I moved.' },
         ] },
-        { q: 'What’s in the fancy tin?', a: 'Bait. Special bait. The ground at the edge of that chasm is warm, and the grubs and worms that come up out of it are fat as your thumb. I baited a hook with them when I was desperate, and the biggest fish in the river near fought each other to get at it. Every time. Put it on your hook and you’ll pull out the rarest thing swimming wherever you cast. I’ve three tins left. I’m not going back for more.' },
+        { q: 'Any tips for fishing?', a: 'It’s the bait. People think it’s the rod, or the spot, or the weather. It’s the bait. A fish has one thought in its head all day long, and that thought is dinner. Put a good worm in front of it and it will forgive you nearly anything.' },
       ],
     },
     {

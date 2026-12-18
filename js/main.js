@@ -2723,7 +2723,7 @@ async function boot() {
     if (effect.noCorn) {
       audio.sfx(audio.SFX.denied);
       ui.updateDialogContent({
-        line: 'You pat yourself down. No corn. Not so much as a kernel. The thrumhorn watches the entire search with its whole face, from the first hopeful pocket to the last empty one, and when you come up with nothing it keeps watching anyway, in case you were joking. You have never been looked at like this by anything. Nera Reedwalker sells corn at her shop in Kingsreach, if it helps.',
+        line: 'You pat yourself down. No corn. Not so much as a kernel. The thrumhorn watches the entire search with its whole face, from the first hopeful pocket to the last empty one, and when you come up with nothing it keeps watching anyway, in case you were joking. You have never been looked at like this by anything. Nera sells corn, if it helps.',
         responses: ['Leave.'],
       });
       return true;
@@ -3636,7 +3636,7 @@ async function boot() {
     const left = thornbacksLeft();
     if (status === 'completed') {
       return {
-        line: 'When Nera heard, she shut the shop and walked all the way from Kingsreach just to stand on that ridge and look at it. First time in a long while she has gone anywhere without checking behind her. Then she went back to work. One more season, she says, and there will be coin enough for a calf. Maybe two.',
+        line: 'Nera has been out to the ridge twice since, just to stand there and look at it. That is the first time in a week she has walked anywhere without checking behind her. We will move on in a few days, I think. North, maybe. Somewhere the grass is not so expensive.',
         responses: ['Leave.'],
       };
     }
@@ -3673,8 +3673,8 @@ async function boot() {
   // as Cinder the horse; `thrumhornFed` persists in the save like gafferHappy,
   // so a fed thrumhorn stays friendly across sessions. The feed option is
   // HIDDEN without corn in the bag (the Gaffer/Cinder convention, not an
-  // oversight). Nera sells corn at her shop in B2 (she stood ten feet away until
-  // 2026-12-17). The first feeding gets its own longer
+  // oversight) — Nera is standing ten feet away selling corn, which is the
+  // intended way a player discovers it. The first feeding gets its own longer
   // gag; every one after that gets the short version.
   function buildThrumhornDialog() {
     // The feed option is ALWAYS on the list, sitting right under Pet (Danny,

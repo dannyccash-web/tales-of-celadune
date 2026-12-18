@@ -992,8 +992,35 @@ export default {
      },
       chatter: [
         { q: 'What is a thrumhorn?', a: 'Herd beast. Slow, warm, stubborn as a stuck cart — and worth more than everything else we own put together. That hum they make when they are content, that is where the name comes from. You will hear it if you stand close enough.' },
-        { q: 'Are you out here alone?', a: 'I have the thrumhorn. My wife, Nera, keeps a shop in Kingsreach now, west of the castle. She sells what we have left, and I keep what we have left alive. It is a fair division. She got the half with the roof.' },
         { q: 'Why camp out here at all?', a: 'The Windmarch grass is good and nobody charges us for it. That was the whole of the plan. Nobody mentioned what else grazes out here.' },
+      ],
+   },
+    {
+      id: 'nera', name: 'Nera Reedwalker', role: 'HERDER',
+      // Basic road stock, per Danny. `gold` is her purse for buying the
+      // player's goods — modest, they just lost the herd.
+      vendor: true,
+      stock: [{ id: 'bread', qty: 3 }, { id: 'corn', qty: 4 }, { id: 'health_potion', qty: 2 }],
+      gold: 26,
+      sprite: 'assets/images/nera_reedwalker_overhead.png',
+      portrait: 'assets/images/nera_reedwalker.png',
+      // Her old spot (870,1890) landed inside Danny's repaint, so she moved
+      // ~50px west onto open camp ground (2026-09-16, round 2).
+      x: 829, y: 1845, speed: 28, startsHome: false,
+      patrol: [
+        { x: 829, y: 1845 },
+        { x: 885, y: 1795 },
+        { x: 780, y: 1820 },
+      ],
+      dialog: {
+        line: 'You will want to keep moving, but if you are buying, I am selling. Road food, mostly. It is what we have left to trade.',
+        responses: ['Leave.'],
+     },
+      chatter: [
+        { q: 'Are you all right out here?', a: 'We are alive and one of the herd is alive. Ask me again in a week and I might have a better answer for you.', more: [
+          { q: 'Where were you headed?', a: 'East, and then north, and then wherever the grass is. That was before. Now we are headed nowhere until Tovan stops staring at that ridge.' },
+        ] },
+        { q: 'Is there a town near here?', a: 'Millmere, down the south road — mill, tavern, a smith who will mend anything you can carry in. West along the road, Tidewrack, if you like your bread with sand in it. We trade at both when we have anything worth trading.' },
       ],
    },
     {
