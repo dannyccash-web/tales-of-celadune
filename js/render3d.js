@@ -11,8 +11,9 @@
 // exactly as the 2D canvas draws it (1 world px = 1 screen px), and height
 // (y) is pushed straight UP the screen by `tilt` px per px. So the floor stays
 // the untouched painting while characters stand up and show their fronts,
-// like classic top-down RPGs draw people. tilt 0 = seen from directly above,
-// tilt 1 = full height.
+// like classic top-down RPGs draw people. The models are seen from
+// atan(1/tilt) above the ground (tilt 1.25 = 39°). Only the models get the
+// lower angle: the painted map can't show the sides of its buildings.
 //
 // World axes here: x = map x (east), z = map y (south), y = height. One unit
 // = one map pixel. A model is scaled so it stands `look.height` px tall.
@@ -29,11 +30,16 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 const VIEW_W = 1920;
 const VIEW_H = 1080;
 const LOOK_KEY = 'celadune_3d_look';
+// Bump when DEFAULT_LOOK changes enough that old saved slider settings
+// should be dropped (v2, 2026-12-18: lower camera).
+const LOOK_VERSION = 2;
 
 // Tunable with the F2 panel. Danny approves numbers, then they become these.
 export const DEFAULT_LOOK = {
-  height: 72,        // standing height of a person on screen at tilt 1 (px)
-  tilt: 0.75,        // 0 = straight down, 1 = full upright
+  height: 60,        // standing height of a person on screen at tilt 1 (px)
+  tilt: 1.25,        // how far height rises up the screen per px; the camera's
+                     // angle above the ground is atan(1/tilt): 0.75 = 53°,
+                     // 1 = 45°, 1.25 = 39° (Danny: lower the camera, 2026-12-18)
   sunAzimuth: 35,    // where the sun is, degrees clockwise from north. The painted
                      // D3 shadows fall to the south-west, so the sun is north-east.
   sunElevation: 48,  // degrees above the horizon
@@ -45,7 +51,7 @@ export const DEFAULT_LOOK = {
 
 const SLIDERS = [
   ['height', 'Character height', 30, 120, 1],
-  ['tilt', 'Tilt (upright)', 0, 1.2, 0.01],
+  ['tilt', 'Camera lowness', 0.3, 2, 0.01],
   ['sunAzimuth', 'Sun direction', 0, 359, 1],
   ['sunElevation', 'Sun height', 15, 85, 1],
   ['shadow', 'Shadow darkness', 0, 1, 0.01],
@@ -55,7 +61,10 @@ const SLIDERS = [
 ];
 
 function loadLook() {
-  try { return { ...DEFAULT_LOOK, ...JSON.parse(localStorage.getItem(LOOK_KEY) || '{}') }; }
+  try {
+    const saved = JSON.parse(localStorage.getItem(LOOK_KEY) || '{}');
+    return saved.v === LOOK_VERSION ? { ...DEFAULT_LOOK, ...saved } : { ...DEFAULT_LOOK };
+  }
   catch { return { ...DEFAULT_LOOK }; }
 }
 
@@ -324,7 +333,7 @@ export class Render3D {
     out.style.cssText = 'white-space:pre-wrap;font:11px monospace;margin:8px 0 0;color:#cdbb98;';
     const refresh = () => {
       out.textContent = JSON.stringify(this.look);
-      try { localStorage.setItem(LOOK_KEY, JSON.stringify(this.look)); } catch { /* storage off */ }
+      try { localStorage.setItem(LOOK_KEY, JSON.stringify({ ...this.look, v: LOOK_VERSION })); } catch { /* storage off */ }
     };
     for (const [key, label, min, max, step] of SLIDERS) {
       const row = document.createElement('label');

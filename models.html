@@ -95,9 +95,9 @@ addEventListener('pointerup', () => { drag = null; });
 addEventListener('pointermove', (e) => { if (drag) yaw = drag.yaw + (e.clientX - drag.x) * 0.01; });
 
 function placeCamera() {
-  // Game angle ≈ the in-game camera: from the south, about 37° above level.
+  // Game angle ≈ the in-game camera: from the south, about 39° above level.
   // Distance that fits the model's height (plus margin) in the view.
-  const el = gameAngle ? 0.65 : 0.22;
+  const el = gameAngle ? 0.68 : 0.22;
   const d = (size * 1.9) / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
   camera.position.set(0, size * 0.5 + Math.sin(el) * d, Math.cos(el) * d);
   camera.lookAt(0, size * 0.5, 0);
