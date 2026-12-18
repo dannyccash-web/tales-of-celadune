@@ -1972,6 +1972,19 @@ async function boot() {
       completeQuest('mara_belongings');
       maraToldTruth = true;
       requestAutosave();
+      // A second summons (2026-12-18, Danny: you only ever need one). If the
+      // player already got Edmund's at the counting house, Mara takes hers back.
+      const summonsHeld = inventory.find((e) => e.id === 'royal_summons')?.qty || 0;
+      if (summonsHeld >= 2) {
+        removeItem('royal_summons', 1, true);
+        ui.showGaveItem(ITEMS.royal_summons);
+        ui.updateDialogContent({
+          line: MARA_TWO_SUMMONS,
+          responses: ['I’ll take it to the king.', 'Not yet.'],
+          responseEffects: [{ maraKing: true }, { followUp: 'Then keep yours close until you’re ready. Kingsreach isn’t going anywhere, more’s the pity.', noBack: true }],
+        });
+        return true;
+      }
       // 2026-10-13 (Danny): Mara's quest now ends by pointing the player at the
       // king; agreeing starts `visit_the_king`.
       ui.updateDialogContent({
@@ -2628,8 +2641,12 @@ async function boot() {
         ui.showGaveItem(ITEMS.crown_coin_purse);
         completeQuest('c1_crown_coin');
         if (inventory.some((e) => e.id === 'royal_summons')) {
-          addGold(EDMUND_COIN_FEE);
-          ui.updateDialogContent({ line: EDMUND_COIN_HAVE_SUMMONS + ' (Gained ' + EDMUND_COIN_FEE + ' gold.)', responses: ['Leave.'] });
+          // Already carrying a summons (Mara's, from the C4 chest): the Crown's
+          // thanks come as two potions instead (2026-12-18, Danny).
+          addItem('vitality_potion', 1, true);
+          addItem('arcana_potion', 1, true);
+          ui.showReceivedItem(ITEMS.vitality_potion);
+          ui.updateDialogContent({ line: EDMUND_COIN_HAVE_SUMMONS, responses: ['Leave.'] });
         } else {
           addItem('royal_summons', 1, true);
           ui.showReceivedItem(ITEMS.royal_summons);
@@ -3334,9 +3351,8 @@ async function boot() {
   // 2026-11-23: Roderick's Bag of Crowns (c1_crown_coin) is delivered here
   // too; Edmund rewards it with a royal summons (or, if the player already
   // carries one, a fee).
-  const EDMUND_COIN_FEE = 25;
   const EDMUND_COIN_SUMMONS = 'From Roderick Vane? A hundred crowns, and the seal unbroken. Do you know how rare that is? Most of what’s sent to this office arrives lighter than it left. The Crown notices loyalty, and so do I. Here: a royal summons, with my mark on it. Take it up to the castle. The king has need of people who can be trusted. (Received a Royal Summons.)';
-  const EDMUND_COIN_HAVE_SUMMONS = 'From Roderick Vane? A hundred crowns, and the seal unbroken. I’d have written you a summons to the castle for this, but I see you already carry one. Then take the Crown’s thanks in coin instead, and get yourself up that hill.';
+  const EDMUND_COIN_HAVE_SUMMONS = 'From Roderick Vane? A hundred crowns, and the seal unbroken. I’d have written you a summons to the castle for this, but I see you already carry one. Then take these from the Crown’s own stores instead. One to strengthen the body, one to deepen the well. Loyal hands should be strong hands. (Received a Vitality Potion and an Arcana Potion.)';
   function buildEdmundDialog(npc) {
     const base = withChatter(resolveNpcDialog(npc, isQuestReady), npc);
     const add = [], eff = [];
@@ -4846,6 +4862,7 @@ async function boot() {
   // deliberate northward-pull hook toward the King's Castle). Concise, per the
   // game's dialogue style, with the lore woven in lightly.
   const MARA_REWARD = 20; // honest turn-in reward
+  const MARA_TWO_SUMMONS = 'Honest to a fault — the world could stand more of your sort. Here, for your trouble. Wait. You’ve another summons already? Edmund Fairlock’s mark, from the counting house. Well, then. One’s all the king needs to see, and yours has a Kingsreach seal on it. I’ll keep mine. If Vozhik and I ever get back on a horse, I’d like to hand Vaelanor’s answer over myself. Take yours to Kingsreach. Put it in King Aldric’s hand and tell him Vaelanor answered, just not the way he expected. Will you go?';
   function hasSummons() { return inventory.some((it) => it.id === 'royal_summons'); }
   function buildMaraDialog() {
     const status = questStatus('mara_belongings');

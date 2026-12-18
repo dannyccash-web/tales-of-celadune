@@ -2778,3 +2778,12 @@ Danny approved the mockups. **Supersedes every older note on the Menu's five tab
 - **Ewan (B1) sells 3 ordinary fishing bait** instead of the special bait; his "fancy tin" topic became "Any tips for fishing?". **Nothing sells special bait now**: the item and `chooseBait`/`rarestCatch` still work but it can't be got.
 - **Chestnut on the farm's main road** (D3 `d3_chestnut_1`, 1000,1545, between the two thatched cottages and the field). **12 chestnuts now**: 8 on the ground (C3 ×3, C4 ×2, D4 ×2, D3 ×1) + 1 each at Emeric, Roderick, Agatha, Harlan. Needed: Matthias 10 + Dame Eggatha 1, so one spare.
 
+
+## Harlan checked; Agatha's lockpicks; the second royal summons (2026-12-18)
+
+- **Harlan Brewick (B3) checked end to end, no glitches found:** the shop sells 3 health potions, 1 chestnut and 1 sea bass, and sold-out stock stays sold out after a save and reload. His gruel quest can be offered, declined, re-offered and accepted. Turning in ingredients one at a time works, and backing out halfway keeps the items. After three ingredients, 3 hearty gruel appear in his Buy grid, priced 30 each. Selling to him works. Away from the tavern he gives his away line. His menu never goes over 5 options.
+- **Agatha Pennyfold (B1)** now stocks 3 lockpicks (was 1). Because she already sold them, saves that had opened her shop get the extra two through `stockBase`.
+- **There are two royal summons in the game:** Mara's stolen one, in the C4 Bramblekin clearing chest, and Edmund Fairlock's, from the counting house in B1 when the player hands in Roderick's Bag of Crowns (`c1_crown_coin`). Only one is ever needed. The alternative outcomes:
+  - **Edmund, when the player already carries one:** he gives a **Vitality Potion and an Arcana Potion** instead (it was 25 gold before, and `EDMUND_COIN_FEE` is gone). The line is `EDMUND_COIN_HAVE_SUMMONS`, with a RECEIVED reveal for the vitality potion.
+  - **Mara, honest hand-over while the player holds two:** she takes hers back (GAVE reveal), sees Edmund's mark on theirs, and says she'll deliver Vaelanor's answer herself one day. The player still gets the 20 gold, and the `visit_the_king` offer is unchanged. The line is `MARA_TWO_SUMMONS`.
+  - If the player **lies** to Mara while holding two, they keep both. She doesn't know, so it's harmless; `royal_summons` is a quest item.
