@@ -67,11 +67,11 @@
     "src": "assets/models/brenna.glb",
     "height": 2,
     "quadruped": false,
-    "status": "placeholder",
-    "source": "Placeholder: KayKit Adventurers Rogue (hooded) (CC0, Kay Lousberg)",
-    "processed": "2026-12-19",
-    "heightMul": 0.95,
-    "walkSpeed": 110,
+    "status": "generated",
+    "source": "Built from Danny's Brenna sprite sheet (front / back / side frames): shape from the outlines, colours painted from the pictures, simple 4-bone rig (tools/models/sprite_to_3d.py)",
+    "processed": "2026-12-19b",
+    "heightMul": 1.0,
+    "walkSpeed": 65,
     "yaw": 0,
     "name": "Brenna"
   }
