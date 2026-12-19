@@ -108,6 +108,16 @@ export class Render3D {
     stage.insertBefore(canvas, before || null);
     this.canvas = canvas;
 
+    // Small note in the top-left corner so it's obvious whether 3D is on,
+    // and why an area still looks 2D (only scenes with a layout are 3D).
+    const badge = document.createElement('div');
+    badge.id = 'badge3d';
+    badge.style.cssText = 'position:absolute;left:24px;top:20px;z-index:30;pointer-events:none;'
+      + 'font:600 18px Lato,sans-serif;color:#f3d19b;background:rgba(12,9,6,0.72);'
+      + 'border:1px solid rgba(243,209,155,0.5);padding:6px 12px;border-radius:4px;display:none;';
+    stage.appendChild(badge);
+    this.badge = badge;
+
     const r = new THREE.WebGLRenderer({ canvas, antialias: true });
     r.setPixelRatio(1);
     r.setSize(VIEW_W, VIEW_H, false);
@@ -478,6 +488,18 @@ export class Render3D {
     const has3d = this.ready && this.enabled && active && !!LAYOUTS[world.scene.id];
     world.view3d = has3d ? this : null;
     const show = has3d && !world.interior;
+    let note = '';
+    if (this.ready && active) {
+      if (!this.enabled) note = '3D off (F4 to turn on)';
+      else if (!LAYOUTS[world.scene.id]) note = '3D preview: only the farm is built in 3D so far. This area is 2D.';
+      else if (world.interior) note = '';
+      else note = '3D preview (F4 = 2D, F2 = camera)';
+    }
+    if (note !== this._note) {
+      this._note = note;
+      this.badge.textContent = note;
+      this.badge.style.display = note ? 'block' : 'none';
+    }
     this.canvas.style.visibility = show ? 'visible' : 'hidden';
     if (!show) return;
 
