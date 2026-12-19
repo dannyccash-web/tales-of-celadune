@@ -12,15 +12,31 @@
     "name": "Player"
   },
   "mirelle": {
-    "src": "assets/models/mirelle.glb",
-    "height": 2.236,
-    "quadruped": false,
-    "status": "placeholder",
-    "source": "Placeholder: KayKit Adventurers Rogue (CC0, Kay Lousberg)",
-    "processed": "2026-12-18",
-    "heightMul": 0.93,
+    "type": "sprite",
+    "src": "assets/images/mirelle_walk_sheet.png",
+    "cols": 6,
+    "frames": {
+      "front": [
+        0,
+        1
+      ],
+      "back": [
+        2,
+        3
+      ],
+      "right": [
+        4,
+        5
+      ]
+    },
+    "content": 0.98,
+    "heightMul": 1.05,
+    "lean": 0.55,
+    "stepRate": 3.2,
     "walkSpeed": 110,
-    "yaw": 0,
+    "status": "sprite",
+    "source": "Danny's sprite sheet (front / back / right walk, 2 frames each)",
+    "processed": "2026-12-19b",
     "name": "Mirelle"
   },
   "gaffer": {

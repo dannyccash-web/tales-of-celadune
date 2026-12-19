@@ -147,6 +147,7 @@ const man = await (await fetch('assets/models/manifest.json', { cache: 'no-cache
 const chars = (await (await fetch('tools/models/characters.json', { cache: 'no-cache' })).json()).characters;
 const items = document.getElementById('items');
 for (const [id, def] of Object.entries(man)) {
+  if (def.type === 'sprite') continue;   // flat sprite characters aren't 3D models
   const el = document.createElement('div');
   el.className = 'item'; el.dataset.id = id;
   el.innerHTML = `<b>${def.name || id}</b><span class="badge ${def.status}">${def.status}</span>`;
@@ -154,7 +155,7 @@ for (const [id, def] of Object.entries(man)) {
   items.appendChild(el);
 }
 resize();
-const first = Object.keys(man)[0];
+const first = Object.keys(man).find((k) => man[k].type !== 'sprite');
 if (first) show(first, man[first], chars);
 const clock = new THREE.Clock();
 renderer.setAnimationLoop(() => {

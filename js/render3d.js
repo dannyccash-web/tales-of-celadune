@@ -176,6 +176,7 @@ export class Render3D {
   }
 
   async loadTemplate(id, def) {
+    if (def.type === 'sprite') return this.loadSprite(id, def);
     try {
       const gltf = await this.loader.loadAsync(def.src + (def.processed ? `?v=${def.processed}` : ''));
       const root = gltf.scene;
@@ -187,6 +188,87 @@ export class Render3D {
     } catch (err) {
       console.warn(`[3d] could not load model "${id}":`, err);
     }
+  }
+
+  // Flat sprite characters ("HD-2D"): a sheet of equal cells laid out in one
+  // row; def.frames names which cells make each walk cycle (front = walking
+  // toward the camera, back = away, right = to the right; left is right
+  // mirrored). def.content = the share of a cell's height the figure fills.
+  async loadSprite(id, def) {
+    try {
+      const tex = await new THREE.TextureLoader().loadAsync(def.src + (def.processed ? `?v=${def.processed}` : ''));
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = this.renderer.capabilities.getMaxAnisotropy();
+      const img = tex.image;
+      const cellAspect = (img.width / def.cols) / img.height;
+      this.templates.set(id, { sprite: true, tex, cellAspect, height: 1, minY: 0, def });
+    } catch (err) {
+      console.warn(`[3d] could not load sprite "${id}":`, err);
+    }
+  }
+
+  makeSpriteInstance(id) {
+    const t = this.templates.get(id);
+    const tex = t.tex.clone();
+    tex.needsUpdate = true;
+    const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.35, side: THREE.DoubleSide });
+    const geo = new THREE.PlaneGeometry(t.cellAspect, 1);
+    geo.translate(0, 0.5, 0);          // feet at the origin
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.castShadow = true;
+    mesh.frustumCulled = false;
+    // Shadow pass: cut the shadow to the figure's outline.
+    mesh.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: tex, alphaTest: 0.35 });
+    const holder = new THREE.Group();
+    holder.add(mesh);
+    return { id, sprite: true, holder, mesh, tex, mats: [mat], dir: 'front', flip: false, frameT: 0, frame: -1,
+      lastX: null, lastY: null, speed: 0, alpha: 1 };
+  }
+
+  setSpriteFrame(inst, t, cell, flip) {
+    if (inst.frame === cell && inst.flip === flip) return;
+    inst.frame = cell; inst.flip = flip;
+    const n = t.def.cols;
+    inst.tex.repeat.set((flip ? -1 : 1) / n, 1);
+    inst.tex.offset.set((cell + (flip ? 1 : 0)) / n, 0);
+  }
+
+  updateSprite(ent, inst, t, dt) {
+    const look = this.look;
+    const def = t.def;
+    const h = (look.height * (def.heightMul ?? 1)) / (def.content ?? 1);
+    inst.holder.position.set(ent.x, 0, ent.y);
+    inst.mesh.scale.set(h, h, 1);
+    // Upright, but leaning back to face the camera like an HD-2D sprite:
+    // def.lean 0 = standing straight up, 1 = facing the camera square on.
+    const pitch = THREE.MathUtils.degToRad(look.pitch);
+    inst.mesh.rotation.x = -pitch * (def.lean ?? 0.55);
+    // Which way she's facing on the map: (-sin r, cos r); +y = south = towards the camera.
+    const r = ent.rotation || 0;
+    const fx = -Math.sin(r), fy = Math.cos(r);
+    let dir = inst.dir;
+    const side = Math.abs(fx), ud = Math.abs(fy);
+    if (side > ud * 1.15) dir = fx > 0 ? 'right' : 'left';
+    else if (ud > side * 1.15) dir = fy > 0 ? 'front' : 'back';
+    inst.dir = dir;
+    if (inst.lastX !== null && dt > 0) {
+      const v = Math.hypot(ent.x - inst.lastX, ent.y - inst.lastY) / dt;
+      inst.speed += (v - inst.speed) * Math.min(1, dt * 10);
+    }
+    inst.lastX = ent.x; inst.lastY = ent.y;
+    const moving = !!ent.moving && inst.speed > 8;
+    const cycle = def.frames[dir === 'left' ? 'right' : dir];
+    let k = 0;
+    if (moving) {
+      // One step per frame; steps get quicker as she walks faster.
+      const stepsPerSec = (def.stepRate ?? 3.2) * THREE.MathUtils.clamp(inst.speed / (def.walkSpeed || 110), 0.6, 2);
+      inst.frameT += dt * stepsPerSec;
+      k = Math.floor(inst.frameT) % cycle.length;
+    } else {
+      inst.frameT = 0;
+    }
+    this.setSpriteFrame(inst, t, cycle[k], dir === 'left');
+    this.setAlpha(inst, ent.alpha ?? 1);
   }
 
   // ---------------------------------------------------------------- layout --
@@ -432,7 +514,7 @@ export class Render3D {
   setAlpha(inst, a) {
     if (Math.abs(inst.alpha - a) < 0.001) return;
     inst.alpha = a;
-    for (const m of inst.mats) { m.transparent = a < 1; m.opacity = a; m.depthWrite = a >= 1; }
+    for (const m of inst.mats) { m.transparent = inst.sprite || a < 1; m.opacity = a; m.depthWrite = a >= 1; }
   }
 
   updateCharacters(world, dt, group) {
@@ -445,10 +527,11 @@ export class Render3D {
       const id = isPlayer ? 'player' : ent.id;
       if (!this.templates.has(id)) continue;
       let inst = this.instances.get(ent);
-      if (!inst) { inst = this.makeInstance(id); this.instances.set(ent, inst); }
+      const t = this.templates.get(id);
+      if (!inst) { inst = t.sprite ? this.makeSpriteInstance(id) : this.makeInstance(id); this.instances.set(ent, inst); }
       if (inst.holder.parent !== group) group.add(inst.holder);
       seen.add(ent);
-      const t = this.templates.get(id);
+      if (t.sprite) { this.updateSprite(ent, inst, t, dt); continue; }
       const scale = (look.height * (t.def.heightMul ?? 1)) / t.height;
       inst.holder.position.set(ent.x, 0, ent.y);
       inst.root.scale.setScalar(scale);
