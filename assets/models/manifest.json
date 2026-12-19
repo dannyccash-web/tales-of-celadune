@@ -34,5 +34,29 @@
     "walkSpeed": 90,
     "yaw": 0,
     "name": "Old Gaffer"
+  },
+  "tuckwell": {
+    "src": "assets/models/tuckwell.glb",
+    "height": 2,
+    "quadruped": false,
+    "status": "placeholder",
+    "source": "Placeholder: KayKit Adventurers Barbarian (CC0, Kay Lousberg)",
+    "processed": "2026-12-19",
+    "heightMul": 1.0,
+    "walkSpeed": 115,
+    "yaw": 0,
+    "name": "Tuckwell"
+  },
+  "brenna": {
+    "src": "assets/models/brenna.glb",
+    "height": 2,
+    "quadruped": false,
+    "status": "placeholder",
+    "source": "Placeholder: KayKit Adventurers Rogue (hooded) (CC0, Kay Lousberg)",
+    "processed": "2026-12-19",
+    "heightMul": 0.95,
+    "walkSpeed": 110,
+    "yaw": 0,
+    "name": "Brenna"
   }
 }

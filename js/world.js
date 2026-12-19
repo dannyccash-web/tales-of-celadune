@@ -1682,7 +1682,15 @@ export class World {
     ctx.restore();
   }
 
-  drawLabel(text, x, y) {
+  // `h` (height above the ground) is only used by the 2.5D view, where the
+  // point is projected through the 3D camera (render3d.js, world.view3d).
+  drawLabel(text, x, y, h) {
+    let sx = x - this.cameraX, sy = y - this.cameraY;
+    if (this.view3d) {
+      const s = this.view3d.project(x, y, h ?? this.view3d.labelHeight(x, y));
+      if (!s) return;
+      sx = s.x; sy = s.y;
+    }
     const ctx = this.labelCtx;
     ctx.save();
     ctx.font = '22px MedievalSharp, serif';
@@ -1692,17 +1700,15 @@ export class World {
     ctx.shadowBlur = 6;
     ctx.shadowOffsetY = 2;
     ctx.fillStyle = '#fff';
-    ctx.fillText(text, x - this.cameraX, y - this.cameraY);
+    ctx.fillText(text, sx, sy);
     ctx.restore();
   }
 
   drawNameLabel(npc) {
     const img = this.images[npc.sprite];
-    // A 3D model stands taller on screen than its icon (render3d.js sets
-    // modelLift[npc] to how far its head rises), so lift the name above it.
-    const lift = this.modelLift && this.modelLift.get(npc);
-    if (lift) this.drawLabel(npc.name, npc.x, npc.y - lift - 10);
-    else this.drawLabel(npc.name, npc.x, npc.y - img.height / 2 - 14);
+    // 2.5D view (render3d.js): the name floats above the model's head.
+    if (this.view3d) return this.drawLabel(npc.name, npc.x, npc.y, this.view3d.headHeight(npc) + 18);
+    this.drawLabel(npc.name, npc.x, npc.y - img.height / 2 - 14);
   }
 
   // Soft rising campfire smoke: each particle loops through a birth→rise→fade
@@ -2236,6 +2242,10 @@ export class World {
       return;
     }
 
+    // 2.5D view (render3d.js, ?3d): the 3D renderer draws the whole scene;
+    // only the labels below are still drawn here (projected through its camera).
+    const p = this.player;
+    if (!this.view3d) {
     const bg = this.images[this.scene.background];
 
     // Layer 1: background slice for current camera position
@@ -2299,21 +2309,16 @@ export class World {
       // scripted encounter on a player who had no idea anyone was there.
       // Cleared in main.js once the encounter resolves.
       if (npc.atHome || npc.defeated || npc.hidden) continue;
-      // 3D character layer (render3d.js, ?3d): a model is drawn instead.
-      if (this.modelled && this.modelled.has(npc)) continue;
       const npcFlip = npc.moving
         && Math.floor(npc.walkTimer / WALK_FLIP_INTERVAL) % 2 === 1;
       this.drawSprite(this.images[npc.sprite], npc.x, npc.y, npc.rotation, npcFlip, npc.alpha);
     }
-    const p = this.player;
     const stepFlip = p.moving
       && Math.floor(p.walkTimer / WALK_FLIP_INTERVAL) % 2 === 1;
-    if (!(this.modelled && this.modelled.has('player'))) {
-      this.drawSprite(
-        this.images['assets/images/Player_Overhead_1.png'],
-        p.x, p.y, p.rotation, stepFlip,
-      );
-    }
+    this.drawSprite(
+      this.images['assets/images/Player_Overhead_1.png'],
+      p.x, p.y, p.rotation, stepFlip,
+    );
 
     // Lit torch: a small flame flickering off the LEFT side of the player icon
     // whenever a torch is equipped (main.js sets playerTorch). Reuses drawFire
@@ -2342,6 +2347,7 @@ export class World {
     // A musician's spotlight (2026-11-17): darken everything outside a wide
     // soft circle on the performer. main.js eases `alpha` in and out.
     if (this.spotlight && this.spotlight.alpha > 0.01) this.drawSpotlight(this.spotlight);
+    } // end 2D-only drawing (not while world.view3d draws the scene)
 
     // Interaction labels (NPC names, buildings, interactables, chests, fishing)
     // are hidden while a modal overlay (dialog/panel/battle/game-over/…) is up,
