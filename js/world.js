@@ -580,7 +580,7 @@ export class World {
     let best = null, bd = GATE_RANGE;
     for (const d of this.doors) {
       if (d.t !== d.target) continue;
-      if (d.key && d.target === 1) continue; // a key gate, once opened, stays open (no label, no use)
+      if ((d.key || d.locked) && d.target === 1) continue; // a key/locked gate, once opened, stays open (no label, no use)
       for (const t of d.t ? [0, d.t] : [0]) { // the doorway line, or the open leaf itself
         const [ax, ay, bx, by] = this.doorEnds(d, t);
         const { d: dist } = segPoint(this.player.x, this.player.y, ax, ay, bx, by);

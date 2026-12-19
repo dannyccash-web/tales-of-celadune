@@ -30,6 +30,9 @@ import sceneB1B from './data/b1b.js';
 import sceneB1C from './data/b1c.js';
 import sceneB1D from './data/b1d.js';
 import sceneB1E from './data/b1e.js';
+import sceneB2B from './data/b2b.js';
+import sceneB2C from './data/b2c.js';
+import sceneB2D from './data/b2d.js';
 import { World } from './world.js';
 import * as ui from './ui.js';
 import * as audio from './audio.js';
@@ -399,7 +402,7 @@ function loadImages(sources, onProgress) {
 // one gets the usual "isn't ready yet" toast, and they never appear in fast
 // travel. Remove an id from this set to open that scene up.
 const LOCKED_SCENES = new Set([]); // B4 opened 2026-11-04, B3 2026-11-05, B2 2026-11-08, B1 2026-11-13 (Danny). Add an id to lock a scene again.
-const SCENES = { D1: sceneD1, D1B: sceneD1B, D2: sceneD2, D3: sceneD3, D4: sceneD4, D4B: sceneD4B, C4: sceneC4, C1: sceneC1, C1B: sceneC1B, C1C: sceneC1C, C1D: sceneC1D, C2: sceneC2, C3: sceneC3, C3B: sceneC3B, C3C: sceneC3C, C3D: sceneC3D, B4: sceneB4, B4B: sceneB4B, B4C: sceneB4C, B4D: sceneB4D, B4E: sceneB4E, B4F: sceneB4F, B3: sceneB3, B2: sceneB2, B1: sceneB1, B1B: sceneB1B, B1C: sceneB1C, B1D: sceneB1D, B1E: sceneB1E };
+const SCENES = { D1: sceneD1, D1B: sceneD1B, D2: sceneD2, D3: sceneD3, D4: sceneD4, D4B: sceneD4B, C4: sceneC4, C1: sceneC1, C1B: sceneC1B, C1C: sceneC1C, C1D: sceneC1D, C2: sceneC2, C3: sceneC3, C3B: sceneC3B, C3C: sceneC3C, C3D: sceneC3D, B4: sceneB4, B4B: sceneB4B, B4C: sceneB4C, B4D: sceneB4D, B4E: sceneB4E, B4F: sceneB4F, B3: sceneB3, B2: sceneB2, B1: sceneB1, B1B: sceneB1B, B1C: sceneB1C, B1D: sceneB1D, B1E: sceneB1E, B2B: sceneB2B, B2C: sceneB2C, B2D: sceneB2D };
 
 async function boot() {
   // Preload assets for EVERY registered scene up front — scene switches are
@@ -963,7 +966,7 @@ async function boot() {
     enterScene(caveId);
     world.player.x = at?.x ?? world.scene.spawn.x;
     world.player.y = at?.y ?? world.scene.spawn.y;
-    world.player.rotation = Math.PI;
+    world.player.rotation = at?.rotation ?? Math.PI; // enterAt may set the facing (2026-12-19)
     audio.play(sceneMusicTrack(caveId), 1200); // cross-fade to the cave theme
   }
   // `overridePos` (2026-09-11, added for C1C's ship dungeon): a cave/dungeon
@@ -6673,13 +6676,14 @@ async function boot() {
   }
   function useGate(gate) {
     if (world.doorBusy(gate)) return;
-    if (!gate.key) {
+    // `locked: true` (2026-12-19): locked with no key in the game; only a lockpick opens it.
+    if (!gate.key && !gate.locked) {
       const r = openGate(gate);
       if (r.blocked) { audio.sfx(audio.SFX.denied); ui.toast('Step out of the gateway first.'); }
       return;
     }
     const keyDef = ITEMS[gate.key];
-    if (inventory.some((e) => e.id === gate.key && e.qty > 0)) {
+    if (gate.key && inventory.some((e) => e.id === gate.key && e.qty > 0)) {
       removeItem(gate.key, 1, true);
       openGate(gate);
       ui.toast(`You used a ${keyDef ? keyDef.name : 'key'}.`);

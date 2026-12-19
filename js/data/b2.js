@@ -493,12 +493,13 @@ export default {
 
   interactables: [
     // The keep's doors at the inner end of the covered east gate passage.
-    // Repeatable, no reward: it just reports the doors are barred. Its label
-    // is the keep's only label (one-label rule).
+    // Since 2026-12-19 they open onto the castle interior: the throne room
+    // (B2B), which leads up to B2C and down to B2D. The player arrives just
+    // inside the great doors, facing west down the carpet. Its label is the
+    // keep's only label (one-label rule).
     {
       id: 'b2_keep_doors', label: 'The Royal Keep', x: 2179, y: 1461, range: 130,
-      repeatable: true,
-      message: 'The great doors of the keep are barred. A guard on the steps shakes his head: the king is receiving no one today.',
+      cave: 'B2B', enterAt: { x: 2640, y: 1500, rotation: Math.PI / 2 },
     },
   ],
   chests: [],
