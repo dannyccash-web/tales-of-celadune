@@ -34,18 +34,18 @@ const LAYOUTS = { D3: LAYOUT_D3 };
 const VIEW_W = 1920;
 const VIEW_H = 1080;
 const LOOK_KEY = 'celadune_3d_look';
-const LOOK_VERSION = 3; // bump when DEFAULT_LOOK changes; older saved settings are dropped
+const LOOK_VERSION = 4; // bump when DEFAULT_LOOK changes; older saved settings are dropped
 
 // Tunable with the F2 panel; approved numbers get copied here.
 export const DEFAULT_LOOK = {
-  pitch: 50,       // camera angle below the horizon, degrees (90 = straight down)
-  distance: 1500,  // camera distance from the player, map px
-  fov: 32,         // vertical field of view, degrees
-  height: 70,      // a person's height, map px
+  pitch: 52,       // camera angle below the horizon, degrees (90 = straight down)
+  distance: 1150,  // camera distance from the player, map px
+  fov: 38,         // vertical field of view, degrees
+  height: 95,      // a person's height, map px
   sun: 1.5,        // sunlight strength
-  ambient: 1.25,   // sky/ground light
-  shadow: 0.5,     // character shadow darkness
-  haze: 0.45,      // distance haze, 0-1
+  ambient: 1.4,    // sky/ground light
+  shadow: 0.43,    // character shadow darkness
+  haze: 0.5,       // distance haze, 0-1
 };
 
 const SLIDERS = [
@@ -475,7 +475,7 @@ export class Render3D {
       group.add(new THREE.Mesh(mergeGeometries(trunks), new THREE.MeshLambertMaterial({ color: 0x4a3524 })));
     }
 
-    const layout = { group, occluders, W, H, sun: L.sun || { azimuth: 35, elevation: 42 } };
+    const layout = { group, occluders, W, H, sun: L.sun || { azimuth: -35, elevation: 42 } };
     this.layouts.set(world.scene.id, layout);
     return layout;
   }

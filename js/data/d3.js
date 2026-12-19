@@ -381,7 +381,7 @@ export default {
       role: 'FARMHAND',
       sprite: 'assets/images/Tuckwell_Overhead.png',
       portrait: 'assets/images/Tuckwell_Portrait.png',
-      x: 704, y: 1186, // spawns beside the upper-left field
+      x: 600, y: 1235, // spawns beside the upper-left field, west of his house
       speed: 45,
       startsHome: false,
       home: {
@@ -396,8 +396,13 @@ export default {
       // route crossing nearby, could wedge two NPCs together with no room
       // to pass. The open path has no such pinch point.
       routine: [
+        // 2026-12-19: his old upper-left stop (704,1186) sat in the gap behind
+        // his own house, too tight for his body, so he paced there forever.
+        // He now waits on the open grass west of the house and gets there
+        // round the house's west side (x420), which is wide open.
         { do: 'wait', s: 10 },            // upper-left field (spawn)
-        { do: 'goto', x: 664, y: 1186 },
+        { do: 'goto', x: 420, y: 1260 },
+        { do: 'goto', x: 420, y: 1561 },
         { do: 'goto', x: 664, y: 1561 },
         { do: 'goto', x: 2266, y: 1561 },   // upper-right field
         { do: 'wait', s: 10 },
@@ -409,8 +414,9 @@ export default {
         { do: 'wait', s: 15 },
         { do: 'leaveHome' },
         { do: 'goto', x: 664, y: 1538 },
-        { do: 'goto', x: 664, y: 1186 },
-        { do: 'goto', x: 704, y: 1186 },    // back to the upper-left field
+        { do: 'goto', x: 420, y: 1540 },
+        { do: 'goto', x: 420, y: 1260 },
+        { do: 'goto', x: 600, y: 1235 },    // back to the upper-left field
       ],
       dialog: {
         line: 'Fields don’t tend themselves, friend. Four to walk every day, and the rats still get more than their share.',

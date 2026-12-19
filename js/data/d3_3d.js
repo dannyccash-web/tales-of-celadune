@@ -17,10 +17,11 @@ export default {
   // copying nearby grass over them (2026-12-19); redo it if the art changes.
   ground: 'assets/images/D3_Ground3D.jpg',
 
-  // The camera looks north. Painted shadows fall south-west, so the sun sits
-  // north-east; the 3D buildings and trees don't cast shadows (the painting
-  // already has theirs), only the characters do.
-  sun: { azimuth: 35, elevation: 42 },
+  // The camera looks north. Characters' shadows fall to the bottom right of
+  // the screen (south-east), so the sun sits north-west (Danny, 2026-12-19).
+  // The 3D buildings and trees don't cast shadows (the painting already has
+  // theirs), only the characters do.
+  sun: { azimuth: -35, elevation: 42 },
 
   buildings: [
     { id: 'farmhouse', x0: 1320, x1: 1600, z0: 745, z1: 1105, wall: 105, rise: 150, overhang: 22,

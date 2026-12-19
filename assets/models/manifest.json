@@ -6,7 +6,7 @@
     "status": "placeholder",
     "source": "Placeholder: KayKit Adventurers Knight (CC0, Kay Lousberg)",
     "processed": "2026-12-18",
-    "heightMul": 1,
+    "heightMul": 0.9,
     "walkSpeed": 120,
     "yaw": 0,
     "name": "Player"
@@ -58,7 +58,7 @@
     "status": "placeholder",
     "source": "Placeholder: KayKit Adventurers Barbarian (CC0, Kay Lousberg)",
     "processed": "2026-12-19",
-    "heightMul": 1.0,
+    "heightMul": 0.9,
     "walkSpeed": 115,
     "yaw": 0,
     "name": "Tuckwell"
