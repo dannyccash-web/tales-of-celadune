@@ -17,6 +17,8 @@ export const TRACKS = {
   d2: 'assets/audio/Pastoral Morning.mp3',
   // B3 Kingsreach (2026-11-05, Danny).
   b3: 'assets/audio/Market near the Castle.mp3',
+  // Inside the King's Castle (B2B-B2D, 2026-12-19, Danny).
+  castle: 'assets/audio/The Kings Solemn March.mp3',
 };
 
 export const SFX = {

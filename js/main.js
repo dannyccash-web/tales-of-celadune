@@ -568,6 +568,8 @@ async function boot() {
   let hagenMet = false;
   // Brigid Fallow (B2's north gate, 2026-12-02) stops the player once. Persisted.
   let brigidMet = false;
+  // Sir Bastian lets the player into the keep once they hand him a royal summons (2026-12-19).
+  let keepSummonsGiven = false;
   // Lady Maelis Graymantle (B1, 2026-11-30) took Osric's locket and went down
   // into the mausoleum, which opens the Land of the Dead (B1B-B1E). Persisted.
   let maelisGone = false;
@@ -756,6 +758,7 @@ async function boot() {
     if (id === 'B3' && arjunMet) { const a = world.npcs.find((n) => n.id === 'arjun_talwar'); if (a) { a.chaseTalk = false; a._chasing = false; } }
     if (id === 'B4B') applyB4BState();
     if (id === 'B1E') applyMorvessaState(world);
+    if (id === 'B2') applyBastianState();
     if (id === 'B2' && brigidMet) { const b = world.npcs.find((n) => n.id === 'brigid_fallow'); if (b) { b.chaseTalk = false; b._chasing = false; } }
     if (id === 'B4C' && hagenMet) { const h = world.npcs.find((n) => n.id === 'hagen_ironshale'); if (h) { h.chaseTalk = false; h._chasing = false; } }
     if (id === 'B1') applyMaelisState();
@@ -1081,7 +1084,7 @@ async function boot() {
         inventory: inventory.map((e) => ({ ...e })),
         equipment: { ...equipment },
         quests: quests.map((q) => ({ ...q })),
-        flags: { campQuestDone, campHostile, campTollTier, gafferHappy, thrumhornFed, clucksworthFed, eggathaFed, orrisRescued, orrisDeparted, wellDrinks, cornPicked, vegetableDeliveredToTavern, mirelleStage, mirelleOutcome, calderToldStory, calderToldDangers, maraMet, maraToldTruth, lilyGullThanked, magicRevealed, maraHollowmastRescued, maraCutlassGiven, lockboxAcceptedFrom, lockboxGivenTo , ferrySide, lakewardenPaid, arjunMet, adeMet, b4bBridgeFixed, dessaMet, hagenMet, brigidMet, maelisGone, nkemiStone, nkemiStaff, crafts: JSON.parse(JSON.stringify(crafts)), orrisEnchants, glaiveStage, rodrigoWeaponsGiven: [...rodrigoWeaponsGiven], horsesFed: [...horsesFed], visitedTowns: [...visitedTowns] },
+        flags: { campQuestDone, campHostile, campTollTier, gafferHappy, thrumhornFed, clucksworthFed, eggathaFed, orrisRescued, orrisDeparted, wellDrinks, cornPicked, vegetableDeliveredToTavern, mirelleStage, mirelleOutcome, calderToldStory, calderToldDangers, maraMet, maraToldTruth, lilyGullThanked, magicRevealed, maraHollowmastRescued, maraCutlassGiven, lockboxAcceptedFrom, lockboxGivenTo , ferrySide, lakewardenPaid, arjunMet, adeMet, b4bBridgeFixed, dessaMet, hagenMet, brigidMet, keepSummonsGiven, maelisGone, nkemiStone, nkemiStaff, crafts: JSON.parse(JSON.stringify(crafts)), orrisEnchants, glaiveStage, rodrigoWeaponsGiven: [...rodrigoWeaponsGiven], horsesFed: [...horsesFed], visitedTowns: [...visitedTowns] },
         caveReturn, // where to exit to if saved inside a cave/dungeon
         // Per-visit gates (reset on every scene entry): saved so a reload in
         // the temple can't hand out a second blessing.
@@ -1124,7 +1127,7 @@ async function boot() {
     maraCutlassGiven = false;
     arjunMet = false;
     adeMet = false;
-    b4bBridgeFixed = false; dessaMet = false; hagenMet = false; brigidMet = false; maelisGone = false;
+    b4bBridgeFixed = false; dessaMet = false; hagenMet = false; brigidMet = false; keepSummonsGiven = false; maelisGone = false;
     nkemiStone = 'none'; nkemiStaff = 'none'; horsesFed = [];
     crafts = {}; orrisEnchants = 0; glaiveStage = 'none'; rodrigoWeaponsGiven = [];
     lockboxAcceptedFrom = null; lockboxGivenTo = null;
@@ -1185,6 +1188,7 @@ async function boot() {
     dessaMet = !!f.dessaMet;
     hagenMet = !!f.hagenMet;
     brigidMet = !!f.brigidMet;
+    keepSummonsGiven = !!f.keepSummonsGiven;
     maelisGone = !!f.maelisGone;
     nkemiStone = f.nkemiStone || 'none';
     nkemiStaff = f.nkemiStaff || 'none';
@@ -1672,6 +1676,15 @@ async function boot() {
       completeQuest('osric_locket');
       maelisGone = true; // she goes when this window closes (openNpcDialog's onClose)
       ui.updateDialogContent({ line: MAELIS_TAKES, responses: ['Follow her.'] });
+      return true;
+    }
+    if (effect.bastianSummons) {
+      removeItem('royal_summons', 1, true);
+      ui.showGaveItem(ITEMS.royal_summons);
+      keepSummonsGiven = true;
+      applyBastianState();
+      requestAutosave();
+      ui.updateDialogContent({ line: BASTIAN_GIVEN, responses: ['Leave.'] });
       return true;
     }
     if (effect.giveCalderPainting) {
@@ -3098,16 +3111,32 @@ async function boot() {
   // Sir Bastian Crowe at the keep doors (B2, 2026-11-17). With the royal
   // summons in the bag he notes the player's name for the chamberlain; the
   // keep stays shut (visit_the_king has no turn-in until the King's scene).
-  const BASTIAN_SUMMONS_LINE = 'The king\u2019s own seal. Then you are expected, and nobody told me, which I do not like. The king is receiving no one today, summons or no. Keep that safe and stay near the castle. I will see your name goes to the chamberlain, and when these doors open, they open for you first.';
+  // ---- Sir Bastian Crowe guards the keep doors (B2, 2026-12-19, Danny) ----
+  // He stops the player whenever they step into the covered gate passage (the
+  // chaseTalk aggroZone in b2.js). Until they hand him a royal summons the
+  // keep doors won't open. After that he stands aside by the doors (the south
+  // edge of the passage), stops intercepting, and the doors open. The visit_the_king
+  // quest stays active: the summons is for the king, Bastian only checks it.
+  const BASTIAN_STOP = 'Halt. Sir Bastian Crowe, captain of the Kingsguard. No one is to see the king without a royal summons. Not today, not for anyone. If you have one, show me. If not, turn around.';
+  const BASTIAN_STOP_AGAIN = 'You again. The answer hasn’t changed: no summons, no king. Turn around.';
+  const BASTIAN_GIVEN = 'The king’s own seal. (He takes the royal summons and reads it twice.) Very well. You are expected, though nobody saw fit to tell me. Go on in, and mind your manners before the king.';
+  const BASTIAN_AFTER = 'The king is expecting you. Go on in. I have my eye on you all the same.';
+  const BASTIAN_ASIDE = { x: 2230, y: 1525 }; // the passage's south edge, beside the keep doors
+  let bastianStopped = false; // session only: a shorter line after the first stop
+  function applyBastianState() {
+    const b = world.npcs.find((n) => n.id === 'bastian_crowe');
+    if (!b || !keepSummonsGiven) return;
+    b.chaseTalk = false; b._chasing = false;
+    b.patrol = [{ ...BASTIAN_ASIDE }, { ...BASTIAN_ASIDE }]; b.patrolIndex = 0;
+  }
   function buildBastianDialog(npc) {
-    const d = withChatter(npc.dialog, npc);
-    if (!inventory.some((it) => it.id === 'royal_summons')) return d;
-    const responses = [...d.responses];
-    const effects = d.responseEffects ? [...d.responseEffects] : responses.map(() => null);
-    const at = Math.max(0, responses.length - 1);
-    responses.splice(at, 0, 'Show him the royal summons.');
-    effects.splice(at, 0, { followUp: BASTIAN_SUMMONS_LINE });
-    return { ...d, responses, responseEffects: effects };
+    if (keepSummonsGiven) return withChatter({ line: BASTIAN_AFTER, responses: ['Leave.'] }, npc);
+    const line = bastianStopped ? BASTIAN_STOP_AGAIN : BASTIAN_STOP;
+    bastianStopped = true;
+    const d = withChatter({ line, responses: ['Leave.'] }, npc);
+    if (!inventory.some((it) => it.id === 'royal_summons' && it.qty > 0)) return d;
+    const effects = d.responseEffects ? [...d.responseEffects] : d.responses.map(() => null);
+    return { ...d, responses: ['Give him the royal summons.', ...d.responses], responseEffects: [{ bastianSummons: true }, ...effects] };
   }
 
   function buildLakewardenDialog() {
@@ -6919,7 +6948,13 @@ async function boot() {
   function interact() {
     if (liveSong && !liveSong.ending) return; // listening; walk away to stop
     if (morvessaReveal) return; // the coffin cutscene owns the screen
-    const npc = world.nearestNpcInRange();
+    const npc0 = world.nearestNpcInRange();
+    // An entrance (cave/door interactable) beats an NPC standing nearby when the
+    // player is closer to the entrance (2026-12-19: Sir Bastian beside the keep doors).
+    const ent = npc0 && world.nearestInteractableInRange();
+    const npc = ent && (ent.cave || ent.caveExit)
+      && Math.hypot(world.player.x - ent.x, world.player.y - ent.y) < Math.hypot(world.player.x - npc0.x, world.player.y - npc0.y)
+      ? null : npc0;
     if (npc) { openNpcDialog(npc); return; }
 
     // Hinged iron gates (2026-12-05). A gate with a `key` is locked: its key
@@ -6967,6 +7002,12 @@ async function boot() {
         const on = world.toggleForcefields();
         audio.sfx(audio.SFX.magic);
         ui.toast(on ? 'The crystal flares. The green barriers hum back to life.' : 'The crystal dims. The green barriers flicker out.');
+        return;
+      }
+      // The keep stays shut until Sir Bastian has the royal summons (2026-12-19).
+      if (item.id === 'b2_keep_doors' && !keepSummonsGiven) {
+        const b = world.npcs.find((n) => n.id === 'bastian_crowe');
+        if (b) openNpcDialog(b); else { audio.sfx(audio.SFX.denied); ui.toast('The doors are barred.'); }
         return;
       }
       if (item.cave) { enterCave(item.cave, item.enterAt); return; }   // overworld -> cave (enterAt: a specific mouth)

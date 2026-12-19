@@ -228,17 +228,22 @@ export default {
     { x: 0, y: 1040, w: 300, h: 30 },
     { x: 0, y: 1070, w: 290, h: 70 },
     { x: 2680, y: 1090, w: 320, h: 250 },
-    { x: 420, y: 1130, w: 2140, h: 260 },
+    { x: 420, y: 1130, w: 2140, h: 245 }, // split 2026-12-19 (guard-shack doorway)
+    { x: 420, y: 1375, w: 2005, h: 15 }, // split 2026-12-19 (guard-shack doorway)
+    { x: 2475, y: 1375, w: 85, h: 15 }, // split 2026-12-19 (guard-shack doorway)
     { x: 0, y: 1140, w: 300, h: 100 },
     { x: 0, y: 1240, w: 290, h: 180 },
     { x: 2690, y: 1340, w: 310, h: 20 },
     { x: 2710, y: 1360, w: 290, h: 10 },
     { x: 2740, y: 1370, w: 100, h: 10 },
     { x: 2800, y: 1380, w: 30, h: 10 },
-    { x: 420, y: 1390, w: 2130, h: 10 },
-    { x: 420, y: 1400, w: 2120, h: 10 },
+    { x: 420, y: 1390, w: 2005, h: 10 }, // split 2026-12-19 (guard-shack doorway)
+    { x: 2475, y: 1390, w: 75, h: 10 }, // split 2026-12-19 (guard-shack doorway)
+    { x: 420, y: 1400, w: 2005, h: 10 }, // split 2026-12-19 (guard-shack doorway)
+    { x: 2475, y: 1400, w: 65, h: 10 }, // split 2026-12-19 (guard-shack doorway)
     { x: 420, y: 1410, w: 1750, h: 40 },
-    { x: 2180, y: 1410, w: 350, h: 10 },
+    { x: 2180, y: 1410, w: 245, h: 10 }, // split 2026-12-19 (guard-shack doorway)
+    { x: 2475, y: 1410, w: 55, h: 10 }, // split 2026-12-19 (guard-shack doorway)
     { x: 130, y: 1420, w: 80, h: 10 },
     { x: 220, y: 1420, w: 70, h: 10 },
     { x: 2310, y: 1420, w: 160, h: 10 },
@@ -487,6 +492,9 @@ export default {
     { x: 2898, y: 2043, count: 11, rise: 150, drift: 13, baseR: 5, growR: 15, speed: 0.12, alpha: 0.34, seed: 0.88 },
     { x: 259, y: 2292, count: 11, rise: 150, drift: 13, baseR: 5, growR: 15, speed: 0.12, alpha: 0.34, seed: 0.94 },
   ],
+  // Fast travel (2026-12-19): on the road just east of the castle gate junction,
+  // outside the passage Sir Bastian guards and 95px+ from every NPC's route.
+  travel: { name: 'The King’s Castle', x: 2740, y: 1500 },
   waterRipples: [
     { x: 2520, y: 2422, maxR: 45, alpha: 0.35, period: 3.0 },
   ],
@@ -582,9 +590,19 @@ export default {
       id: 'bastian_crowe', name: 'Sir Bastian Crowe', role: 'KINGSGUARD CAPTAIN',
       sprite: 'assets/images/bastian_crowe_overhead.png',
       portrait: 'assets/images/bastian_crowe.png',
-      x: 2300, y: 1455, speed: 0, startsHome: false, rotation: -Math.PI / 2,
+      x: 2300, y: 1455, speed: 40, startsHome: false, rotation: -Math.PI / 2,
       // Talk range trimmed so the keep doors behind him stay readable.
       reach: 85,
+      // Guards the keep (2026-12-19, Danny): whenever the player steps into the
+      // covered gate passage he walks up and stops them (no one sees the king
+      // without a summons). It re-arms each time they leave the passage and come
+      // back. Once they hand him a royal summons (main.js keepSummonsGiven) he
+      // stops intercepting and stands aside in front of the south gatehouse,
+      // out of talking range of the doors. The two identical patrol points walk
+      // him back to his post after an intercept.
+      chaseTalk: true, aggroZone: { x: 2180, y: 1370, w: 360, h: 175 }, aggroRange: 1,
+      chaseSpeed: 150, giveUpRange: 600, watchPlayer: 500,
+      patrol: [{ x: 2300, y: 1455 }, { x: 2300, y: 1455 }],
       dialog: { line: 'Halt there. Sir Bastian Crowe, captain of the Kingsguard. The keep is closed by the king’s own order. State your business, and keep your hands where I can see them.', responses: ['Leave.'] },
       chatter: [
         { q: 'Why is the keep closed?', a: 'Because the last time we kept an open door, a man the king trusted walked out of it with his daughter. The court wizard. Thirty years at the king’s side, and he took her in the night. Nobody comes through these doors now unless I know their name and their mother’s.' },
@@ -596,12 +614,15 @@ export default {
       id: 'folasade_okoro', name: 'Dame Rosalind Oakhart', role: 'KINGSGUARD',
       sprite: 'assets/images/rosalind_oakhart_overhead.png',
       portrait: 'assets/images/rosalind_oakhart.png',
-      x: 2530, y: 1460, speed: 0, startsHome: false, rotation: -Math.PI / 2,
+      // Stands at the door of the guard shack (the north gatehouse of the gate
+      // passage), in its doorway: a small recess cut into the collision (x2425-2475,
+      // y1375-1420) so she's off the road and on walkable ground (2026-12-19).
+      x: 2450, y: 1402, speed: 0, startsHome: false, rotation: 0, watchPlayer: 300,
       dialog: { line: 'Dame Rosalind Oakhart, Kingsguard. Move along, traveller, unless you have business at the castle.', responses: ['Leave.'] },
       chatter: [
         { q: 'Do you think the wizard took her?', a: 'That is the word from the throne, and I wear the king’s colours. But you are not from the court, so I will say this once. He taught her since she could walk. Letters, stars, the name of every plant in the gardens. I stood the night watch outside his tower for six years and never once heard him raise his voice to her. I do not know what happened that night. I do not believe it was that. And you did not hear any of this from me.' },
         { q: 'What happened that night?', a: 'I was not on the gate. Sir Bastian was. Her rooms were empty at dawn, and so was the tower. No alarm, no broken lock, no blood. That is all anyone knows, whatever they tell you in the taverns.' },
-        { q: 'Is the castle safe?', a: 'Safer than it was. Three of us on watch now, day and night, and the king walks nowhere without one of us at his shoulder. Sir Bastian has the keep, I have this corner, and Sir Tristan walks the streets.' },
+        { q: 'Is the castle safe?', a: 'Safer than it was. Three of us on watch now, day and night, and the king walks nowhere without one of us at his shoulder. Sir Bastian has the keep, I have the gatehouse, and Sir Tristan walks the streets.' },
       ],
     },
     {

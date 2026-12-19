@@ -17,7 +17,7 @@ export default {
   width: 3000,
   height: 3000,
   returns: 'B2',
-  music: 'theme',
+  music: 'castle',
   spawn: { x: 2640, y: 1500 },
 
   obstacles: [

@@ -11,6 +11,8 @@ export default {
 
   // Where the player appears when the scene loads fresh (near the path junction)
   spawn: { x: 1493, y: 1749 },
+  // Fast travel (2026-12-19): the new-game spawn on the farm's main road, 188px+ from every NPC route.
+  travel: { name: 'Mirelle’s Farm', x: 1493, y: 1749 },
 
   // Traced from a 25px grid overlay on D3_Background.jpg, conservative rule:
   // any cell containing part of an object is fully blocked. All edges are
