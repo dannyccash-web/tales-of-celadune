@@ -228,22 +228,17 @@ export default {
     { x: 0, y: 1040, w: 300, h: 30 },
     { x: 0, y: 1070, w: 290, h: 70 },
     { x: 2680, y: 1090, w: 320, h: 250 },
-    { x: 420, y: 1130, w: 2140, h: 245 }, // split 2026-12-19 (guard-shack doorway)
-    { x: 420, y: 1375, w: 2005, h: 15 }, // split 2026-12-19 (guard-shack doorway)
-    { x: 2475, y: 1375, w: 85, h: 15 }, // split 2026-12-19 (guard-shack doorway)
+    { x: 420, y: 1130, w: 2140, h: 260 },
     { x: 0, y: 1140, w: 300, h: 100 },
     { x: 0, y: 1240, w: 290, h: 180 },
     { x: 2690, y: 1340, w: 310, h: 20 },
     { x: 2710, y: 1360, w: 290, h: 10 },
     { x: 2740, y: 1370, w: 100, h: 10 },
     { x: 2800, y: 1380, w: 30, h: 10 },
-    { x: 420, y: 1390, w: 2005, h: 10 }, // split 2026-12-19 (guard-shack doorway)
-    { x: 2475, y: 1390, w: 75, h: 10 }, // split 2026-12-19 (guard-shack doorway)
-    { x: 420, y: 1400, w: 2005, h: 10 }, // split 2026-12-19 (guard-shack doorway)
-    { x: 2475, y: 1400, w: 65, h: 10 }, // split 2026-12-19 (guard-shack doorway)
+    { x: 420, y: 1390, w: 2130, h: 10 },
+    { x: 420, y: 1400, w: 2120, h: 10 },
     { x: 420, y: 1410, w: 1750, h: 40 },
-    { x: 2180, y: 1410, w: 245, h: 10 }, // split 2026-12-19 (guard-shack doorway)
-    { x: 2475, y: 1410, w: 55, h: 10 }, // split 2026-12-19 (guard-shack doorway)
+    { x: 2180, y: 1410, w: 350, h: 10 },
     { x: 130, y: 1420, w: 80, h: 10 },
     { x: 220, y: 1420, w: 70, h: 10 },
     { x: 2310, y: 1420, w: 160, h: 10 },
@@ -614,10 +609,10 @@ export default {
       id: 'folasade_okoro', name: 'Dame Rosalind Oakhart', role: 'KINGSGUARD',
       sprite: 'assets/images/rosalind_oakhart_overhead.png',
       portrait: 'assets/images/rosalind_oakhart.png',
-      // Stands at the door of the guard shack (the north gatehouse of the gate
-      // passage), in its doorway: a small recess cut into the collision (x2425-2475,
-      // y1375-1420) so she's off the road and on walkable ground (2026-12-19).
-      x: 2450, y: 1402, speed: 0, startsHome: false, rotation: 0, watchPlayer: 300,
+      // Stands on the road beside the guard shack (the north gatehouse of the gate
+      // passage), against its east wall where the passage meets the ring road,
+      // outside Sir Bastian's passage zone (2026-12-19).
+      x: 2555, y: 1420, speed: 0, startsHome: false, rotation: Math.PI / 2, watchPlayer: 300,
       dialog: { line: 'Dame Rosalind Oakhart, Kingsguard. Move along, traveller, unless you have business at the castle.', responses: ['Leave.'] },
       chatter: [
         { q: 'Do you think the wizard took her?', a: 'That is the word from the throne, and I wear the king’s colours. But you are not from the court, so I will say this once. He taught her since she could walk. Letters, stars, the name of every plant in the gardens. I stood the night watch outside his tower for six years and never once heard him raise his voice to her. I do not know what happened that night. I do not believe it was that. And you did not hear any of this from me.' },
