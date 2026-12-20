@@ -1460,7 +1460,7 @@ export default {
           { q: 'Anything stirring up north?', a: 'Funny you should ask. The King’s road north has been thick with riders these past weeks — royal colors, riding hard, saying nothing to anyone. Something’s got the castle up in the hills in a stir, mark me. A quiet sort like yourself would do well to steer clear of whatever it is… though in my experience the road north has a way of finding the folk who’d rather it didn’t.' },
         ] },
         // First northward story seed (2026-07-26) — creates a pull toward C/B
-        // (the King's castle is B2) without revealing the princess/wizard plot.
+        // (Castle Aldermoor is B2) without revealing the princess/wizard plot.
         { q: 'What is good to drink?', a: 'Ha! Nothing, presently. The good barrel is still fermenting and the other is mostly for cleaning boots. Give it a fortnight and I will pour you something worth the walk.' },
       ],
     },

@@ -1,4 +1,4 @@
-// B2C — The King's Castle: the Upper Floor (2026-12-19, Danny's art).
+// B2C — Castle Aldermoor: the Upper Floor (2026-12-19, Danny's art).
 // Up the throne room's north stairs. A long gallery runs west-east; off it:
 // the court wizard's round tower room (NW, ransacked), the princess's bedroom
 // (NE, neat but half-packed), the king's bedchamber (SW, the largest room), the
@@ -8,7 +8,7 @@
 
 export default {
   id: 'B2C',
-  name: 'The King’s Castle — Upper Floor',
+  name: 'Castle Aldermoor — Upper Floor',
   background: 'assets/images/B2C_Background.jpg',
   width: 3000,
   height: 3000,

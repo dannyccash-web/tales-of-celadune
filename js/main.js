@@ -1695,7 +1695,7 @@ async function boot() {
       ui.updateDialogContent({ line: MAELIS_TAKES, responses: ['Follow her.'] });
       return true;
     }
-    // ---- The King's Castle court (2026-12-19) ----
+    // ---- Castle Aldermoor court (2026-12-19) ----
     if (effect.kingIntro) {
       kingIntroduced = true;
       if (questStatus('visit_the_king') === 'active') completeQuest('visit_the_king');
@@ -3197,7 +3197,7 @@ async function boot() {
     return { ...d, responses: ['Give him the royal summons.', ...d.responses], responseEffects: [{ bastianSummons: true }, ...effects] };
   }
 
-  // ---- The King's Castle court (2026-12-19, Danny) ----
+  // ---- Castle Aldermoor court (2026-12-19, Danny) ----
   // King Aldric (B2B) doesn't recognize the player at first; "Introduce yourself."
   // and he remembers them from his guard, asks after the farm, tells what has
   // happened and begs them to find his daughter (find_the_princess). Introducing
@@ -3293,7 +3293,7 @@ async function boot() {
     return { ...d, responses: [...d.responses.slice(0, -1), 'Anything troubling you?', 'Leave.'], responseEffects: [...effects.slice(0, -1), { godfreyRats: true }, null] };
   }
 
-  const SKITTER_YES = 'The CASTLE? The king’s castle? Rats with royal manners! Yes! Yes, yes, yes. I’ll pack my traps. Tell the cook Skitter Nabbins is coming!';
+  const SKITTER_YES = 'The CASTLE? Castle Aldermoor? Rats with royal manners! Yes! Yes, yes, yes. I’ll pack my traps. Tell the cook Skitter Nabbins is coming!';
   const SKITTER_PACKING = 'Packing, packing! The good traps, the better traps, and the trap I don’t talk about. I’ll be at the castle by the time you get there, you’ll see.';
   function withSkitterJob(d) {
     if (skitterHired && !skitterInCastle) return { line: SKITTER_PACKING, responses: ['Leave.'] };
@@ -3811,7 +3811,7 @@ async function boot() {
   }
 
   // The rock: he marvels, and sends the player on. Kingsreach is the city beside
-  // the King's Castle (overworld B3, "Town" on the grid) — named here for the
+  // Castle Aldermoor (overworld B3, "Town" on the grid) — named here for the
   // first time, so anything else that needs to name it should use this.
   const ORRIS_ROCK_LINE = 'He goes quiet, which he does not do. He holds it up, turns it, and holds it up again. \u201cWhere did you \u2014 no. No, do not tell me on the road.\u201d He gives it back with both hands, the way you hand back something that is not yours. \u201cI have bound hearts and fangs and ore and once, memorably, a tooth. I cannot read this at all, and I can tell you it is very rare indeed, and those two facts sitting together are keeping me up tonight. Take it to Kingsreach \u2014 the city under the castle walls. There are people there who read things for a living. Do not sell it to the first one who offers.\u201d';
 
@@ -5098,7 +5098,7 @@ async function boot() {
   // turn-in the player either hands them over honestly (a gold reward — and she
   // INSISTS they keep the summons) or lies and keeps everything; EITHER way the
   // quest completes, and the player keeps the royal summons both ways (a
-  // deliberate northward-pull hook toward the King's Castle). Concise, per the
+  // deliberate northward-pull hook toward Castle Aldermoor). Concise, per the
   // game's dialogue style, with the lore woven in lightly.
   const MARA_REWARD = 20; // honest turn-in reward
   const MARA_TWO_SUMMONS = 'Honest to a fault — the world could stand more of your sort. Here, for your trouble. Wait. You’ve another summons already? Edmund Fairlock’s mark, from the counting house. Well, then. One’s all the king needs to see, and yours has a Kingsreach seal on it. I’ll keep mine. If Vozhik and I ever get back on a horse, I’d like to hand Vaelanor’s answer over myself. Take yours to Kingsreach. Put it in King Aldric’s hand and tell him Vaelanor answered, just not the way he expected. Will you go?';

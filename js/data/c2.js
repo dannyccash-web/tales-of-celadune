@@ -30,7 +30,7 @@
 //   bottom -> D2  x1286-1403, mirrors d2.js's `top` band.
 //   right  -> C3  y1170-1255, mirrors c3.js's `left` band (C3 built 2026-09-15,
 //                 so this edge is LIVE — it is no longer a stub).
-//   top    -> none. Dense forest seals the whole top edge (B2 King's Castle
+//   top    -> none. Dense forest seals the whole top edge (B2 Castle Aldermoor
 //                 sits north on the grid; that art needs a road punched
 //                 through the treeline first).
 // ⚠️ EDGE BANDS vs THE NEW ART: the bands are unchanged, but the new render's

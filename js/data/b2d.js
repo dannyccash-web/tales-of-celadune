@@ -1,4 +1,4 @@
-// B2D — The King's Castle: the Basement (2026-12-19, Danny's art, delivered
+// B2D — Castle Aldermoor: the Basement (2026-12-19, Danny's art, delivered
 // at 5203px and resized to 3000). Down the throne room's south stairs. A long
 // corridor with the kitchen, pantry and library to the north and the wine
 // cellar, armory and gold vault to the south. The armory and the vault are
@@ -9,7 +9,7 @@
 
 export default {
   id: 'B2D',
-  name: 'The King’s Castle — Basement',
+  name: 'Castle Aldermoor — Basement',
   background: 'assets/images/B2D_Background.jpg',
   width: 3000,
   height: 3000,

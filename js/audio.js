@@ -17,7 +17,7 @@ export const TRACKS = {
   d2: 'assets/audio/Pastoral Morning.mp3',
   // B3 Kingsreach (2026-11-05, Danny).
   b3: 'assets/audio/Market near the Castle.mp3',
-  // Inside the King's Castle (B2B-B2D, 2026-12-19, Danny).
+  // Inside Castle Aldermoor (B2B-B2D, 2026-12-19, Danny).
   castle: 'assets/audio/The Kings Solemn March.mp3',
 };
 
@@ -109,9 +109,9 @@ export const DIALOGUE_SFX = {
   maelis_b1b_y: 'assets/audio/freesound_community-reverb-89603.mp3',
   queen_morvessa: 'assets/audio/freesound_community-the-cackle-45693.mp3', // B1E's queen (2026-12-14): her cackle
   osric_graymantle: 'assets/audio/freesound_community-reverb-89603.mp3', // Millmere's ghost (D2 headstone, 2026-11-24): same shock as Maelis
-  // The King's Castle town (B2, 2026-11-17)
+  // Castle Aldermoor town (B2, 2026-11-17)
   bastian_crowe: 'assets/audio/mrstokes302-hmmm-sound-male-sfx-mrstokes302-420028.mp3',
-  // The King's Castle court (2026-12-19).
+  // Castle Aldermoor court (2026-12-19).
   king_aldric: 'assets/audio/mrstokes302-hmmm-sound-male-sfx-mrstokes302-420028.mp3',
   godfrey_honeyhorn: 'assets/audio/universfield-muffled-reaction-242214.mp3',
   cecily_ashworth: 'assets/audio/freesound_community-woman-sigh-101931.mp3',

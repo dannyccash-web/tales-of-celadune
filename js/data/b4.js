@@ -679,7 +679,7 @@ export default {
   // gate, both B2, 2026-12-02; Caspar Sandoran and Lucetta Carrow went too, 2026-12-17): the barricade garrison and the stranded camp.
   // Ewan Hartwood left the camp by the river for a shop in B1 (2026-12-17; Dame
   // Elspeth Varrick was there until then, her entry is kept in
-  // js/data/reserve.js for the King's castle).
+  // js/data/reserve.js for Castle Aldermoor).
   // Voices are in audio.js's DIALOGUE_SFX. Every position was checked against
   // the real collision: standable with the 36px collider and reachable from
   // spawn. Guards face west (rotation PI/2), toward anyone coming up the road.
@@ -772,7 +772,7 @@ export default {
         { q: 'How did you end up here?', a: 'I was walking east to play a wedding. I assume the wedding went ahead without me. I hope the bride found someone who knows more than four songs.' },
       ],
     },
-    // ---- The camp by the river (2026-11-17, replaces Dame Elspeth, who moves to the King's castle later) ----
+    // ---- The camp by the river (2026-11-17, replaces Dame Elspeth, who moves to Castle Aldermoor later) ----
   ],
 
   exits: [

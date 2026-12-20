@@ -1303,7 +1303,7 @@ export default {
 
   exits: [
     { edge: 'right', yMin: 640, yMax: 713, toBand: [638, 682], to: 'B2', note: 'the northern road east to the castle town' },
-    { edge: 'right', yMin: 1387, yMax: 1550, toBand: [1438, 1542], to: 'B2', note: 'the high road east to the King’s Castle' },
+    { edge: 'right', yMin: 1387, yMax: 1550, toBand: [1438, 1542], to: 'B2', note: 'the high road east to Castle Aldermoor' },
     { edge: 'right', yMin: 1850, yMax: 2000, toBand: [1888, 1962], to: 'B2', note: 'the southern road east to the castle town' },
     { edge: 'bottom', xMin: 1235, xMax: 1550, toBand: [1250, 1340], to: 'C1', note: 'the road south to Tidewrack Harbor' },
   ],

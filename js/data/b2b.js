@@ -1,4 +1,4 @@
-// B2B — The King's Castle: the Throne Room (2026-12-19, Danny's art).
+// B2B — Castle Aldermoor: the Throne Room (2026-12-19, Danny's art).
 // Entered from B2 through the keep doors at the end of the covered east gate
 // passage. A cross-shaped hall: the blue carpet runs east (the great doors) to
 // west (the gold throne on its marble platform, the stained-glass window behind
@@ -12,7 +12,7 @@
 
 export default {
   id: 'B2B',
-  name: 'The King’s Castle — Throne Room',
+  name: 'Castle Aldermoor — Throne Room',
   background: 'assets/images/B2B_Background.jpg',
   width: 3000,
   height: 3000,

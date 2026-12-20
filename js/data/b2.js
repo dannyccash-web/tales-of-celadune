@@ -1,4 +1,4 @@
-// Scene B2 — THE KING'S CASTLE (overworld row B, column 2 — WEST of B3
+// Scene B2 — CASTLE ALDERMOOR (overworld row B, column 2 — WEST of B3
 // Kingsreach, EAST of B1 West Kingsreach, SOUTH of A2 the Mountains, NORTH of C2).
 // Built 2026-10-17; REBUILT 2026-11-08 for Danny's new art (a completely new
 // layout — nothing below carries over from the old moated-castle version).
@@ -52,7 +52,7 @@
 
 export default {
   id: 'B2',
-  name: 'The King’s Castle',
+  name: 'Castle Aldermoor',
   background: 'assets/images/B2_Background.jpg',
   width: 3000,
   height: 3000,
@@ -489,7 +489,7 @@ export default {
   ],
   // Fast travel (2026-12-19): on the road just east of the castle gate junction,
   // outside the passage Sir Bastian guards and 95px+ from every NPC's route.
-  travel: { name: 'The King’s Castle', x: 2740, y: 1500 },
+  travel: { name: 'Castle Aldermoor', x: 2740, y: 1500 },
   waterRipples: [
     { x: 2520, y: 2422, maxR: 45, alpha: 0.35, period: 3.0 },
   ],

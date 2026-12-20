@@ -250,7 +250,7 @@ export default {
     description: 'Harlan Brewick of the Gilded Tankard wants to cook up a batch of his famous hearty gruel. Bring him any three of these for the pot: carrots, cabbage, corn, apples or wheat. He isn’t fussy.',
     giver: { npc: 'harlan_brewick', scene: 'B3' },
   },
-  // ---- The King's Castle (2026-12-19, Danny) ----
+  // ---- Castle Aldermoor (2026-12-19, Danny) ----
   find_the_princess: {
     id: 'find_the_princess',
     name: 'The King’s Daughter',

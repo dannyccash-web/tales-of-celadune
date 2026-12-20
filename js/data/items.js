@@ -753,7 +753,7 @@ const ITEMS = {
   // from Mara Vellorne by the clearing's bramblekin and stashed in their chest.
   // A quest item (can't be sold). The player ends up KEEPING it whichever way
   // they resolve Mara's quest — a deliberate northward-pull hook toward the
-  // King's Castle (B2). King Aldric of Aldermoor summoned Mara from distant
+  // Castle Aldermoor (B2). King Aldric of Aldermoor summoned Mara from distant
   // Vaelanor over a grave and urgent matter.
   // The Mireman King's Trident (2026-11-12, Danny) — a guaranteed drop from
   // the Mireman King (C1D). Same base damage as the longsword/cutlass tier,

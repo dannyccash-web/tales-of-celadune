@@ -1623,7 +1623,7 @@ export default {
     { edge: 'right', yMin: 1408, yMax: 1542, toBand: [1368, 1602], to: 'B4', note: 'out of the east gate, onto the king’s road' },
     { edge: 'bottom', xMin: 1088, xMax: 1142, toBand: [998, 1082], to: 'C3', note: 'out of the south gate, down into Hallowmere Forest' },
     { edge: 'left', yMin: 648, yMax: 692, toBand: [648, 685], to: 'B2', note: 'the northern road west into the castle town' },
-    { edge: 'left', yMin: 1375, yMax: 1532, toBand: [1388, 1525], to: 'B2', note: 'the high street west to the King’s Castle' },
+    { edge: 'left', yMin: 1375, yMax: 1532, toBand: [1388, 1525], to: 'B2', note: 'the high street west to Castle Aldermoor' },
     { edge: 'left', yMin: 1898, yMax: 2002, toBand: [1958, 2022], to: 'B2', note: 'the middle lane west into the castle town' },
     { edge: 'left', yMin: 2458, yMax: 2572, toBand: [2448, 2552], to: 'B2', note: 'the southern lane west into the castle town' },
   ],
