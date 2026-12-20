@@ -570,6 +570,14 @@ async function boot() {
   let brigidMet = false;
   // Sir Bastian lets the player into the keep once they hand him a royal summons (2026-12-19).
   let keepSummonsGiven = false;
+  // The court (2026-12-19): the king, Namira, Dame Elspeth, Cecily, Godfrey, and Skitter's move.
+  let kingIntroduced = false;     // the king has recognized the player
+  let namiraApproached = false;   // Namira has walked over after the king's quest
+  let namiraClueFound = false;    // the chalk circle in the princess's room
+  let namiraLeft = false;         // she has gone to the Collegium (castle + shop empty)
+  let elspethApproached = false;  // Elspeth has told her story; she roams the hall after
+  let skitterHired = false;       // Skitter took Godfrey's job (still in Tidewrack)
+  let skitterInCastle = false;    // ...and has moved into the castle basement
   // Lady Maelis Graymantle (B1, 2026-11-30) took Osric's locket and went down
   // into the mausoleum, which opens the Land of the Dead (B1B-B1E). Persisted.
   let maelisGone = false;
@@ -759,6 +767,12 @@ async function boot() {
     if (id === 'B4B') applyB4BState();
     if (id === 'B1E') applyMorvessaState(world);
     if (id === 'B2') applyBastianState();
+    // Namira leaves for the Collegium once she has asked the player to meet her
+    // there and they walk out of the castle (2026-12-19).
+    if (!namiraLeft && questStatus('namira_wyrmcrest') === 'active' && !['B2B', 'B2C', 'B2D'].includes(id)) namiraLeft = true;
+    // Skitter moves in the first time the player comes back down to the basement after hiring him.
+    if (id === 'B2D' && skitterHired) skitterInCastle = true;
+    applyCastleResidents(id);
     if (id === 'B2' && brigidMet) { const b = world.npcs.find((n) => n.id === 'brigid_fallow'); if (b) { b.chaseTalk = false; b._chasing = false; } }
     if (id === 'B4C' && hagenMet) { const h = world.npcs.find((n) => n.id === 'hagen_ironshale'); if (h) { h.chaseTalk = false; h._chasing = false; } }
     if (id === 'B1') applyMaelisState();
@@ -1084,7 +1098,7 @@ async function boot() {
         inventory: inventory.map((e) => ({ ...e })),
         equipment: { ...equipment },
         quests: quests.map((q) => ({ ...q })),
-        flags: { campQuestDone, campHostile, campTollTier, gafferHappy, thrumhornFed, clucksworthFed, eggathaFed, orrisRescued, orrisDeparted, wellDrinks, cornPicked, vegetableDeliveredToTavern, mirelleStage, mirelleOutcome, calderToldStory, calderToldDangers, maraMet, maraToldTruth, lilyGullThanked, magicRevealed, maraHollowmastRescued, maraCutlassGiven, lockboxAcceptedFrom, lockboxGivenTo , ferrySide, lakewardenPaid, arjunMet, adeMet, b4bBridgeFixed, dessaMet, hagenMet, brigidMet, keepSummonsGiven, maelisGone, nkemiStone, nkemiStaff, crafts: JSON.parse(JSON.stringify(crafts)), orrisEnchants, glaiveStage, rodrigoWeaponsGiven: [...rodrigoWeaponsGiven], horsesFed: [...horsesFed], visitedTowns: [...visitedTowns] },
+        flags: { campQuestDone, campHostile, campTollTier, gafferHappy, thrumhornFed, clucksworthFed, eggathaFed, orrisRescued, orrisDeparted, wellDrinks, cornPicked, vegetableDeliveredToTavern, mirelleStage, mirelleOutcome, calderToldStory, calderToldDangers, maraMet, maraToldTruth, lilyGullThanked, magicRevealed, maraHollowmastRescued, maraCutlassGiven, lockboxAcceptedFrom, lockboxGivenTo , ferrySide, lakewardenPaid, arjunMet, adeMet, b4bBridgeFixed, dessaMet, hagenMet, brigidMet, keepSummonsGiven, kingIntroduced, namiraApproached, namiraClueFound, namiraLeft, elspethApproached, skitterHired, skitterInCastle, maelisGone, nkemiStone, nkemiStaff, crafts: JSON.parse(JSON.stringify(crafts)), orrisEnchants, glaiveStage, rodrigoWeaponsGiven: [...rodrigoWeaponsGiven], horsesFed: [...horsesFed], visitedTowns: [...visitedTowns] },
         caveReturn, // where to exit to if saved inside a cave/dungeon
         // Per-visit gates (reset on every scene entry): saved so a reload in
         // the temple can't hand out a second blessing.
@@ -1128,6 +1142,7 @@ async function boot() {
     arjunMet = false;
     adeMet = false;
     b4bBridgeFixed = false; dessaMet = false; hagenMet = false; brigidMet = false; keepSummonsGiven = false; maelisGone = false;
+    kingIntroduced = false; namiraApproached = false; namiraClueFound = false; namiraLeft = false; elspethApproached = false; skitterHired = false; skitterInCastle = false;
     nkemiStone = 'none'; nkemiStaff = 'none'; horsesFed = [];
     crafts = {}; orrisEnchants = 0; glaiveStage = 'none'; rodrigoWeaponsGiven = [];
     lockboxAcceptedFrom = null; lockboxGivenTo = null;
@@ -1189,6 +1204,8 @@ async function boot() {
     hagenMet = !!f.hagenMet;
     brigidMet = !!f.brigidMet;
     keepSummonsGiven = !!f.keepSummonsGiven;
+    kingIntroduced = !!f.kingIntroduced; namiraApproached = !!f.namiraApproached; namiraClueFound = !!f.namiraClueFound;
+    namiraLeft = !!f.namiraLeft; elspethApproached = !!f.elspethApproached; skitterHired = !!f.skitterHired; skitterInCastle = !!f.skitterInCastle;
     maelisGone = !!f.maelisGone;
     nkemiStone = f.nkemiStone || 'none';
     nkemiStaff = f.nkemiStaff || 'none';
@@ -1678,6 +1695,47 @@ async function boot() {
       ui.updateDialogContent({ line: MAELIS_TAKES, responses: ['Follow her.'] });
       return true;
     }
+    // ---- The King's Castle court (2026-12-19) ----
+    if (effect.kingIntro) {
+      kingIntroduced = true;
+      if (questStatus('visit_the_king') === 'active') completeQuest('visit_the_king');
+      requestAutosave();
+      ui.updateDialogContent({ line: KING_RECOGNIZE, responses: ['It suits me. It’s quiet, mostly.'], responseEffects: [{ kingStory: true }] });
+      return true;
+    }
+    if (effect.kingStory) { ui.updateDialogContent({ line: KING_STORY, responses: ['What would you have me do?'], responseEffects: [{ kingPlead: true }] }); return true; }
+    if (effect.kingPlead) { ui.updateDialogContent({ line: KING_PLEA, responses: ['I’ll find her.', 'I need time to think.'], responseEffects: [{ kingAccept: true }, { kingWait: true }] }); return true; }
+    if (effect.kingAccept) {
+      startQuest('find_the_princess');
+      applyCastleResidents('B2B');
+      ui.updateDialogContent({ line: KING_THANKS, responses: ['Leave.'] });
+      return true;
+    }
+    if (effect.kingWait) { ui.updateDialogContent({ line: KING_WAIT, responses: ['Leave.'] }); return true; }
+    if (effect.namiraHelp) { ui.updateDialogContent({ line: NAMIRA_ASK, responses: ['I’ll look around.', 'Not right now.'], responseEffects: [{ namiraAccept: true }, { namiraLater: true }] }); return true; }
+    if (effect.namiraAccept) { startQuest('namira_clues'); ui.updateDialogContent({ line: NAMIRA_THANKS, responses: ['Leave.'] }); return true; }
+    if (effect.namiraLater) { ui.updateDialogContent({ line: NAMIRA_LATER, responses: ['Leave.'] }); return true; }
+    if (effect.namiraClue) {
+      completeQuest('namira_clues');
+      ui.updateDialogContent({ line: NAMIRA_SYMBOL, responses: ['I’ll meet you there.', 'Not yet.'], responseEffects: [{ namiraWyrmcrest: true }, { namiraLater: true }] });
+      return true;
+    }
+    if (effect.namiraWyrmcrest) { startQuest('namira_wyrmcrest'); ui.updateDialogContent({ line: NAMIRA_GO, responses: ['Leave.'] }); return true; }
+    if (effect.elspethOthers) { ui.updateDialogContent({ line: ELSPETH_ASK, responses: ['I’ll find them.', 'Not right now.'], responseEffects: [{ elspethAccept: true }, { elspethLater: true }] }); return true; }
+    if (effect.elspethAccept) { startQuest('elspeth_companions'); ui.updateDialogContent({ line: ELSPETH_GRATEFUL, responses: ['Leave.'] }); return true; }
+    if (effect.elspethLater) { ui.updateDialogContent({ line: ELSPETH_LATER, responses: ['Leave.'] }); return true; }
+    if (effect.godfreyRats) { ui.updateDialogContent({ line: GODFREY_RATS, responses: ['I’ll find you a rat catcher.', 'Not right now.'], responseEffects: [{ godfreyAccept: true }, { godfreyLater: true }] }); return true; }
+    if (effect.godfreyAccept) { startQuest('godfrey_rats'); ui.updateDialogContent({ line: GODFREY_ACCEPT, responses: ['Leave.'] }); return true; }
+    if (effect.godfreyLater) { ui.updateDialogContent({ line: GODFREY_LATER, responses: ['Leave.'] }); return true; }
+    if (effect.godfreyTurnIn) {
+      completeQuest('godfrey_rats');
+      for (const v of ['carrot', 'cabbage', 'corn']) addItem(v, 1, true);
+      ui.showReceivedItem(ITEMS.cabbage);
+      requestAutosave();
+      ui.updateDialogContent({ line: GODFREY_REWARD, responses: ['Leave.'] });
+      return true;
+    }
+    if (effect.skitterHire) { skitterHired = true; requestAutosave(); ui.updateDialogContent({ line: SKITTER_YES, responses: ['Leave.'] }); return true; }
     if (effect.bastianSummons) {
       removeItem('royal_summons', 1, true);
       ui.showGaveItem(ITEMS.royal_summons);
@@ -3137,6 +3195,155 @@ async function boot() {
     if (!inventory.some((it) => it.id === 'royal_summons' && it.qty > 0)) return d;
     const effects = d.responseEffects ? [...d.responseEffects] : d.responses.map(() => null);
     return { ...d, responses: ['Give him the royal summons.', ...d.responses], responseEffects: [{ bastianSummons: true }, ...effects] };
+  }
+
+  // ---- The King's Castle court (2026-12-19, Danny) ----
+  // King Aldric (B2B) doesn't recognize the player at first; "Introduce yourself."
+  // and he remembers them from his guard, asks after the farm, tells what has
+  // happened and begs them to find his daughter (find_the_princess). Introducing
+  // completes visit_the_king if it's active. Once the quest is given, Namira and
+  // then Dame Elspeth walk over (chaseTalk over the whole hall), each with her own
+  // quest. Godfrey (B2D) wants a rat catcher; Skitter (C1) takes the job and moves
+  // into the basement. Cecily (B2C) is plain scene data plus chatter.
+  const KING_DAZED = '(The king doesn’t look up.) Another petitioner. Whatever it is, the chamberlain can hear it. I have nothing left to give anyone.';
+  const KING_RECOGNIZE = '(He looks up, and for a moment the years fall off him.) Wait. I know that face. You stood guard at these very doors, one of mine, and the steadiest of them. Then you laid down your sword for a quiet life on a farm. How have you been? Is the quiet life all you hoped it would be?';
+  const KING_STORY = 'Good. Someone in this kingdom should have some peace. (His face falls.) You’ll have heard by now. Six winters ago the fever took my Seraphine. Now my daughter is gone, taken in the night by my own court wizard, a man I trusted for thirty years. I sent twenty of my best riders after her. Only one came back. I had stopped hoping. And then you walked in.';
+  const KING_PLEA = 'Find her. Bring my daughter home. I have no army left to send, only you. You served me once, and I have no right to ask it of you now. But I am asking. Please.';
+  const KING_THANKS = 'Thank you. Thank you. Go carefully, and bring her home. Whatever you need from this castle is yours.';
+  const KING_WAIT = 'I understand. I won’t command it. I’ll be here. I’m always here now.';
+  const KING_DECIDE = 'You came back. Have you decided?';
+  const KING_WAITING = 'Any word of my daughter? …No. Not yet. Forgive me. I ask everyone who walks through those doors.';
+  const KING_DONE = 'You brought her home. There is nothing I could give you that would be enough. Thank you.';
+  function buildKingDialog() {
+    if (!kingIntroduced) return { line: KING_DAZED, responses: ['Introduce yourself.', 'Leave.'], responseEffects: [{ kingIntro: true }, null] };
+    const q = questStatus('find_the_princess');
+    if (q === 'none') return { line: KING_DECIDE, responses: ['I’ll find her.', 'Not yet.'], responseEffects: [{ kingAccept: true }, { kingWait: true }] };
+    if (q === 'completed') return { line: KING_DONE, responses: ['Leave.'] };
+    return { line: KING_WAITING, responses: ['Leave.'] };
+  }
+
+  const NAMIRA_WAITING = 'I’ve come to see the king. Something about this whole business doesn’t add up, and he needs to hear it from someone who actually knew the wizard. He isn’t seeing anyone, so I wait.';
+  const NAMIRA_PLEA = 'You spoke to him. Good. He’ll listen to you. I studied with the court wizard at the Collegium at Wyrmcrest, up in the mountains north-west of here. I’ve known him twenty years. He would never do this. Never. Something doesn’t add up.';
+  const NAMIRA_ASK = 'I need eyes. They won’t let me wander the castle, but you can walk where you like now. Look around, her rooms upstairs most of all. Anything out of place, anything that shouldn’t be there. Then come and tell me.';
+  const NAMIRA_THANKS = 'Thank you. I’ll be right here.';
+  const NAMIRA_LATER = 'Then I’ll keep waiting. I’m good at it by now.';
+  const NAMIRA_LOOKING = 'Anything yet? Her rooms are upstairs. Look closely.';
+  const NAMIRA_CLUE_ASK = 'You’re back. Did you find anything?';
+  const NAMIRA_SYMBOL = 'A circle in chalk, ringed with symbols, and someone tried to scrub it away? Describe them again. (She listens, and goes very still.) I don’t know it. That frightens me more than anything else you could have said. It isn’t anything we were taught at the Collegium, not in twenty years. I need the Collegium’s library. Meet me at Wyrmcrest, and we’ll find out what happened in that room.';
+  const NAMIRA_GO = 'Good. I’ll close up the Lantern and go ahead of you. The Collegium is up in the mountains north-west of the castle. Don’t be long.';
+  const NAMIRA_REOFFER = 'That symbol. I can’t stop thinking about it. Will you meet me at the Collegium at Wyrmcrest?';
+  const NAMIRA_SOON = 'I’ll see you at Wyrmcrest. Don’t be long.';
+  let namiraAskedOnce = false; // session only: skip the long plea the second time
+  function buildNamiraCastleDialog() {
+    if (questStatus('find_the_princess') === 'none') return { line: NAMIRA_WAITING, responses: ['Leave.'] };
+    if (!namiraApproached) { namiraApproached = true; requestAutosave(); applyCastleResidents('B2B'); }
+    const c1 = questStatus('namira_clues'), c2 = questStatus('namira_wyrmcrest');
+    if (c1 === 'none') {
+      if (namiraAskedOnce) return { line: NAMIRA_ASK, responses: ['I’ll look around.', 'Not right now.'], responseEffects: [{ namiraAccept: true }, { namiraLater: true }] };
+      namiraAskedOnce = true;
+      return { line: NAMIRA_PLEA, responses: ['What do you need?'], responseEffects: [{ namiraHelp: true }] };
+    }
+    if (c1 === 'active') {
+      if (!namiraClueFound) return { line: NAMIRA_LOOKING, responses: ['Leave.'] };
+      return { line: NAMIRA_CLUE_ASK, responses: ['I found a symbol drawn on the princess’s floor.', 'Leave.'], responseEffects: [{ namiraClue: true }, null] };
+    }
+    if (c2 === 'none') return { line: NAMIRA_REOFFER, responses: ['I’ll meet you there.', 'Not yet.'], responseEffects: [{ namiraWyrmcrest: true }, { namiraLater: true }] };
+    return { line: NAMIRA_SOON, responses: ['Leave.'] };
+  }
+
+  const ELSPETH_WAITING = 'Dame Elspeth Varrick, Knight of the Crown. I rode north with the king’s riders, and I came back alone. I’ve told him what I can, but he hasn’t been able to hear all of it yet. So I wait until he can.';
+  const ELSPETH_STORY = 'You’re the one he asked. Then you should hear it from me, not from rumor. We took the north passage into the mountains, then turned east. A blizzard came down on us, worse than any I’ve known, as if the cold itself was against us. Then something attacked us in the snow. I never saw it. Not once. Not who, not what. I barely got out, and I came back to tell the king.';
+  const ELSPETH_ASK = 'I don’t know. That’s what eats at me. Nineteen good knights, and I left them in the snow. If you go north… find them. Find out what happened to them. Please.';
+  const ELSPETH_GRATEFUL = 'Thank you. Whatever you find, come and tell me. Even if the news is bad.';
+  const ELSPETH_LATER = 'I understand. It isn’t a small thing to ask. I’ll be here.';
+  const ELSPETH_AGAIN = 'If you’re going north, I’d ask one thing of you. Find my companions, or find out what became of them.';
+  const ELSPETH_ACTIVE = 'Any sign of them? …No. Keep your blade close up there. Whatever found us in that snow didn’t want to be seen.';
+  const ELSPETH_THANKS = 'You found them. I’d give you anything for that, and I’m ashamed to say I have nothing to give. A knight’s thanks will have to do. You have all of mine.';
+  const ELSPETH_ROAM = [
+    { do: 'goto', x: 800, y: 1580 }, { do: 'wait', s: 5, face: Math.PI / 2 }, { do: 'goto', x: 1550, y: 1580 }, { do: 'goto', x: 2300, y: 1580 },
+    { do: 'wait', s: 4 }, { do: 'goto', x: 2300, y: 1400 }, { do: 'goto', x: 1550, y: 1400 }, { do: 'goto', x: 800, y: 1400 }, { do: 'wait', s: 4, face: Math.PI / 2 },
+  ];
+  let elspethToldOnce = false; // session only
+  function buildElspethDialog() {
+    if (questStatus('find_the_princess') === 'none') return { line: ELSPETH_WAITING, responses: ['Leave.'] };
+    if (!elspethApproached) { elspethApproached = true; requestAutosave(); applyCastleResidents('B2B'); }
+    const q = questStatus('elspeth_companions');
+    if (q === 'completed') return { line: ELSPETH_THANKS, responses: ['Leave.'] };
+    if (q === 'active') return { line: ELSPETH_ACTIVE, responses: ['Leave.'] };
+    const line = elspethToldOnce ? ELSPETH_AGAIN : ELSPETH_STORY;
+    elspethToldOnce = true;
+    return { line, responses: ['What happened to the others?'], responseEffects: [{ elspethOthers: true }] };
+  }
+
+  const GODFREY_HELLO = 'Ah, a new face! Come in, come in, mind the pots. Godfrey Honeyhorn, royal cook. Hungry? You look hungry. Everyone looks hungry to me.';
+  const GODFREY_RATS = '(He glances round and lowers his voice.) Rats. In the pantry, in the cellar, bold as you like. I can’t tell the chamberlain, she’d never let me hear the end of it. And the king, with everything he’s carrying? A cook who can’t keep rats out of his own kitchen? I’d die of shame. If you happened to know a rat catcher, someone who can keep quiet about it…';
+  const GODFREY_ACCEPT = 'Bless you! Quietly, mind. Not a word upstairs.';
+  const GODFREY_LATER = 'No, no, of course. Not a word to anyone, mind!';
+  const GODFREY_WAITING = 'Any luck finding a rat catcher? Quietly, mind. One of them ran right across my bread board this morning.';
+  const GODFREY_SKITTER_HERE = 'There you are! That little Rootkin of yours turned up with a sack of traps, and the pantry’s been quiet ever since. Have you come to hear me say thank you?';
+  const GODFREY_REWARD = 'Thank you, friend, truly. Here, from my own stores, one of every vegetable I’ve got. Don’t tell the chamberlain I gave them away. (Gained a carrot, a cabbage and an ear of corn.)';
+  const GODFREY_AFTER = 'Not a whisker in the pantry since Skitter came. And he eats like a horse. I love him for it.';
+  function buildGodfreyDialog(npc) {
+    const q = questStatus('godfrey_rats');
+    if (q === 'completed') return withChatter({ line: GODFREY_AFTER, responses: ['Leave.'] }, npc);
+    if (q === 'active' && skitterInCastle) return { line: GODFREY_SKITTER_HERE, responses: ['I found you a rat catcher.', 'Leave.'], responseEffects: [{ godfreyTurnIn: true }, null] };
+    const d = withChatter({ line: q === 'active' ? GODFREY_WAITING : GODFREY_HELLO, responses: ['Leave.'] }, npc);
+    if (q === 'active') return d;
+    const effects = d.responseEffects ? [...d.responseEffects] : d.responses.map(() => null);
+    return { ...d, responses: [...d.responses.slice(0, -1), 'Anything troubling you?', 'Leave.'], responseEffects: [...effects.slice(0, -1), { godfreyRats: true }, null] };
+  }
+
+  const SKITTER_YES = 'The CASTLE? The king’s castle? Rats with royal manners! Yes! Yes, yes, yes. I’ll pack my traps. Tell the cook Skitter Nabbins is coming!';
+  const SKITTER_PACKING = 'Packing, packing! The good traps, the better traps, and the trap I don’t talk about. I’ll be at the castle by the time you get there, you’ll see.';
+  function withSkitterJob(d) {
+    if (skitterHired && !skitterInCastle) return { line: SKITTER_PACKING, responses: ['Leave.'] };
+    if (questStatus('godfrey_rats') !== 'active' || skitterHired) return d;
+    const effects = d.responseEffects ? [...d.responseEffects] : d.responses.map(() => null);
+    return { ...d, responses: ['The castle cook needs a rat catcher. Want the job?', ...d.responses], responseEffects: [{ skitterHire: true }, ...effects] };
+  }
+
+  function applyCastleResidents(id) {
+    const find = (nid) => world.npcs.find((n) => n.id === nid);
+    if (id === 'B2B') {
+      const kq = questStatus('find_the_princess') !== 'none';
+      const nam = find('namira_castle'), els = find('elspeth_varrick');
+      if (nam) {
+        nam.defeated = namiraLeft;
+        nam.chaseTalk = kq && !namiraApproached && !namiraLeft;
+        if (!nam.chaseTalk) nam._chasing = false;
+      }
+      if (els) {
+        els.chaseTalk = kq && namiraApproached && !elspethApproached;
+        if (!els.chaseTalk) els._chasing = false;
+        if (elspethApproached && els.routine !== ELSPETH_ROAM) { els.routine = ELSPETH_ROAM; els.routineIndex = 0; els.timer = 0; }
+      }
+    }
+    if (id === 'B2C') {
+      const clue = world.interactables.find((i) => i.id === 'b2c_chalk_circle');
+      if (clue) clue.inactive = !(questStatus('namira_clues') === 'active' && !namiraClueFound);
+    }
+    if (id === 'B2D') { const sk = find('skitter_castle'); if (sk) sk.defeated = !skitterInCastle; }
+    if (id === 'B3') { const nk = find('nkemi_vesper'); if (nk) nk.defeated = namiraLeft; }
+    if (id === 'C1') { const sk = find('skitter_nabbins'); if (sk) sk.defeated = skitterInCastle; }
+  }
+
+  // The chalk circle under the princess's rug (B2C), Namira's clue.
+  function openClue(item) {
+    namiraClueFound = true;
+    item.inactive = true;
+    requestAutosave();
+    ui.openDialog({
+      id: item.id, name: 'Chalk Marks', role: '', noPortrait: true,
+      dialog: { line: 'Half hidden under the edge of the rug, someone has drawn a circle on the floor in chalk, ringed with symbols you don’t recognize. Someone has tried hard to scrub it away, and not quite managed. You fix the shape in your memory for Namira.', responses: ['Step back.'] },
+    }, null, () => {});
+  }
+  // A note on the door when its owner has moved away (2026-12-19).
+  function doorNoteNear() {
+    const p = world.player;
+    const near = (d) => Math.hypot(d.x - p.x, d.y - p.y) < 79;
+    if (currentSceneId === 'B3' && namiraLeft && near({ x: 407, y: 1404 })) return 'A note is pinned to the door of the Violet Lantern: “Closed. Gone north to the Collegium at Wyrmcrest. — N. Vesper”';
+    if (currentSceneId === 'C1' && skitterInCastle && near({ x: 1235, y: 1793 })) return 'A sign is nailed to the shed door, in very large letters: “GONE TO THE CASTLE. ROYAL RAT CATCHER NOW. RATS BEWARE.”';
+    return null;
   }
 
   function buildLakewardenDialog() {
@@ -5801,12 +6008,17 @@ async function boot() {
     else if (npc.id === 'lakewarden') dialog = buildLakewardenDialog();
     else if (npc.id === 'abena_stoneward') dialog = buildAbenaDialog(npc);
     else if (npc.id === 'bastian_crowe') dialog = buildBastianDialog(npc);
+    else if (npc.id === 'king_aldric') dialog = buildKingDialog();
+    else if (npc.id === 'namira_castle') dialog = buildNamiraCastleDialog();
+    else if (npc.id === 'elspeth_varrick') dialog = buildElspethDialog();
+    else if (npc.id === 'godfrey_honeyhorn') dialog = buildGodfreyDialog(npc);
     else if (npc.id === 'mateo_avellaneda') dialog = buildMateoDialog();
     else if (npc.id === 'wendell_quillfeather') dialog = buildWendellDialog();
     else if (npc.id === 'bramblekin_chief') dialog = buildChiefDialog();
     else if (npc.bramblekin) dialog = buildBramblekinDialog(npc);
     else if (npc.vendor) dialog = buildVendorDialog(npc); // adds its own chatter
     else dialog = withBlessing(withChatter(resolveNpcDialog(npc, isQuestReady), npc), npc);
+    if (npc.id === 'skitter_nabbins') dialog = withSkitterJob(dialog);
     dialog = withVegDelivery(dialog, npc);
     dialog = withPastryDelivery(dialog, npc);
     dialog = withSong(dialog, npc);
@@ -6979,6 +7191,7 @@ async function boot() {
       // toss a coin), so intercept it before any reward/collect handling.
       if (item.well) { openWellDialog(); return; }
       if (item.headstone) { openHeadstone(item); return; }
+      if (item.clue) { openClue(item); return; }
       if (item.sarcophagus) { openSarcophagus(item); return; }
       if (item.ghost === 'osric') { openOsricGhost(); return; }
       if (item.cornfield) { openCornfield(); return; }
@@ -7049,6 +7262,8 @@ async function boot() {
       return;
     }
 
+    const note = doorNoteNear();
+    if (note) { audio.sfx(audio.SFX.denied); ui.toast(note); return; }
     const homeNpc = world.homeNpcNearDoor();
     if (homeNpc) {
       // Orris's Kingsreach workshop (2026-11-05) stays shut until he has

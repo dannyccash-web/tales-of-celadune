@@ -111,6 +111,12 @@ export const DIALOGUE_SFX = {
   osric_graymantle: 'assets/audio/freesound_community-reverb-89603.mp3', // Millmere's ghost (D2 headstone, 2026-11-24): same shock as Maelis
   // The King's Castle town (B2, 2026-11-17)
   bastian_crowe: 'assets/audio/mrstokes302-hmmm-sound-male-sfx-mrstokes302-420028.mp3',
+  // The King's Castle court (2026-12-19).
+  king_aldric: 'assets/audio/mrstokes302-hmmm-sound-male-sfx-mrstokes302-420028.mp3',
+  godfrey_honeyhorn: 'assets/audio/universfield-muffled-reaction-242214.mp3',
+  cecily_ashworth: 'assets/audio/freesound_community-woman-sigh-101931.mp3',
+  namira_castle: 'assets/audio/freesound_community-mmm-hmm-36292.mp3', // Namira's own clip
+  skitter_castle: 'assets/audio/pacomoya-eh-13143.mp3', // Skitter's own clip
   folasade_okoro: 'assets/audio/freesound_community-mmm-hmm-36292.mp3',
   tariq_al_mansur: 'assets/audio/universfield-muffled-reaction-242214.mp3',
   hester_marlowe: 'assets/audio/freesound_community-long-sigh-104609.mp3',

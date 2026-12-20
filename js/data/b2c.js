@@ -223,9 +223,37 @@ export default {
   ],
 
   interactables: [
+    // Namira's clue (2026-12-19): a scrubbed-out chalk circle under the edge of the
+    // princess's rug. Only usable while namira_clues is active and it hasn't been
+    // found (main.js applyCastleResidents sets `inactive`).
+    { id: 'b2c_chalk_circle', label: 'Chalk Marks', x: 2230, y: 915, range: 110, clue: true, inactive: true },
     { id: 'b2c_stairs_down', label: 'Stairs Down', x: 1606, y: 700, range: 120, cave: 'B2B', enterAt: { x: 1620, y: 920, rotation: 0 } },
   ],
-  npcs: [],
+  // Lady Cecily Ashworth, the royal chamberlain (2026-12-19), walks the gallery
+  // and looks in on the princess's room, the dining hall and the king's chamber.
+  npcs: [
+    {
+      id: 'cecily_ashworth', name: 'Lady Cecily Ashworth', role: 'ROYAL CHAMBERLAIN',
+      sprite: 'assets/images/cecily_ashworth_overhead.png',
+      portrait: 'assets/images/cecily_ashworth.png',
+      x: 1000, y: 1400, speed: 42, startsHome: false, patrolWait: 0.4,
+      patrol: [
+        { x: 1000, y: 1400 }, { x: 1606, y: 1400 }, { x: 2340, y: 1400 }, { x: 2340, y: 1200 },
+        { x: 2340, y: 850, wait: 9 }, { x: 2340, y: 1200 }, { x: 2340, y: 1400 }, { x: 1665, y: 1400 },
+        { x: 1665, y: 1540 }, { x: 1475, y: 1650, wait: 7 }, { x: 1665, y: 1540 }, { x: 1665, y: 1400 },
+        { x: 700, y: 1400 }, { x: 700, y: 1530 }, { x: 800, y: 2100, wait: 9 }, { x: 700, y: 1530 }, { x: 700, y: 1400 },
+      ],
+      dialog: { line: 'Lady Cecily Ashworth, chamberlain to the king. Mind the rugs, please. They were beaten this morning.', responses: ['Leave.'] },
+      chatter: [
+        { q: 'How are things in the castle?', a: 'Quiet. Too quiet. I worry for the family. The king barely touches his meals, and the princess… I keep her room exactly as she left it. Every morning I air it out, as if she’ll walk in by noon.', more: [
+          { q: 'Tell me about the princess.', a: 'The court wizard had been tutoring her in magic these last two years. She took to it far more than I would ever have imagined. Late nights in his tower, books carried back to her room by the armful. I used to find candle wax on everything.', more: [
+            { q: 'What sort of magic was she learning?', a: 'I’ve already said more than I should. Forgive me. I have rooms to see to.' },
+          ] },
+        ] },
+        { q: 'What does a chamberlain do?', a: 'Everything on this floor. The royal rooms, the guest rooms, the linens, the keys, and anyone who sleeps under the king’s roof. Nothing goes missing up here without my knowing.' },
+      ],
+    },
+  ],
   buildings: [],
   chests: [],
   battles: [],

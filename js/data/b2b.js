@@ -139,7 +139,44 @@ export default {
     { id: 'b2b_stairs_up', label: 'Stairs Up', x: 1620, y: 660, range: 120, cave: 'B2C', enterAt: { x: 1606, y: 960, rotation: 0 } },
     { id: 'b2b_stairs_down', label: 'Stairs Down', x: 1620, y: 2340, range: 120, cave: 'B2D', enterAt: { x: 1535, y: 1810, rotation: Math.PI } },
   ],
-  npcs: [],
+  // The court (2026-12-19, Danny). States are applied by main.js's
+  // applyCastleResidents() on every entry. Before the player has spoken to the
+  // king, Namira and Elspeth only talk about why they've come to see him.
+  // Once he gives the player his quest, Namira walks over to the player, then
+  // Elspeth does (chaseTalk across the whole hall, switched on by main.js).
+  npcs: [
+    {
+      id: 'king_aldric', name: 'King Aldric', role: 'KING OF ALDERMOOR',
+      sprite: 'assets/images/king_aldric_overhead.png',
+      portrait: 'assets/images/king_aldric.png',
+      // Stands on the marble platform in front of his throne, facing the hall.
+      x: 430, y: 1500, speed: 0, startsHome: false, rotation: -Math.PI / 2,
+      dialog: { line: '…', responses: ['Leave.'] }, // built in main.js (buildKingDialog)
+    },
+    {
+      id: 'namira_castle', name: 'Namira Vesper', role: 'ARCANIST',
+      sprite: 'assets/images/namira_vesper_overhead.png',
+      portrait: 'assets/images/namira_vesper.png',
+      // Waits at a polite distance down the carpet, facing the throne. Gone for
+      // good (defeated) once she has left for the Collegium (main.js namiraLeft).
+      x: 1080, y: 1450, speed: 45, startsHome: false, rotation: Math.PI / 2,
+      routine: [{ do: 'goto', x: 1080, y: 1450 }, { do: 'wait', s: 60, long: true, face: Math.PI / 2 }],
+      aggroZone: { x: 215, y: 995, w: 2615, h: 1030 }, aggroRange: 1, chaseSpeed: 90, giveUpRange: 4000,
+      dialog: { line: '…', responses: ['Leave.'] }, // built in main.js (buildNamiraCastleDialog)
+    },
+    {
+      id: 'elspeth_varrick', name: 'Dame Elspeth Varrick', role: 'KNIGHT OF THE CROWN',
+      sprite: 'assets/images/dame_elspeth_varrick_overhead.png',
+      portrait: 'assets/images/dame_elspeth_varrick.png',
+      // The only rider known to have come back. Stands nearer the throne than
+      // Namira, facing it; once she has told the player her story she walks
+      // the hall slowly for the rest of the game (main.js ELSPETH_ROAM). Injured: slow.
+      x: 800, y: 1560, speed: 30, startsHome: false, rotation: Math.PI / 2,
+      routine: [{ do: 'goto', x: 800, y: 1560 }, { do: 'wait', s: 60, long: true, face: Math.PI / 2 }],
+      aggroZone: { x: 215, y: 995, w: 2615, h: 1030 }, aggroRange: 1, chaseSpeed: 70, giveUpRange: 4000,
+      dialog: { line: '…', responses: ['Leave.'] }, // built in main.js (buildElspethDialog)
+    },
+  ],
   buildings: [],
   chests: [],
   battles: [],

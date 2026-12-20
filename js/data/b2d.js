@@ -180,7 +180,44 @@ export default {
     { id: 'b2d_vault_w', group: 'b2d_vault', locked: true, style: 'plate', hinge: { x: 2530, y: 1752 }, angle: 0, length: 103 },
     { id: 'b2d_vault_e', group: 'b2d_vault', locked: true, style: 'plate', hinge: { x: 2737, y: 1752 }, angle: 180, length: 104 },
   ],
-  npcs: [],
+  // Godfrey Honeyhorn, the royal cook (2026-12-19), spends most of his time in
+  // the kitchen with trips to the pantry and the wine cellar. Skitter Nabbins
+  // moves in as the castle's rat catcher once the player hires him for Godfrey
+  // and comes back down here (main.js skitterInCastle); until then he's hidden.
+  npcs: [
+    {
+      id: 'godfrey_honeyhorn', name: 'Godfrey Honeyhorn', role: 'ROYAL COOK',
+      sprite: 'assets/images/godfrey_honeyhorn_overhead.png',
+      portrait: 'assets/images/godfrey_honeyhorn.png',
+      x: 700, y: 943, speed: 40, startsHome: false, patrolWait: 0.4,
+      patrol: [
+        { x: 700, y: 943, wait: 14 }, { x: 1180, y: 940, wait: 9 }, { x: 1250, y: 1177, wait: 6 }, { x: 1395, y: 1130 },
+        { x: 1650, y: 1150, wait: 6 }, { x: 1395, y: 1130 }, { x: 1250, y: 1177 }, { x: 815, y: 1177, wait: 8 },
+        { x: 815, y: 1490 }, { x: 750, y: 1640 }, { x: 750, y: 1850 }, { x: 760, y: 2250, wait: 5 }, { x: 750, y: 1850 },
+        { x: 750, y: 1640 }, { x: 815, y: 1490 }, { x: 815, y: 1177 }, { x: 866, y: 1177 }, { x: 866, y: 943 },
+      ],
+      dialog: { line: '…', responses: ['Leave.'] }, // built in main.js (buildGodfreyDialog)
+      chatter: [
+        { q: 'How are things in the castle?', a: 'Couldn’t tell you much, friend. I’m down here with my pots from dawn till dark. But I feed everyone in this castle, so I worry about everyone. The king most of all. I send a tray up every night and it comes back near untouched. A man has to eat, grief or no grief.' },
+      ],
+    },
+    {
+      id: 'skitter_castle', name: 'Skitter Nabbins', role: 'ROYAL RAT CATCHER',
+      sprite: 'assets/images/skitter_nabbins_overhead.png',
+      portrait: 'assets/images/skitter_nabbins.png',
+      x: 300, y: 1640, speed: 55, startsHome: false, defeated: true, patrolWait: 0.4,
+      patrol: [
+        { x: 300, y: 1640, wait: 4 }, { x: 1300, y: 1640 }, { x: 2000, y: 1640 }, { x: 2410, y: 1640 }, { x: 2410, y: 1500 },
+        { x: 2420, y: 1180, wait: 5 }, { x: 2410, y: 1500 }, { x: 2410, y: 1640 }, { x: 2750, y: 1640, wait: 4 }, { x: 2000, y: 1640 },
+        { x: 750, y: 1640 }, { x: 750, y: 1850 }, { x: 760, y: 2250, wait: 6 }, { x: 750, y: 1850 }, { x: 750, y: 1640 },
+      ],
+      dialog: { line: 'Can you believe it? A CASTLE! Me! Last month a shack with a leaky roof, and now a real bed under a real roof with a real king upstairs! Godfrey feeds me twice a day. TWICE!', responses: ['Leave.'] },
+      chatter: [
+        { q: 'How’s the rat catching?', a: 'Royal rats! Fat ones, with manners. They stole a whole wheel of cheese and left the rind folded. I respect them. I’m still catching them, mind.' },
+        { q: 'Do you miss Tidewrack?', a: 'The salt, a little. The leak over my bed, not at all. I left a sign on the shed so folk know where I’ve gone.' },
+      ],
+    },
+  ],
   buildings: [],
   chests: [],
   battles: [],

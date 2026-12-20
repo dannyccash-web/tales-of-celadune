@@ -250,4 +250,35 @@ export default {
     description: 'Harlan Brewick of the Gilded Tankard wants to cook up a batch of his famous hearty gruel. Bring him any three of these for the pot: carrots, cabbage, corn, apples or wheat. He isn’t fussy.',
     giver: { npc: 'harlan_brewick', scene: 'B3' },
   },
+  // ---- The King's Castle (2026-12-19, Danny) ----
+  find_the_princess: {
+    id: 'find_the_princess',
+    name: 'The King’s Daughter',
+    description: 'King Aldric has begged you to find his daughter and bring her home. Everyone says the court wizard took her into the north. Of the twenty riders the king sent after her, only one came back.',
+    giver: { npc: 'king_aldric', scene: 'B2B', place: 'the throne room' },
+  },
+  namira_clues: {
+    id: 'namira_clues',
+    name: 'Something Doesn’t Add Up',
+    description: 'Namira Vesper doesn’t believe the court wizard took the princess. Search the castle for anything out of place, the princess’s rooms upstairs most of all, and tell Namira what you find.',
+    giver: { npc: 'namira_castle', scene: 'B2B', place: 'the throne room' },
+  },
+  namira_wyrmcrest: {
+    id: 'namira_wyrmcrest',
+    name: 'The Collegium at Wyrmcrest',
+    description: 'Namira has gone ahead to the Collegium at Wyrmcrest, high in the mountains north-west of the castle, to search its library for the chalk symbol from the princess’s room. Meet her there.',
+    giver: { npc: 'namira_castle', scene: 'B2B', place: 'the throne room' },
+  },
+  elspeth_companions: {
+    id: 'elspeth_companions',
+    name: 'The Lost Riders',
+    description: 'Dame Elspeth Varrick’s companions vanished in a blizzard after the king’s riders took the north passage and turned east. Something attacked them in the snow. Find out what became of them.',
+    giver: { npc: 'elspeth_varrick', scene: 'B2B', place: 'the throne room' },
+  },
+  godfrey_rats: {
+    id: 'godfrey_rats',
+    name: 'Rats Below Stairs',
+    description: 'Godfrey Honeyhorn, the royal cook, has rats in the castle basement and is far too embarrassed to tell anyone. Find him a rat catcher, quietly.',
+    giver: { npc: 'godfrey_honeyhorn', scene: 'B2D', place: 'the castle kitchen' },
+  },
 };
