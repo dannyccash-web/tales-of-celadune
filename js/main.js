@@ -5163,17 +5163,59 @@ async function boot() {
       responses: ['Nod one final time.', 'Shrug helplessly.', 'Leave.'] },
   ];
   const VOZHIK_ANGRY = 'Nyee — NYEE! Bah. Vresh-ta skorn, bo-doln, nggh! Vozhik throws up his hands, mutters something that plainly needs no translation, and pointedly turns his back on you.';
+  // Vozhik's "request" (2026-12-21, Danny). From his third line on, while the
+  // quest hasn't started, the player can answer "…uh, yes?", which starts
+  // vozhik_request. Nobody ever says what he asked for. Bringing him a frog
+  // (the lotus pool in C3) completes it: he hands over an Arcana Potion.
+  const VOZHIK_YES = '…uh, yes?';
+  const VOZHIK_DELIGHT = 'Vozhik’s whole face lights up. “DOLN MA! Ai, ai, ai!” He seizes your hand and shakes it hard, points off into the trees, then back at you, then at the trees again. “Krrup! Krrup-ta, tunda!” He claps you on the shoulder, beaming. Apparently you have agreed to something.';
+  const VOZHIK_WAITING = 'Vozhik spots you and lights up. “Ai! Krrup-ta? Doln ma?” He looks hopefully at your hands, then at your pack, then at your hands again.';
+  const VOZHIK_SHRUG = 'Vozhik’s face falls. “…Nyee.” He sighs enormously, pats your arm as if you are trying your best, and points at the trees one more time. Slowly. For your benefit.';
+  const VOZHIK_FROG = 'Vozhik goes completely still. Then he takes the frog in both hands as if it were made of glass, holds it up to his face, and the two of them regard each other for a long moment. “…Doln ma,” he whispers. The frog goes into his breast pocket. He digs through his pack and presses a small violet bottle into your hands, nodding hard. You still have no idea what just happened.';
+  const VOZHIK_AFTER = 'Vozhik beams and pats his breast pocket. The pocket croaks. “Vresh-ka! Doln ma, tunda!”';
+  const VOZHIK_VIEW = { id: 'vozhik', name: 'Vozhik', role: '', portrait: 'assets/images/Vozhik.png' };
   function openVozhikDialog(npc) {
-    const view = { id: 'vozhik', name: 'Vozhik', role: '', portrait: 'assets/images/Vozhik.png', dialog: VOZHIK_LINES[0] };
-    let beat = 0, ended = false;
-    ui.openDialog(view, null, (v, index) => {
-      if (ended) return; // the angry line's only option just closes
-      const cur = VOZHIK_LINES[beat];
-      if (index === cur.responses.length - 1) return; // "Leave." -> close
+    const q = questStatus('vozhik_request');
+    if (q === 'active') { openVozhikWaiting(); return; }
+    const content = (b) => {
+      const L = VOZHIK_LINES[b];
+      if (b === 0 && q === 'completed') return { line: VOZHIK_AFTER, responses: L.responses };
+      if (b >= 2 && q === 'none') return { line: L.line, responses: [...L.responses.slice(0, -1), VOZHIK_YES, 'Leave.'] };
+      return L;
+    };
+    let beat = 0, ended = false, cur = content(0);
+    ui.openDialog({ ...VOZHIK_VIEW, dialog: cur }, null, (v, index) => {
+      if (ended) return; // the last line's only option just closes
+      const label = cur.responses[index];
+      if (label === 'Leave.') return;
+      if (label === VOZHIK_YES) {
+        ended = true;
+        startQuest('vozhik_request');
+        ui.updateDialogContent({ line: VOZHIK_DELIGHT, responses: ['Leave.'] });
+        return true;
+      }
       beat += 1;
-      if (beat < VOZHIK_LINES.length) { ui.updateDialogContent(VOZHIK_LINES[beat]); return true; }
+      if (beat < VOZHIK_LINES.length) { cur = content(beat); ui.updateDialogContent(cur); return true; }
       ended = true;
       ui.updateDialogContent({ line: VOZHIK_ANGRY, responses: ['Leave.'] });
+      return true;
+    });
+  }
+  function openVozhikWaiting() {
+    const resp = inventory.some((it) => it.id === 'frog') ? ['Hold out the frog.', 'Shrug.', 'Leave.'] : ['Shrug.', 'Leave.'];
+    let done = false;
+    ui.openDialog({ ...VOZHIK_VIEW, dialog: { line: VOZHIK_WAITING, responses: resp } }, null, (v, index) => {
+      if (done) return;
+      const label = resp[index];
+      if (label === 'Leave.') return;
+      done = true;
+      if (label === 'Shrug.') { ui.updateDialogContent({ line: VOZHIK_SHRUG, responses: ['Leave.'] }); return true; }
+      removeItem('frog', 1, true);
+      addItem('arcana_potion', 1, true);
+      ui.showReceivedItem(ITEMS.arcana_potion);
+      completeQuest('vozhik_request');
+      requestAutosave();
+      ui.updateDialogContent({ line: VOZHIK_FROG, responses: ['Leave.'] });
       return true;
     });
   }
@@ -7320,10 +7362,11 @@ async function boot() {
   // BOOT_CHANCE, then the Moonscale at MOON_CHANCE of what's left, then trout
   // or bluegill 5:3: boot 15%, Moonscale 17%, trout ~43%, bluegill ~26%.
   const BOOT_CHANCE = 15, MOON_CHANCE = 20; // percent
-  function rollCatch() {
+  function rollCatch(spot) {
     // A scene can carry its own catch table (2026-10-11: the sea spots in
     // C1/D1); it replaces the freshwater table entirely. Plain weighted pick.
-    const table = world.scene.fishingCatch;
+    // A single spot can carry its own `catch` too (2026-12-21: C3's frog pond).
+    const table = spot?.catch || world.scene.fishingCatch;
     if (table && table.length) {
       const total = table.reduce((s, e) => s + e.weight, 0);
       let r = Math.random() * total;
@@ -7342,8 +7385,8 @@ async function boot() {
   // The rarest catch at the current spot (2026-11-17, for Ewan's special bait): in a
   // scene with its own catch table, the entry with the lowest weight
   // base weight, else the lowest-weight entry; in fresh water, the Moonscale.
-  function rarestCatch() {
-    const table = world.scene.fishingCatch;
+  function rarestCatch(spot) {
+    const table = spot?.catch || world.scene.fishingCatch;
     if (table && table.length) {
       return table.reduce((a, e) => (e.weight < a.weight ? e : a)).id;
     }
@@ -7385,7 +7428,7 @@ async function boot() {
     audio.sfx(audio.SFX.cast);
     world.fishing = { x: spot.x, y: spot.y };
     setTimeout(() => {
-      const id = bait === 'special_fishing_bait' ? rarestCatch() : rollCatch();
+      const id = bait === 'special_fishing_bait' ? rarestCatch(spot) : rollCatch(spot);
       world.fishing = null;
       fishing = false;
       addItem(id, 1, true); // silent; the reveal + banner announce it

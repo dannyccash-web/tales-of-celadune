@@ -454,6 +454,15 @@ const ITEMS = {
     questItem: false,
     price: 2,
   },
+  // Frog (2026-12-21, Danny): the only thing the lotus pool in C3's south-west
+  // glade gives up. Vozhik (C4) wants one, though nobody can tell what he said.
+  frog: {
+    id: 'frog',
+    name: 'Frog',
+    image: 'assets/images/frog.png',
+    description: 'A fat green frog from the lotus pool. It looks at you as if you owe it money. Not for eating.',
+    price: 3,
+  },
   // Special Fishing Bait (2026-11-17) — sold only by Ewan Hartwood (B4), 3 in
   // the game. Always lands the rarest catch at the spot it's cast (main.js's
   // rarestCatch): the Moonscale Trout in fresh water, the Crimson Sailback in

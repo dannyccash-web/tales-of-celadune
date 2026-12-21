@@ -819,6 +819,12 @@ export default {
   // Landmark proximity labels, doorless so they use their own radius `r`.
   // The cave's label rides on its interactable instead (the project's
   // one-label rule — see D4's "Old Cave"), not on a standalone entry here.
+  // The lotus pool in the south-west glade is a fishing spot that only ever
+  // gives frogs (2026-12-21, Danny; Vozhik's quest). A spot's own `catch`
+  // replaces the scene's table (main.js rollCatch). Cast from the north-east
+  // or south rim; nearest standable ground ~190px.
+  fishingSpots: [{ x: 690, y: 2340, catch: [{ id: 'frog', weight: 1 }] }],
+
   buildings: [], // name-only label removed 2026-12-04 (Danny: labels only where you can interact)
 
   // ---- The cave link to D4B (2026-09-15, Danny's exact coordinates) ----

@@ -281,4 +281,10 @@ export default {
     description: 'Godfrey Honeyhorn, the royal cook, has rats in the castle basement and is far too embarrassed to tell anyone. Find him a rat catcher, quietly.',
     giver: { npc: 'godfrey_honeyhorn', scene: 'B2D', place: 'the castle kitchen' },
   },
+  vozhik_request: {
+    id: 'vozhik_request',
+    name: 'Doln Ma?',
+    description: 'Vozhik said something. Quite a lot of something. You said “…uh, yes?” and he was delighted. You have no idea what you agreed to.',
+    giver: { npc: 'vozhik', scene: 'C4', place: 'the travellers’ camp' },
+  },
 };
