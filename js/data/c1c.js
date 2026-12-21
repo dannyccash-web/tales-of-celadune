@@ -155,15 +155,6 @@ export default {
   ],
 
   interactables: [
-    // An eighth metallic ore (2026-12-21): Sorcha now wants two, so the game
-    // needs 8 (Sorcha 2 + Durgan 6). Forward end of the hold; glints with a torch.
-    {
-      id: 'c1c_ore', x: 1505, y: 930,
-      label: 'Metallic ore',
-      reward: { item: 'metallic_ore', qty: 1, catch: true },
-      sparkle: true,
-      message: 'Wedged behind a split crate: a chunk of metallic ore, ballast from some other voyage.',
-    },
     // Ladder back up to the top deck. Returns the player to a FIXED point on
     // C1 (X512 Y1450 since the 2026-10-20 ship redraw — C1 overworld space) via `exitTo`,
     // not wherever they entered from — see the header comment and
