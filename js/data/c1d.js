@@ -206,6 +206,15 @@ export default {
       x: 1380, y: 1450, speed: 35, chaseSpeed: 140, aggroRange: 250, giveUpRange: 700, startsHome: false,
       patrol: [ { x: 1380, y: 1450 }, { x: 1620, y: 1450 } ], // amidships (2026-11-23)
     },
+    // A second mireman (2026-12-21, Danny), starboard side forward of amidships.
+    {
+      id: 'mireman_c1d_2', name: 'Mireman', role: '',
+      creature: true, enemyId: 'mireman', pack: 'bottomdeck_mireman_2',
+      sprite: 'assets/images/mireman_overhead.png',
+      portrait: 'assets/images/mireman.png',
+      x: 1700, y: 1230, speed: 35, chaseSpeed: 140, aggroRange: 250, giveUpRange: 700, startsHome: false,
+      patrol: [ { x: 1700, y: 1230 }, { x: 1700, y: 1400 } ],
+    },
     // The Mireman King (2026-11-12; moved 2026-11-23, Danny): paces a loop in
     // front of the chest, the lockbox and Mara at the bow, guarding them, and
     // charges anyone who comes within 280px. chaseSpeed 140 (a touch faster

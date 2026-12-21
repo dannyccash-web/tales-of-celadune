@@ -963,7 +963,7 @@ export default {
     { id: 'b1d_chest_ne', x: 1812, y: 1078, locked: false, gold: { min: 4, max: 8 }, items: [{ id: 'arcana_potion', qty: 1 }] },
     { id: 'b1d_chest_se', x: 1858, y: 1899, rotation: 90, locked: false, gold: { min: 4, max: 8 }, items: [{ id: 'health_potion', qty: 1 }] },
     // Locked chest in the gated room south-west of the spine (2026-12-13).
-    { id: 'b1d_chest_locked', x: 949, y: 1935, locked: true, gold: { min: 4, max: 8 }, items: [{ id: 'health_potion', qty: 1 }, { id: 'arcana_potion', qty: 1 }, { id: 'large_shield', qty: 1 }] },
+    { id: 'b1d_chest_locked', x: 949, y: 1935, locked: true, gold: { min: 4, max: 8 }, items: [{ id: 'health_potion', qty: 1 }, { id: 'arcana_potion', qty: 1 }, { id: 'steel_boots', qty: 1 }] }, // steel boots replaced the large shield (now in Vargoth's chest), 2026-12-21
   ],
   // Necrotic rat/bat encounters on the two cave ledges.
   ambushes: [

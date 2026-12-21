@@ -699,7 +699,7 @@ export default {
         responses: ['Leave.'],
       },
       chatter: [
-        { q: 'What happened to the princess?', a: 'Taken from the castle by the court wizard, the same night the frost started creeping down those cliffs. The king has sealed every border so no one can carry her out of Aldermoor. That is what I know, and more than I ought to tell a stranger on the road.' },
+        { q: 'What happened to the princess?', a: 'Taken from the castle by the court wizard, Cassian Vey, the same night the frost started creeping down those cliffs. The king has sealed every border so no one can carry her out of Aldermoor. That is what I know, and more than I ought to tell a stranger on the road.' },
         { q: 'When will the road open?', a: 'When she is home. Not one day sooner. The man in the green coat asked me eleven times a day until he gave up and walked back to Kingsreach. The answer never changed.' },
         { q: 'Where can I find the king?', a: 'Kingsreach, west along this road. The castle sits above the city. Do not expect to walk in and see him. Half the realm wants an audience this month.' },
       ],

@@ -539,12 +539,12 @@ export default {
     id: 'vargoth_ashcleaver',
     name: 'Vargoth Ashcleaver',
     portrait: 'assets/images/vargoth_ashcleaver.png',
-    health: 45,
+    health: 55, // 45 -> 55 (2026-12-21, Danny)
     royal: true, // Emberhold royal: big centred battle portrait (ui renderBattleEnemies)
     attack: 4,
     defense: 6,
     speed: 7,
-    damage: { min: 5, max: 8 },
+    damage: { min: 6, max: 9 },
     fire: true,
     drops: { gold: { min: 40, max: 55 }, loot: [{ id: 'vargoth_sword', chance: 1 }, { oneOf: ['health_potion', 'magic_potion'], chance: 0.65 }] },
   },
@@ -552,12 +552,12 @@ export default {
     id: 'sythra_embercoil',
     name: 'Sythra Embercoil',
     portrait: 'assets/images/sythra_embercoil.png',
-    health: 42,
+    health: 52, // 42 -> 52 (2026-12-21, Danny)
     royal: true, // Emberhold royal: big centred battle portrait (ui renderBattleEnemies)
     attack: 5,
     defense: 4,
     speed: 11,
-    damage: { min: 6, max: 9 },
+    damage: { min: 7, max: 10 },
     fire: true,
     drops: { gold: { min: 45, max: 60 }, loot: [{ id: 'sythra_spear', chance: 1 }, { oneOf: ['health_potion', 'magic_potion'], chance: 0.75 }] },
   },

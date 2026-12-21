@@ -107,9 +107,9 @@ export default {
   sorcha_ore: {
     id: 'sorcha_ore',
     name: 'Iron for the Forge',
-    description: 'Sorcha the blacksmith is short on iron. Bring her a chunk of metallic ore and she’ll forge a longsword worth buying.',
+    description: 'Sorcha the blacksmith is short on iron. Bring her two chunks of metallic ore and she’ll forge a longsword worth buying.',
     giver: { npc: 'sorcha', scene: 'D2' },
-    needs: [{ item: 'metallic_ore', qty: 1 }],
+    needs: [{ item: 'metallic_ore', qty: 2 }],
   },
   mara_belongings: {
     id: 'mara_belongings',
@@ -254,13 +254,13 @@ export default {
   find_the_princess: {
     id: 'find_the_princess',
     name: 'The King’s Daughter',
-    description: 'King Aldric has begged you to find his daughter and bring her home. Everyone says the court wizard took her into the north. Of the twenty riders the king sent after her, only one came back.',
+    description: 'King Aldric has begged you to find his daughter and bring her home. Everyone says the court wizard, Cassian Vey, took her into the north. Of the twenty riders the king sent after her, only one came back.',
     giver: { npc: 'king_aldric', scene: 'B2B', place: 'the throne room' },
   },
   namira_clues: {
     id: 'namira_clues',
     name: 'Something Doesn’t Add Up',
-    description: 'Namira Vesper doesn’t believe the court wizard took the princess. Search the castle for anything out of place, the princess’s rooms upstairs most of all, and tell Namira what you find.',
+    description: 'Namira Vesper doesn’t believe Cassian Vey, the court wizard, took the princess. Search the castle for anything out of place, the princess’s rooms upstairs most of all, and tell Namira what you find.',
     giver: { npc: 'namira_castle', scene: 'B2B', place: 'the throne room' },
   },
   namira_wyrmcrest: {
@@ -286,5 +286,11 @@ export default {
     name: 'Doln Ma?',
     description: 'Vozhik said something. Quite a lot of something. You said “…uh, yes?” and he was delighted. You have no idea what you agreed to.',
     giver: { npc: 'vozhik', scene: 'C4', place: 'the travellers’ camp' },
+  },
+  namira_regalia: {
+    id: 'namira_regalia',
+    name: 'Ithrel in the Regalia',
+    description: 'Namira Vesper says the regalia you took from the fallen is full of Ithrel she can’t draw out on her own. She’s going up to the Collegium at Wyrmcrest, in the mountains north-west of the castle. Meet her there and bring it, and the Collegium can lift the Ithrel out and set its magic in you.',
+    giver: { npc: 'nkemi_vesper', scene: 'B3', place: 'the Violet Lantern' },
   },
 };

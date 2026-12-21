@@ -1695,6 +1695,11 @@ async function boot() {
       ui.updateDialogContent({ line: MAELIS_TAKES, responses: ['Follow her.'] });
       return true;
     }
+    if (effect.namiraRegalia) {
+      if (questStatus('namira_regalia') === 'none') startQuest('namira_regalia');
+      ui.updateDialogContent({ line: regaliaLine(regaliaHeld()), responses: ['Go back.', 'Leave.'], responseEffects: [{ goBack: effect.back || buildVendorDialog(npc) }, null] });
+      return true;
+    }
     // ---- Castle Aldermoor court (2026-12-19) ----
     if (effect.kingIntro) {
       kingIntroduced = true;
@@ -1764,7 +1769,7 @@ async function boot() {
     // ---- Sorcha's smithing quest (D2, 2026-08-03) ----
     if (effect.sorchaOffer) {
       ui.updateDialogContent({
-        line: 'Weapons? Give me good iron and I’ll forge you a blade a king would envy. Trouble is I’m near out — the ore carts come light and late these days. Bring me a chunk of metallic ore and I’ll turn it into something worth carrying.',
+        line: 'Weapons? Give me good iron and I’ll forge you a blade a king would envy. Trouble is I’m near out — the ore carts come light and late these days. Bring me two chunks of metallic ore and I’ll turn them into something worth carrying.',
         responses: ['I’ll bring you some ore.', 'Go back.'],
         responseEffects: [{ sorchaAccept: true }, { sorchaMenu: true }],
       });
@@ -1998,13 +2003,13 @@ async function boot() {
     if (effect.sorchaAccept) {
       startQuest('sorcha_ore');
       ui.updateDialogContent({
-        line: 'Good. Metallic ore — you’ll know it by the weight and the shine. The deep places have it, if you’ve the stomach for what guards it. Bring it back and we’ll talk steel.',
+        line: 'Good. Metallic ore — you’ll know it by the weight and the shine. The deep places have it, if you’ve the stomach for what guards it. Bring me two and we’ll talk steel.',
         responses: ['Leave.'],
       });
       return true;
     }
     if (effect.sorchaTurnIn) {
-      removeItem('metallic_ore', 1, true);
+      removeItem('metallic_ore', 2, true); // two since 2026-12-21 (Danny)
       ui.showGaveItem(ITEMS.metallic_ore);
       completeQuest('sorcha_ore');
       craftStart('sorcha_longsword', 'D2', 3); // forged over three areas (2026-12-02)
@@ -3175,7 +3180,8 @@ async function boot() {
   // keep doors won't open. After that he stands aside by the doors (the south
   // edge of the passage), stops intercepting, and the doors open. The visit_the_king
   // quest stays active: the summons is for the king, Bastian only checks it.
-  const BASTIAN_STOP = 'Halt. Sir Bastian Crowe, captain of the Kingsguard. No one is to see the king without a royal summons. Not today, not for anyone. If you have one, show me. If not, turn around.';
+  const BASTIAN_STOP = 'Halt. Sir Bastian Crowe, captain of the Kingsguard. No one is to see the king without a royal summons. Not today, not for anyone. If you have one, show me. If not, turn around. …Wait. You look familiar. Were you one of the royal guard, once?';
+  const BASTIAN_FAMILIAR = 'I thought so. You had the east doors, years back, before they made me captain. Good at it, too. It changes nothing, mind. Old faces don’t get past me any easier than new ones. No summons, no king.';
   const BASTIAN_STOP_AGAIN = 'You again. The answer hasn’t changed: no summons, no king. Turn around.';
   const BASTIAN_GIVEN = 'The king’s own seal. (He takes the royal summons and reads it twice.) Very well. You are expected, though nobody saw fit to tell me. Go on in, and mind your manners before the king.';
   const BASTIAN_AFTER = 'The king is expecting you. Go on in. I have my eye on you all the same.';
@@ -3191,10 +3197,49 @@ async function boot() {
     if (keepSummonsGiven) return withChatter({ line: BASTIAN_AFTER, responses: ['Leave.'] }, npc);
     const line = bastianStopped ? BASTIAN_STOP_AGAIN : BASTIAN_STOP;
     bastianStopped = true;
-    const d = withChatter({ line, responses: ['Leave.'] }, npc);
+    let d = withChatter({ line, responses: ['Leave.'] }, npc);
+    if (line === BASTIAN_STOP) {
+      const fx = d.responseEffects ? [...d.responseEffects] : d.responses.map(() => null);
+      d = { ...d, responses: ['I was, once.', ...d.responses], responseEffects: [{ followUp: BASTIAN_FAMILIAR }, ...fx] };
+    }
     if (!inventory.some((it) => it.id === 'royal_summons' && it.qty > 0)) return d;
     const effects = d.responseEffects ? [...d.responseEffects] : d.responses.map(() => null);
     return { ...d, responses: ['Give him the royal summons.', ...d.responses], responseEffects: [{ bastianSummons: true }, ...effects] };
+  }
+
+  // Dame Rosalind Oakhart (B2) thinks the player looks familiar (2026-12-21, Danny).
+  // Asked the first time you speak to her each session.
+  const ROSALIND_FIRST = 'Dame Rosalind Oakhart, Kingsguard. Move along, unless you have business at the castle. …Hold on. I know your face. Were you one of the royal guard, once?';
+  const ROSALIND_FAMILIAR = 'I knew it. The east doors, the winter the river froze. You had the night watch and never once nodded off on it, which made you rare. The king could use more like you now. Mind yourself out there.';
+  const ROSALIND_AGAIN = 'Back again. You still stand like you’re on the night watch. What is it?';
+  let rosalindAsked = false;
+  function buildRosalindDialog(npc) {
+    if (rosalindAsked) return withChatter({ line: ROSALIND_AGAIN, responses: ['Leave.'] }, npc);
+    rosalindAsked = true;
+    const d = withChatter({ line: ROSALIND_FIRST, responses: ['Leave.'] }, npc);
+    const fx = d.responseEffects ? [...d.responseEffects] : d.responses.map(() => null);
+    return { ...d, responses: ['I was, once.', ...d.responses], responseEffects: [{ followUp: ROSALIND_FAMILIAR }, ...fx] };
+  }
+
+  // Namira and the demon/undead regalia (2026-12-21, Danny): shown Kazharoth's
+  // crown or Morvessa's diadem, she can feel the Ithrel in it but can't draw it
+  // out herself; she'll meet the player at the Collegium at Wyrmcrest
+  // (namira_regalia, no turn-in until Wyrmcrest is built).
+  const REGALIA_IDS = ['kazharoth_crown', 'morvessas_diadem'];
+  function regaliaHeld() { return REGALIA_IDS.filter((id) => inventory.some((it) => it.id === id && it.qty > 0)); }
+  function regaliaLine(held) {
+    const both = held.length > 1;
+    const what = both ? 'Kazharoth’s crown AND Morvessa’s diadem' : held[0] === 'kazharoth_crown' ? 'the crown of Kazharoth' : 'Morvessa’s diadem';
+    return `Where did you get ${both ? 'those' : 'that'}? No, put ${both ? 'them' : 'it'} down. Gently. That’s ${what}. (She doesn’t touch ${both ? 'either' : 'it'}.) There’s Ithrel set deep in the metal, and it’s awake, I can feel it from here. And it’s far beyond me. I can’t lift it out, not with what I have in this shop. I’m going up to the Collegium at Wyrmcrest soon. Meet me there and bring ${both ? 'them' : 'it'}. With the Collegium’s wards and its old tools we can draw the Ithrel out, and set its magic in you.`;
+  }
+  function withRegalia(d) {
+    const held = regaliaHeld();
+    if (!held.length || d.responses[d.responses.length - 1] !== 'Leave.') return d;
+    const label = held.length > 1 ? 'Show her the crown and the diadem.' : held[0] === 'kazharoth_crown' ? 'Show her Kazharoth’s crown.' : 'Show her Morvessa’s diadem.';
+    const fx = d.responseEffects ? [...d.responseEffects] : d.responses.map(() => null);
+    const at = d.responses.length - 1;
+    const back = { ...d };
+    return { ...d, responses: [...d.responses.slice(0, at), label, 'Leave.'], responseEffects: [...fx.slice(0, at), { namiraRegalia: true, back }, null] };
   }
 
   // ---- Castle Aldermoor court (2026-12-19, Danny) ----
@@ -3207,7 +3252,7 @@ async function boot() {
   // into the basement. Cecily (B2C) is plain scene data plus chatter.
   const KING_DAZED = '(The king doesn’t look up.) Another petitioner. Whatever it is, the chamberlain can hear it. I have nothing left to give anyone.';
   const KING_RECOGNIZE = '(He looks up, and for a moment the years fall off him.) Wait. I know that face. You stood guard at these very doors, one of mine, and the steadiest of them. Then you laid down your sword for a quiet life on a farm. How have you been? Is the quiet life all you hoped it would be?';
-  const KING_STORY = 'Good. Someone in this kingdom should have some peace. (His face falls.) You’ll have heard by now. Six winters ago the fever took my Seraphine. Now my daughter is gone, taken in the night by my own court wizard, a man I trusted for thirty years. I sent twenty of my best riders after her. Only one came back. I had stopped hoping. And then you walked in.';
+  const KING_STORY = 'Good. Someone in this kingdom should have some peace. (His face falls.) You’ll have heard by now. Six winters ago the fever took my Seraphine. Now my daughter is gone, taken in the night by my own court wizard, Cassian Vey, a man I trusted for thirty years. I sent twenty of my best riders after her. Only one came back. I had stopped hoping. And then you walked in.';
   const KING_PLEA = 'Find her. Bring my daughter home. I have no army left to send, only you. You served me once, and I have no right to ask it of you now. But I am asking. Please.';
   const KING_THANKS = 'Thank you. Thank you. Go carefully, and bring her home. Whatever you need from this castle is yours.';
   const KING_WAIT = 'I understand. I won’t command it. I’ll be here. I’m always here now.';
@@ -3222,8 +3267,8 @@ async function boot() {
     return { line: KING_WAITING, responses: ['Leave.'] };
   }
 
-  const NAMIRA_WAITING = 'I’ve come to see the king. Something about this whole business doesn’t add up, and he needs to hear it from someone who actually knew the wizard. He isn’t seeing anyone, so I wait.';
-  const NAMIRA_PLEA = 'You spoke to him. Good. He’ll listen to you. I studied with the court wizard at the Collegium at Wyrmcrest, up in the mountains north-west of here. I’ve known him twenty years. He would never do this. Never. Something doesn’t add up.';
+  const NAMIRA_WAITING = 'I’ve come to see the king. Something about this whole business doesn’t add up, and he needs to hear it from someone who actually knew Cassian Vey. He isn’t seeing anyone, so I wait.';
+  const NAMIRA_PLEA = 'You spoke to him. Good. He’ll listen to you. I studied with Cassian Vey, the court wizard, at the Collegium at Wyrmcrest, up in the mountains north-west of here. I’ve known him twenty years. He would never do this. Never. Something doesn’t add up.';
   const NAMIRA_ASK = 'I need eyes. They won’t let me wander the castle, but you can walk where you like now. Look around, her rooms upstairs most of all. Anything out of place, anything that shouldn’t be there. Then come and tell me.';
   const NAMIRA_THANKS = 'Thank you. I’ll be right here.';
   const NAMIRA_LATER = 'Then I’ll keep waiting. I’m good at it by now.';
@@ -3483,7 +3528,7 @@ async function boot() {
   // chaseTalk contact in world.js opens this). Opening it once sets arjunMet
   // and switches chaseTalk off, so after that he only stands guard and talks
   // when spoken to. The royal summons adds its own line.
-  const ARJUN_KING = 'His daughter is gone. The court wizard took the princess out of the castle and vanished with her, and nobody has seen either of them since. The king sent twenty riders after them. Only one came back. He hasn\u2019t left the keep since, and he hasn\u2019t opened its doors to anyone.';
+  const ARJUN_KING = 'His daughter is gone. The court wizard, Cassian Vey, took the princess out of the castle and vanished with her, and nobody has seen either of them since. The king sent twenty riders after them. Only one came back. He hasn\u2019t left the keep since, and he hasn\u2019t opened its doors to anyone.';
   const ARJUN_ALERT = 'Because nobody knows what the wizard will do next. If he could walk out of the castle with the princess, he could walk back in. So the roads are sealed, the gates are watched, and every stranger gets a long look. No offense meant. You\u2019re a stranger.';
   const ARJUN_SUMMONS = 'That\u2019s the king\u2019s own seal. So you\u2019re expected, or somebody is. The castle\u2019s at the west end of the high street. Show that at the gate, and keep it out of sight until you do. There are people in this city who\u2019d trade a great deal for a paper that opens doors.';
   const ARJUN_PASS = 'Then pass, and welcome to Kingsreach. Keep your blade sheathed inside the walls and we\u2019ll get along fine.';
@@ -3514,7 +3559,7 @@ async function boot() {
   // he steps up and stops them (chaseTalk); opening it once sets adeMet and
   // switches chaseTalk off. He watches the coast road, since the Maiden's Grace
   // came into Tidewrack crawling with miremen.
-  const ADE_CITY = 'The princess is gone. The court wizard took her out of the castle and vanished, and of the twenty riders the king sent after them, only one came back. Since then every gate in Kingsreach is doubled and every stranger gets a long look. Today, that’s you.';
+  const ADE_CITY = 'The princess is gone. The court wizard, Cassian Vey, took her out of the castle and vanished, and of the twenty riders the king sent after them, only one came back. Since then every gate in Kingsreach is doubled and every stranger gets a long look. Today, that’s you.';
   const ADE_COAST = 'Because of what’s been coming up from the coast. A ship drifted into Tidewrack a while back with its crew gone and miremen in the hold. I’d rather ask a hundred honest travellers their business than wave through one thing that walked up out of the sea.';
   const ADE_SUMMONS = 'The king’s seal. Well. That’s not something I see every day at this gate. The castle’s east of here, through the castle town. Keep that paper close and show it to the guard at the keep, nobody else.';
   const ADE_PASS = 'Then go on through. West Kingsreach is quiet, mostly. Stables to the west, the forge up north, and the temple’s the blue dome. Stay out of the graveyard after dark. Ask anyone why.';
@@ -3776,7 +3821,7 @@ async function boot() {
   const ORRIS_EXPLAIN = {
     rootweaver_heart: (w) => `A rootweaver’s heart — oh, you absolute menace. That thing grew by taking hold, and it will teach the habit to your ${w}. Now and then, when you land a blow, roots will burst out of the ground and snare whatever you hit, and it will lose its next move fighting them off.`,
     embercore: (w) => `An embercore! Feel that, it’s still burning in there. Bind it into your ${w} and now and then a blow will set whatever you hit on fire, and it keeps burning every turn until it drops. Wood goes up faster. Anything that’s already made of fire just laughs at it, mind.`,
-    graveheart: (w) => `A graveheart. Ugh \u2014 listen, it\u2019s still beating. Bind four of them into your ${w} and it will drink from every death it sees. Whenever something falls in a fight while you\u2019re holding it, a little of that life comes to you instead. Not much. Enough to notice. It\u2019s the hardest binding I do, and I charge like it.`,
+    graveheart: (w) => `A graveheart. Ugh \u2014 listen, it\u2019s still beating. Bind five of them into your ${w} and it will drink from every death it sees. Whenever something falls in a fight while you\u2019re holding it, a little of that life comes to you instead. Not much. Enough to notice. It\u2019s the hardest binding I do, and I charge like it.`,
     spider_fang: (w) => `A spider’s fang, and still charged — see the bead on the tip? Bind it into your ${w} and every so often a cut will leave poison in the wound, and it keeps eating at the creature, turn after turn, until it drops. Some things will not take poison at all — wood and root just shrug it off.`,
   };
 
@@ -3784,7 +3829,7 @@ async function boot() {
   // and the smallest fee, two spider fangs, three embercores; four gravehearts
   // and the biggest fee of all (2026-12-07).
   // The first enchantment is free (the reagents are still needed).
-  const COUNT_WORD = ['none', 'one', 'two', 'three', 'four'];
+  const COUNT_WORD = ['none', 'one', 'two', 'three', 'four', 'five'];
   const REAGENT_PLURAL = { rootweaver_heart: 'rootweaver hearts', spider_fang: 'spider fangs', embercore: 'embercores', graveheart: 'gravehearts' };
   function orrisCostLine(reagentId) {
     const ench = ENCHANTS[reagentId];
@@ -4570,7 +4615,7 @@ async function boot() {
   // Namira and the court wizard studied together at the Collegium at Wyrmcrest
   // (overworld A1, the School of Sorcery, northwest of the castle). She doubts
   // the official story. Spoiler line: she must NOT know the truth, only doubt.
-  const NKEMI_WIZARD = 'I knew him before he was anybody’s court wizard. We were students together at the Collegium at Wyrmcrest, up in the mountains northwest of the castle. Seven years of cold stone floors and colder masters. He was the best of us, and the least interested in being told so. Now this whole city says he stole the king’s daughter. I don’t believe it. The man I knew wouldn’t take a book off a shelf without asking. Something happened up there, and nobody is asking what. So I am. I mean to find out what really happened.';
+  const NKEMI_WIZARD = 'I knew Cassian before he was anybody’s court wizard. We were students together at the Collegium at Wyrmcrest, up in the mountains northwest of the castle. Seven years of cold stone floors and colder masters. He was the best of us, and the least interested in being told so. Now this whole city says he stole the king’s daughter. I don’t believe it. The man I knew wouldn’t take a book off a shelf without asking. Something happened up there, and nobody is asking what. So I am. I mean to find out what really happened.';
   const NKEMI_STONE_KEEP = 'Then keep it close, and keep it dry. Don’t show it to anyone who smiles too quickly. The offer stands.';
   const NKEMI_STONE_TAKEN = 'Thank you. I’ll take better care of it than whoever lost it did. Come back later. These things don’t like being watched while they wake.';
   const NKEMI_STONE_WAIT = 'Not yet. It’s still waking. Come back later. Staring at my door won’t make it faster. I’ve tried.';
@@ -4668,12 +4713,13 @@ async function boot() {
     // longsword just shows in her Buy stock (questStock, above).
     if (npc.id === 'sorcha') {
       const st = questStatus('sorcha_ore');
-      const hasOre = inventory.some((it) => it.id === 'metallic_ore');
+      const oreHeld = inventory.find((it) => it.id === 'metallic_ore')?.qty || 0;
+      const hasOre = oreHeld >= 2; // she needs two (2026-12-21)
       if (st === 'none') {
         responses.unshift('Can you make weapons?');
         responseEffects.unshift({ sorchaOffer: true });
       } else if (st === 'active' && hasOre) {
-        responses.unshift('Here’s some metallic ore for you.');
+        responses.unshift('Here’s two chunks of metallic ore.');
         responseEffects.unshift({ sorchaTurnIn: true });
       } else if (st === 'completed' && craftOrdered('sorcha_longsword') && !(npc.stockLeft?.longsword === 0)) {
         // Asking after it (2026-12-02). Once she's sold it the option drops.
@@ -4681,7 +4727,7 @@ async function boot() {
         responseEffects.unshift({ followUp: craftIsReady('sorcha_longsword') ? 'It is. On the rack, keen as a winter wind. Have a look under Buy.' : 'Not yet. It’s still in the quench barrel half the day and on the grindstone the other half. Come back in a while.' });
       } else if (st === 'active') {
         responses.unshift('About that ore…');
-        responseEffects.unshift({ followUp: 'Still empty-handed? A longsword won’t forge itself out of good intentions. Bring me some metallic ore — you’ll find it in the deep places, if you’ve the nerve.' });
+        responseEffects.unshift({ followUp: oreHeld === 1 ? 'One chunk? That’s a good start, and half a sword. Bring me a second and I’ll get the forge roaring.' : 'Still empty-handed? A longsword won’t forge itself out of good intentions. Bring me two chunks of metallic ore — you’ll find it in the deep places, if you’ve the nerve.' });
       }
     }
     // Kenric's pastry for Adaline (2026-11-11, Danny). Offer, nudge, egg
@@ -4706,6 +4752,10 @@ async function boot() {
       if (nkemiStone === 'given' || nkemiStone === 'ready') opts.push(['Is the stone ready?', { nkemiStoneReady: true }]);
       if (nkemiStaff === 'none' && has('staff')) opts.push(['Show her Ysra’s staff.', { nkemiStaffShow: true }]);
       if (nkemiStaff === 'broken') opts.push(['About the gem from the staff…', { nkemiStaffOffer: true }]);
+      if (regaliaHeld().length) {
+        const r = withRegalia({ line: '', responses: ['Leave.'], responseEffects: [null] });
+        opts.push([r.responses[0], { namiraRegalia: true, back: null }]);
+      }
       opts.push(['Ask about the court wizard.', { followUp: NKEMI_WIZARD }]);
       // Buy, Sell, (stone), (staff), wizard, Leave (2026-11-06, Danny).
       responses.splice(2, 0, ...opts.map((o) => o[0]));
@@ -5477,14 +5527,14 @@ async function boot() {
         return { line: 'Three taverns and three honest payments. The roof’s mended and there’s seed in the shed for spring, all thanks to you. You’re always welcome at this farm, dear.', responses: ['Leave.'] };
       }
       if (mirelleOutcome === 'lied') {
-        return { line: 'Oh. Hello, traveler. We’re feeding our own from here on. No more crates for taverns that won’t pay. We’ll manage. We always do.', responses: ['Leave.'] };
+        return { line: 'Oh. Hello, dear. The cellar’s as full as ever, more than this farm can eat. But no more crates are leaving it. Not when I can’t trust anyone to pay for them. It stays here.', responses: ['Leave.'] };
       }
       // Saves that finished the old one-leg version.
       return { line: 'Those vegetables you ran to the tavern — half of Millmere has had the stew by now. Thank you again, dear.', responses: ['Leave.'] };
     }
     if (status === 'none') {
       return {
-        line: 'Oh, hello there, traveler. I’ve more vegetables than I know what to do with this week. Would you carry a crate over to the tavern in Millmere for me?',
+        line: 'Oh, there you are, dear. The cellar’s bursting this week, more vegetables than the farm can eat. Would you carry a crate over to the tavern in Millmere for me?',
         responses: ['I’ll take them to the tavern.', 'Not right now.'],
         responseEffects: [{ mirelleTakeCrate: true }, null],
       };
@@ -5741,7 +5791,7 @@ async function boot() {
     'I have been watching the east gate. Everyone who leaves calls goodbye, and everyone who comes in says nothing at all. I think arriving must be the lonelier of the two. I meant to write that down.',
     'The week they closed the road I went out to the barricade and asked the captain what was on the other side. “The east,” she said. Thirty years I’ve been writing about the east, friend, and I have never once been that brief.',
     'People always ask me which place is the best. The next one, I tell them. It was a charming answer right up until they closed the road.',
-    'They say the court wizard took the princess. Everyone says it, in the same words, in the same order. I have written down a great many stories in a great many inns, and I know the sound of one that’s been copied out.',
+    'They say the court wizard, Cassian Vey, took the princess. Everyone says it, in the same words, in the same order. I have written down a great many stories in a great many inns, and I know the sound of one that’s been copied out.',
   ];
   let wendellPage = 0, wendellThought = 0, wendellMet = false; // just for this sitting; nothing to save
   function buildWendellDialog(returning = false) {
@@ -6051,7 +6101,8 @@ async function boot() {
     else if (npc.id === 'abena_stoneward') dialog = buildAbenaDialog(npc);
     else if (npc.id === 'bastian_crowe') dialog = buildBastianDialog(npc);
     else if (npc.id === 'king_aldric') dialog = buildKingDialog();
-    else if (npc.id === 'namira_castle') dialog = buildNamiraCastleDialog();
+    else if (npc.id === 'namira_castle') dialog = withRegalia(buildNamiraCastleDialog());
+    else if (npc.id === 'folasade_okoro') dialog = buildRosalindDialog(npc);
     else if (npc.id === 'elspeth_varrick') dialog = buildElspethDialog();
     else if (npc.id === 'godfrey_honeyhorn') dialog = buildGodfreyDialog(npc);
     else if (npc.id === 'mateo_avellaneda') dialog = buildMateoDialog();

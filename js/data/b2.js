@@ -600,7 +600,7 @@ export default {
       patrol: [{ x: 2300, y: 1455 }, { x: 2300, y: 1455 }],
       dialog: { line: 'Halt there. Sir Bastian Crowe, captain of the Kingsguard. The keep is closed by the king’s own order. State your business, and keep your hands where I can see them.', responses: ['Leave.'] },
       chatter: [
-        { q: 'Why is the keep closed?', a: 'Because the last time we kept an open door, a man the king trusted walked out of it with his daughter. The court wizard. Thirty years at the king’s side, and he took her in the night. Nobody comes through these doors now unless I know their name and their mother’s.' },
+        { q: 'Why is the keep closed?', a: 'Because the last time we kept an open door, a man the king trusted walked out of it with his daughter. The court wizard, Cassian Vey. Thirty years at the king’s side, and he took her in the night. Nobody comes through these doors now unless I know their name and their mother’s.' },
         { q: 'Has anyone gone after her?', a: 'Twenty riders, the best we had, up the north road into the mountains. Only one came back, and she will not say what she saw. I have asked the king a dozen times to let me take the Kingsguard north myself. He says no. He says he will not lose anyone else. I understand him. I still ask.' },
         { q: 'How is the king?', a: 'That is not mine to say, and not yours to hear. He stands. He stood when we buried the queen, and he will stand through this. And when she comes home, I mean to be the one who brings her.' },
       ],

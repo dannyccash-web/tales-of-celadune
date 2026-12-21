@@ -600,7 +600,7 @@ export default {
   // Kazharoth's chest, in his bedroom off the east side (2026-11-20): unlocked.
   chests: [
     { id: 'b4f_kazharoth_chest', x: 2553, y: 2270, locked: false, gold: { min: 50, max: 70 },
-      items: [{ id: 'vitality_potion', qty: 1 }, { id: 'arcana_potion', qty: 1 }, { id: 'rootweaver_heart', qty: 1 }] }, // against the south wall
+      items: [{ id: 'vitality_potion', qty: 1 }, { id: 'arcana_potion', qty: 1 }, { id: 'rootweaver_heart', qty: 1 }, { id: 'embercore', qty: 1 }] }, // against the south wall; embercore added 2026-12-21
   ],
   battles: [],
   ambushes: [],

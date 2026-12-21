@@ -1187,7 +1187,7 @@ export default {
       patrol: [{ x: 1425, y: 1925 }, { x: 1387, y: 2017 }, { x: 1295, y: 2055 }, { x: 1203, y: 2017 }, { x: 1165, y: 1925 }, { x: 1203, y: 1833 }, { x: 1295, y: 1795 }, { x: 1387, y: 1833 }],
       dialog: { line: 'Hear ye, hear ye! By order of His Majesty King Aldric... oh. Just you. Hello. I’ve been shouting so long I forget to stop.', responses: ['Leave.'] },
       chatter: [
-        { q: 'What’s the latest proclamation?', a: 'The same as yesterday’s, word for word. The court wizard has taken the princess. The roads are sealed by royal command. Any citizen with knowledge of the wizard’s whereabouts is to report to the castle. A reward is promised. I’m told to say promised very loudly.' },
+        { q: 'What’s the latest proclamation?', a: 'The same as yesterday’s, word for word. The court wizard, Cassian Vey, has taken the princess. The roads are sealed by royal command. Any citizen with knowledge of the wizard’s whereabouts is to report to the castle. A reward is promised. I’m told to say promised very loudly.' },
         { q: 'Has anyone claimed the reward?', a: 'Nobody claims it. Nobody even guesses. Wherever the wizard took her, nobody knows, or nobody’s saying.' },
       ],
     },

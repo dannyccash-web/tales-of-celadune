@@ -246,7 +246,7 @@ export default {
       dialog: { line: 'Lady Cecily Ashworth, chamberlain to the king. Mind the rugs, please. They were beaten this morning.', responses: ['Leave.'] },
       chatter: [
         { q: 'How are things in the castle?', a: 'Quiet. Too quiet. I worry for the family. The king barely touches his meals, and the princess… I keep her room exactly as she left it. Every morning I air it out, as if she’ll walk in by noon.', more: [
-          { q: 'Tell me about the princess.', a: 'The court wizard had been tutoring her in magic these last two years. She took to it far more than I would ever have imagined. Late nights in his tower, books carried back to her room by the armful. I used to find candle wax on everything.', more: [
+          { q: 'Tell me about the princess.', a: 'Master Vey, the court wizard, had been tutoring her in magic these last two years. She took to it far more than I would ever have imagined. Late nights in his tower, books carried back to her room by the armful. I used to find candle wax on everything.', more: [
             { q: 'What sort of magic was she learning?', a: 'I’ve already said more than I should. Forgive me. I have rooms to see to.' },
           ] },
         ] },

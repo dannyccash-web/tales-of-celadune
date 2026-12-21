@@ -763,7 +763,7 @@ export default {
       ],
       dialog: { line: 'Welcome to the Gilded Tankard! Sit anywhere that isn’t sticky. The larder’s nearly bare, I’m afraid, so it’s mostly health potions for sale. People do tend to want one after my cooking. What’ll it be?', responses: ['Leave.'] },
       chatter: [
-        { q: 'Heard any news?', a: 'Only the news that never changes. The court wizard took the princess, the king shut the roads, and nobody in this city has sold a barrel to a stranger in a month. You’re the first new face through that door since the frost came down off the peaks.', more: [
+        { q: 'Heard any news?', a: 'Only the news that never changes. Cassian Vey, the court wizard, took the princess, the king shut the roads, and nobody in this city has sold a barrel to a stranger in a month. You’re the first new face through that door since the frost came down off the peaks.', more: [
           { q: 'How’s business?', a: 'Thin. The road east is barred, the road north is iced, and my best customers are soldiers who drink on credit. There’s a farmer down south who sends me squash, bless her. Without it the stew would be mostly hope.' },
         ] },
         // ("What’s good here?" is his gruel quest now: harlanGruelOption in main.js.)

@@ -134,9 +134,9 @@ export const ENCHANTS = {
   // Amalgams (same as the Slagkin's embercore). Gravebound weapons don't roll a
   // proc on a hit: whenever a foe dies in battle while one is in either hand,
   // the player recovers 1-3 health (main.js handleEnemyDeaths). The most
-  // expensive binding: four gravehearts and 120 gold.
+  // expensive binding: five gravehearts and 120 gold.
   graveheart: {
-    id: 'gravebound', kind: 'reap', reagentId: 'graveheart', need: 4, price: 120,
+    id: 'gravebound', kind: 'reap', reagentId: 'graveheart', need: 5, price: 120,
     heal: { min: 1, max: 3 },
     prefix: 'Gravebound', chance: 1, glow: '#a35cff',
     blurb: 'Graveheart-bound steel: whenever a foe dies while you hold it, you recover 1-3 health.',
@@ -364,11 +364,10 @@ const ITEMS = {
     id: 'egg',
     name: 'Egg',
     image: 'assets/images/egg.png',
-    description: 'A warm brown egg, laid by Dame Eggatha in exchange for a chestnut and handed over with enormous dignity. She will not be laying another. Restores a little health.',
-    questItem: false,
-    slot: 'item',
-    heal: 2,
-    price: 4,
+    description: 'A warm brown egg, laid by Dame Eggatha in exchange for a chestnut and handed over with enormous dignity. She will not be laying another. Kenric the baker would know what to do with it.',
+    // Quest item since 2026-12-21 (Danny): it's the only egg in the game and
+    // Kenric's pastry needs it, so it can't be eaten, sold or dropped.
+    questItem: true,
   },
   // Animal treats (2026-10-12, Danny). Each animal wants its own: the
   // thrumhorn corn, Gaffer a cabbage, Cinder an apple. Both are edible too.
@@ -737,7 +736,7 @@ const ITEMS = {
     description: 'Three demon-royal weapons, melted down and forged into one. The blade never stops burning, and half the time whatever it strikes catches fire too, even creatures of fire. The pain is gone; Rodrigo hammered it out.',
     questItem: false,
     slot: 'mainhand',
-    damage: { min: 11, max: 14 },
+    damage: { min: 10, max: 12 },
     ignite: { chance: 0.5, damage: 2 },
     price: 600,
   },
@@ -950,6 +949,18 @@ const ITEMS = {
     attackBonus: 6, // 2 -> 3 (2026-12-02), 3 -> 6 (2026-12-04)
     fireReduction: 1,
     price: 110, // 2026-11-12 economy pass
+  },
+  // Steel Boots (2026-12-21, Danny): found, not sold, in the locked chest in
+  // the Halls of the Dead (B1D) where the large shield used to be.
+  steel_boots: {
+    id: 'steel_boots',
+    name: 'Steel Boots',
+    image: 'assets/images/steel_boots.png',
+    description: 'Riveted steel boots with hinged ankles and soles worn smooth. Somebody ran a long way in these.',
+    questItem: false,
+    slot: 'feet',
+    speedBonus: 2,
+    price: 60,
   },
   coldforge_boots: {
     id: 'coldforge_boots',
