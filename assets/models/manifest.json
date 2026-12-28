@@ -14,65 +14,157 @@
   "mirelle": {
     "type": "sprite",
     "src": "assets/images/mirelle_walk_sheet.png",
-    "cols": 6,
+    "cols": 9,
     "frames": {
       "front": [
         0,
-        1
+        2,
+        1,
+        2
       ],
       "back": [
-        2,
-        3
-      ],
-      "right": [
+        3,
+        5,
         4,
         5
+      ],
+      "right": [
+        6,
+        8,
+        7,
+        8
       ]
     },
-    "content": 0.98,
-    "heightMul": 1.05,
+    "stand": {
+      "front": 2,
+      "back": 5,
+      "right": 8
+    },
+    "content": 0.957,
+    "heightMul": 0.95,
     "lean": 0.55,
-    "stepRate": 3.2,
-    "walkSpeed": 110,
+    "stepRate": 4,
+    "walkSpeed": 40,
     "status": "sprite",
-    "source": "Danny's sprite sheet (front / back / right walk, 2 frames each)",
-    "processed": "2026-12-19b",
+    "source": "Danny's 3x3 sprite sheet (toward / away / right: step, step, standing); tools/models/sprites/mirelle_sheet_source.png",
+    "processed": "2026-12-28",
     "name": "Mirelle"
   },
   "gaffer": {
-    "src": "assets/models/gaffer.glb",
-    "height": 1.0216,
-    "quadruped": true,
-    "status": "placeholder",
-    "source": "Placeholder: glTF sample Fox (model CC0 PixelMannen; rig + animation CC-BY 4.0 tomkranis)",
-    "processed": "2026-12-18",
-    "heightMul": 0.55,
-    "walkSpeed": 90,
-    "yaw": 0,
+    "type": "sprite",
+    "src": "assets/images/gaffer_walk_sheet.png",
+    "cols": 9,
+    "frames": {
+      "front": [
+        0,
+        2,
+        1,
+        2
+      ],
+      "back": [
+        3,
+        5,
+        4,
+        5
+      ],
+      "right": [
+        6,
+        8,
+        7,
+        8
+      ]
+    },
+    "stand": {
+      "front": 2,
+      "back": 5,
+      "right": 8
+    },
+    "content": 0.971,
+    "heightMul": 0.6,
+    "lean": 0.55,
+    "stepRate": 4,
+    "walkSpeed": 30,
+    "status": "sprite",
+    "source": "Danny's 3x3 sprite sheet (toward / away / right: step, step, standing); tools/models/sprites/gaffer_sheet_source.png",
+    "processed": "2026-12-28",
     "name": "Old Gaffer"
   },
   "tuckwell": {
-    "src": "assets/models/tuckwell.glb",
-    "height": 2,
-    "quadruped": false,
-    "status": "placeholder",
-    "source": "Placeholder: KayKit Adventurers Barbarian (CC0, Kay Lousberg)",
-    "processed": "2026-12-19",
-    "heightMul": 0.9,
-    "walkSpeed": 115,
-    "yaw": 0,
+    "type": "sprite",
+    "src": "assets/images/tuckwell_walk_sheet.png",
+    "cols": 9,
+    "frames": {
+      "front": [
+        0,
+        2,
+        1,
+        2
+      ],
+      "back": [
+        3,
+        5,
+        4,
+        5
+      ],
+      "right": [
+        6,
+        8,
+        7,
+        8
+      ]
+    },
+    "stand": {
+      "front": 2,
+      "back": 5,
+      "right": 8
+    },
+    "content": 0.959,
+    "heightMul": 1.05,
+    "lean": 0.55,
+    "stepRate": 4,
+    "walkSpeed": 45,
+    "status": "sprite",
+    "source": "Danny's 3x3 sprite sheet (toward / away / right: step, step, standing); tools/models/sprites/tuckwell_sheet_source.png",
+    "processed": "2026-12-28",
     "name": "Tuckwell"
   },
   "brenna": {
-    "src": "assets/models/brenna.glb",
-    "height": 2,
-    "quadruped": false,
-    "status": "generated",
-    "source": "Built from Danny's Brenna sprite sheet (front / back / side frames): shape from the outlines, colours painted from the pictures, simple 4-bone rig (tools/models/sprite_to_3d.py)",
-    "processed": "2026-12-19b",
+    "type": "sprite",
+    "src": "assets/images/brenna_walk_sheet.png",
+    "cols": 9,
+    "frames": {
+      "front": [
+        0,
+        2,
+        1,
+        2
+      ],
+      "back": [
+        3,
+        5,
+        4,
+        5
+      ],
+      "right": [
+        6,
+        8,
+        7,
+        8
+      ]
+    },
+    "stand": {
+      "front": 2,
+      "back": 5,
+      "right": 8
+    },
+    "content": 0.971,
     "heightMul": 1.0,
-    "walkSpeed": 65,
-    "yaw": 0,
+    "lean": 0.55,
+    "stepRate": 4,
+    "walkSpeed": 45,
+    "status": "sprite",
+    "source": "Danny's 3x3 sprite sheet (toward / away / right: step, step, standing); tools/models/sprites/brenna_sheet_source.png",
+    "processed": "2026-12-28",
     "name": "Brenna"
   }
 }

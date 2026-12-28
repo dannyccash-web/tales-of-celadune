@@ -132,6 +132,16 @@ export class Render3D {
     this.scene.fog = this.fog;
     this.camera = new THREE.PerspectiveCamera(32, VIEW_W / VIEW_H, 20, 20000);
 
+    // Sky: a big dome round the camera, coloured from the horizon up to the
+    // zenith (a scene's layout picks the colours: L.sky). The fog takes the
+    // horizon colour, so the far ground fades into the sky.
+    const domeGeo = new THREE.SphereGeometry(15000, 32, 16);
+    domeGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(domeGeo.attributes.position.count * 3), 3));
+    this.dome = new THREE.Mesh(domeGeo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false }));
+    this.dome.renderOrder = -1;
+    this.dome.frustumCulled = false;
+    this.scene.add(this.dome);
+
     this.hemi = new THREE.HemisphereLight(0xfff3dc, 0x5c5038, 1.2);
     this.sun = new THREE.DirectionalLight(0xfff0d2, 1.5);
     this.sun.castShadow = true;
@@ -257,17 +267,20 @@ export class Render3D {
     }
     inst.lastX = ent.x; inst.lastY = ent.y;
     const moving = !!ent.moving && inst.speed > 8;
-    const cycle = def.frames[dir === 'left' ? 'right' : dir];
-    let k = 0;
+    const d = dir === 'left' ? 'right' : dir;
+    const cycle = def.frames[d];
+    let cell;
     if (moving) {
-      // One step per frame; steps get quicker as she walks faster.
-      const stepsPerSec = (def.stepRate ?? 3.2) * THREE.MathUtils.clamp(inst.speed / (def.walkSpeed || 110), 0.6, 2);
-      inst.frameT += dt * stepsPerSec;
-      k = Math.floor(inst.frameT) % cycle.length;
+      // Walk cycle, e.g. step A, standing, step B, standing. stepRate = frames
+      // per second at walkSpeed; quicker when walking faster.
+      const fps = (def.stepRate ?? 3.2) * THREE.MathUtils.clamp(inst.speed / (def.walkSpeed || 110), 0.6, 2);
+      inst.frameT += dt * fps;
+      cell = cycle[Math.floor(inst.frameT) % cycle.length];
     } else {
       inst.frameT = 0;
+      cell = def.stand ? def.stand[d] : cycle[0];   // standing still: the standing pose
     }
-    this.setSpriteFrame(inst, t, cycle[k], dir === 'left');
+    this.setSpriteFrame(inst, t, cell, dir === 'left');
     this.setAlpha(inst, ent.alpha ?? 1);
   }
 
@@ -475,7 +488,7 @@ export class Render3D {
       group.add(new THREE.Mesh(mergeGeometries(trunks), new THREE.MeshLambertMaterial({ color: 0x4a3524 })));
     }
 
-    const layout = { group, occluders, W, H, sun: L.sun || { azimuth: -35, elevation: 42 } };
+    const layout = { group, occluders, W, H, sun: L.sun || { azimuth: -35, elevation: 42 }, sky: L.sky };
     this.layouts.set(world.scene.id, layout);
     return layout;
   }
@@ -592,6 +605,7 @@ export class Render3D {
       this.scene.add(layout.group);
       this.current = layout;
       this.target = null;
+      this.setSky(layout.sky);
     }
     this.updateCharacters(world, dt, layout.group);
     this.updateCamera(world, dt);
@@ -623,6 +637,7 @@ export class Render3D {
     if (!this.target) this.target = want.clone();
     else this.target.lerp(want, 1 - Math.exp(-dt * 7));
     cam.position.set(this.target.x, h, this.target.z + back);
+    this.dome.position.copy(cam.position);
     cam.lookAt(this.target);
     cam.updateMatrixWorld();
     // haze: none near the player, building up toward the far distance
@@ -654,6 +669,20 @@ export class Render3D {
       o.mat.opacity = o.fade;
       o.mat.depthWrite = !faded;
     }
+  }
+
+  setSky(sky) {
+    const zen = new THREE.Color(sky?.zenith ?? 0x26331f), hor = new THREE.Color(sky?.horizon ?? 0x9aa58a);
+    const pos = this.dome.geometry.attributes.position, col = this.dome.geometry.attributes.color, c = new THREE.Color();
+    for (let i = 0; i < pos.count; i++) {
+      const up = pos.getY(i) / 15000;                         // -1 below .. 1 straight up
+      const k = Math.pow(THREE.MathUtils.clamp(up / 0.4, 0, 1), 0.6);
+      c.copy(hor).lerp(zen, k);
+      col.setXYZ(i, c.r, c.g, c.b);
+    }
+    col.needsUpdate = true;
+    this.fog.color.copy(hor);
+    this.scene.background = hor.clone();
   }
 
   updateLights() {

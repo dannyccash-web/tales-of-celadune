@@ -22,6 +22,9 @@ export default {
   // The 3D buildings and trees don't cast shadows (the painting already has
   // theirs), only the characters do.
   sun: { azimuth: -35, elevation: 42 },
+  // Blue sky (Danny, 2026-12-28): zenith at the top of the dome, a pale
+  // horizon the far ground fades into.
+  sky: { zenith: 0x2f6fc4, horizon: 0x9fcbee },
 
   buildings: [
     { id: 'farmhouse', x0: 1320, x1: 1600, z0: 745, z1: 1105, wall: 105, rise: 150, overhang: 22,
