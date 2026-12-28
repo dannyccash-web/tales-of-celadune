@@ -405,6 +405,17 @@ const LOCKED_SCENES = new Set([]); // B4 opened 2026-11-04, B3 2026-11-05, B2 20
 const SCENES = { D1: sceneD1, D1B: sceneD1B, D2: sceneD2, D3: sceneD3, D4: sceneD4, D4B: sceneD4B, C4: sceneC4, C1: sceneC1, C1B: sceneC1B, C1C: sceneC1C, C1D: sceneC1D, C2: sceneC2, C3: sceneC3, C3B: sceneC3B, C3C: sceneC3C, C3D: sceneC3D, B4: sceneB4, B4B: sceneB4B, B4C: sceneB4C, B4D: sceneB4D, B4E: sceneB4E, B4F: sceneB4F, B3: sceneB3, B2: sceneB2, B1: sceneB1, B1B: sceneB1B, B1C: sceneB1C, B1D: sceneB1D, B1E: sceneB1E, B2B: sceneB2B, B2C: sceneB2C, B2D: sceneB2D };
 
 async function boot() {
+  // 3D preview (?3d): the farm has its own layout in 3D (js/data/d3_3d.js,
+  // 2026-12-28): new terrain, buildings, doors and routes. Swap it into the
+  // D3 scene before anything is loaded or built.
+  if (new URLSearchParams(location.search).has('3d')) {
+    try {
+      const farm3d = await import('./data/d3_3d.js');
+      farm3d.applySceneOverrides(sceneD3);
+    } catch (err) {
+      console.error('[3d] could not load the 3D farm layout:', err);
+    }
+  }
   // Preload assets for EVERY registered scene up front — scene switches are
   // instant walk-off-the-edge transitions, so nothing may load mid-game.
   const sources = [

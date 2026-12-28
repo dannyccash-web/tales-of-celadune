@@ -1,22 +1,24 @@
-// 2.5D renderer (prototype, 2026-12-19).
+// 2.5D renderer (prototype, 2026-12-19; farm redone 2026-12-28).
 //
 // Turns a scene into a real 3D world seen through a tilted perspective
-// camera: the painted map becomes the ground plane, and buildings, fences,
-// trees, the silo, the well and the corn stand on it as 3D objects, along with
-// 3D models of the player and the NPCs. Only scenes with a layout in LAYOUTS
-// (so far D3, the farm: js/data/d3_3d.js) are drawn this way; every other
-// scene stays 2D. Loaded only with ?3d in the address (main.js imports it
-// dynamically, so the normal game never downloads three.js).
+// camera: the painted terrain becomes the ground plane, and buildings, the
+// silo, the well, fences, trees and crops stand on it, along with the player
+// and the NPCs. Only scenes with a layout in LAYOUTS (so far D3, the farm:
+// js/data/d3_3d.js) are drawn this way; every other scene stays 2D. Loaded
+// only with ?3d in the address (main.js imports it dynamically, so the normal
+// game never downloads three.js).
 //
-// The game itself is unchanged: movement, collision, routines, dialogue all
-// still run on the flat map in world.js. This file only draws. Map x is 3D x
-// (east), map y is 3D z (south), height is 3D y, 1 unit = 1 map pixel.
+// Movement, collision, routines and dialogue still run on the flat map in
+// world.js; this file only draws. Map x is 3D x (east), map y is 3D z
+// (south), height is 3D y, 1 unit = 1 map pixel.
 //
-// Painted from the art: every building, tree crown, the silo dome and the
-// ground take their picture from the scene's own background image, so the 3D
-// farm keeps the look of the painting (a roof is textured with the painted
-// roof seen from above, a front wall with the strip of wall the painting
-// shows under the roof).
+// What's drawn (all from Danny's D3 asset pack):
+//   buildings, silo, well  one GLB each in assets/models/farm/, made from the
+//                          turnaround sheets by tools/models/farm/build_props.py
+//   trees                  assets/models/farm/trees.glb: EZ-Tree models (MIT)
+//                          wearing his bark and leaf art (gen_trees.mjs)
+//   crops                  his crop pictures, standing in rows (2D sprites)
+//   characters             sprite sheets (HD-2D) or GLB models (the player)
 //
 // While a scene is 3D, world.js draws nothing on the 2D canvas except home
 // interiors; it asks this renderer (world.view3d) where to put labels.
@@ -34,17 +36,17 @@ const LAYOUTS = { D3: LAYOUT_D3 };
 const VIEW_W = 1920;
 const VIEW_H = 1080;
 const LOOK_KEY = 'celadune_3d_look';
-const LOOK_VERSION = 4; // bump when DEFAULT_LOOK changes; older saved settings are dropped
+const LOOK_VERSION = 5; // bump when DEFAULT_LOOK changes; older saved settings are dropped
 
 // Tunable with the F2 panel; approved numbers get copied here.
 export const DEFAULT_LOOK = {
-  pitch: 52,       // camera angle below the horizon, degrees (90 = straight down)
-  distance: 1150,  // camera distance from the player, map px
-  fov: 38,         // vertical field of view, degrees
-  height: 95,      // a person's height, map px
-  sun: 1.5,        // sunlight strength
-  ambient: 1.4,    // sky/ground light
-  shadow: 0.43,    // character shadow darkness
+  pitch: 29,       // camera angle below the horizon, degrees (90 = straight down)
+  distance: 810,   // camera distance from the player, map px
+  fov: 42,         // vertical field of view, degrees
+  height: 105,     // a person's height, map px
+  sun: 2,          // sunlight strength
+  ambient: 2,      // sky/ground light
+  shadow: 0.55,    // shadow darkness
   haze: 0.5,       // distance haze, 0-1
 };
 
@@ -70,23 +72,6 @@ function loadLook() {
 function rng(seed) {
   let s = seed >>> 0;
   return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
-}
-
-// Builds a flat-shaded triangle mesh with UVs given per vertex.
-class Builder {
-  constructor() { this.pos = []; this.uv = []; }
-  tri(a, b, c, ua, ub, uc) {
-    this.pos.push(...a, ...b, ...c);
-    this.uv.push(...ua, ...ub, ...uc);
-  }
-  quad(a, b, c, d, ua, ub, uc, ud) { this.tri(a, b, c, ua, ub, uc); this.tri(a, c, d, ua, uc, ud); }
-  geometry() {
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
-    g.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv, 2));
-    g.computeVertexNormals();
-    return g;
-  }
 }
 
 export class Render3D {
@@ -181,8 +166,39 @@ export class Render3D {
       im.onerror = () => { console.warn(`[3d] no ground picture ${L.ground}, using the painting`); resolve(); };
       im.src = L.ground;
     }));
-    await Promise.all([...grounds, ...Object.entries(manifest).map(([id, def]) => this.loadTemplate(id, def))]);
+    await Promise.all([...grounds, this.loadLayoutAssets(), ...Object.entries(manifest).map(([id, def]) => this.loadTemplate(id, def))]);
     this.ready = true;
+  }
+
+  // Models and pictures the layouts use: buildings/silo/well (one GLB each),
+  // the tree models, the crop sprite sheet.
+  async loadLayoutAssets() {
+    this.models = new Map();
+    const jobs = [];
+    const want = new Set();
+    for (const L of Object.values(LAYOUTS)) for (const p of L.props || []) want.add(p.model);
+    for (const name of want) {
+      jobs.push(this.loader.loadAsync(`assets/models/farm/${name}.glb`).then((g) => this.models.set(name, g.scene))
+        .catch((err) => console.warn(`[3d] could not load ${name}.glb`, err)));
+    }
+    const treeFiles = new Set(Object.values(LAYOUTS).map((L) => L.treeModels).filter(Boolean));
+    this.treeSets = new Map();
+    for (const f of treeFiles) {
+      jobs.push(this.loader.loadAsync(f).then((g) => this.treeSets.set(f, g.scene.children.map((node) => {
+        const parts = [];
+        node.traverse((o) => { if (o.isMesh) parts.push({ geo: o.geometry, map: o.material.map, leaves: o.material.alphaTest > 0 }); });
+        return parts;
+      }))).catch((err) => console.warn('[3d] could not load trees', err)));
+    }
+    this.cropTex = new Map();
+    for (const L of Object.values(LAYOUTS)) {
+      if (!L.crops) continue;
+      jobs.push(new THREE.TextureLoader().loadAsync(L.crops.sheet).then((t) => {
+        t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = this.renderer.capabilities.getMaxAnisotropy();
+        this.cropTex.set(L.crops.sheet, t);
+      }).catch((err) => console.warn('[3d] could not load crops', err)));
+    }
+    await Promise.all(jobs);
   }
 
   async loadTemplate(id, def) {
@@ -320,104 +336,33 @@ export class Render3D {
       new THREE.MeshBasicMaterial({ color: 0x2c3b22 }));
     group.add(skirt);
 
-    const painted = new THREE.MeshLambertMaterial({ map: tex, side: THREE.DoubleSide });
     const wood = new THREE.MeshLambertMaterial({ color: 0x765335 });
     const occluders = [];
+    const maxAniso = this.renderer.capabilities.getMaxAnisotropy();
 
-    // Buildings: walls + a pitched roof whose ridge runs north-south.
-    for (const b of L.buildings || []) {
-      const mat = painted.clone();
-      const bld = new Builder();
-      const { x0, x1, z0, z1, wall, rise } = b;
-      const o = b.overhang ?? 16;
-      const xm = (x0 + x1) / 2, top = wall + rise, slope = rise / (xm - x0);
-      const [fx0, fy0, fx1, fy1] = b.front;
-      const fW = fx1 - fx0;
-      const frontUV = (x, h) => UV(fx0 + ((x - x0) / (x1 - x0)) * fW, fy1 - (h / wall) * (fy1 - fy0));
-      // south (front) and north (back) walls
-      for (const z of [z1, z0]) {
-        bld.quad([x0, 0, z], [x1, 0, z], [x1, wall, z], [x0, wall, z],
-          frontUV(x0, 0), frontUV(x1, 0), frontUV(x1, wall), frontUV(x0, wall));
-      }
-      // side walls: a door-free strip of the front wall, repeated
-      const segW = Math.max(30, fW * 0.28);
-      const sx0 = fx0 + 4;
-      for (const x of [x0, x1]) {
-        for (let z = z0; z < z1; z += segW) {
-          const za = z, zb = Math.min(z1, z + segW), f = (zb - za) / segW;
-          const u0 = UV(sx0, fy1), u1 = UV(sx0 + segW * f, fy1), u2 = UV(sx0 + segW * f, fy0), u3 = UV(sx0, fy0);
-          bld.quad([x, 0, zb], [x, 0, za], [x, wall, za], [x, wall, zb], u0, u1, u2, u3);
-        }
-      }
-      // gable triangles over the front and back walls
-      const [gx0, gy0, gx1, gy1] = b.gable || [b.roof[0], b.roof[3] - 60, b.roof[2], b.roof[3]];
-      const gableUV = (x, h) => UV(gx0 + ((x - x0) / (x1 - x0)) * (gx1 - gx0), gy1 - ((h - wall) / rise) * (gy1 - gy0));
-      for (const z of [z1, z0]) {
-        bld.tri([x0, wall, z], [x1, wall, z], [xm, top, z], gableUV(x0, wall), gableUV(x1, wall), gableUV(xm, top));
-      }
-      // roof: the painted roof seen from above, projected straight down
-      const [rx0, ry0, rx1, ry1] = b.roof;
-      const ex0 = x0 - o, ex1 = x1 + o, ez0 = z0 - o, ez1 = z1 + o, eaveH = wall - o * slope;
-      const roofUV = (x, z) => UV(rx0 + ((x - ex0) / (ex1 - ex0)) * (rx1 - rx0), ry0 + ((z - ez0) / (ez1 - ez0)) * (ry1 - ry0));
-      bld.quad([ex0, eaveH, ez1], [xm, top, ez1], [xm, top, ez0], [ex0, eaveH, ez0],
-        roofUV(ex0, ez1), roofUV(xm, ez1), roofUV(xm, ez0), roofUV(ex0, ez0));
-      bld.quad([xm, top, ez1], [ex1, eaveH, ez1], [ex1, eaveH, ez0], [xm, top, ez0],
-        roofUV(xm, ez1), roofUV(ex1, ez1), roofUV(ex1, ez0), roofUV(xm, ez0));
-      const mesh = new THREE.Mesh(bld.geometry(), mat);
-      mesh.receiveShadow = true;
-      group.add(mesh);
-      occluders.push({ mesh, mat, x0: ex0, x1: ex1, z0: ez0, z1, height: top, fade: 1 });
-    }
-
-    // Silos: a plank cylinder and a domed roof painted with the dome from above.
-    for (const s of L.silos || []) {
-      const mat = painted.clone();
-      const bld = new Builder();
-      const N = 28;
-      const [wx0, wy0, wx1, wy1] = s.wallImg;
-      for (let i = 0; i < N; i++) {
-        const a0 = (i / N) * Math.PI * 2, a1 = ((i + 1) / N) * Math.PI * 2;
-        const p0 = [s.x + Math.cos(a0) * s.r, 0, s.z + Math.sin(a0) * s.r];
-        const p1 = [s.x + Math.cos(a1) * s.r, 0, s.z + Math.sin(a1) * s.r];
-        const t0 = (i % 4) / 4, t1 = (i % 4 + 1) / 4; // the plank strip repeats round the silo
-        const u = (t) => wx0 + t * (wx1 - wx0);
-        bld.quad(p0, p1, [p1[0], s.wall, p1[2]], [p0[0], s.wall, p0[2]],
-          UV(u(t0), wy1), UV(u(t1), wy1), UV(u(t1), wy0), UV(u(t0), wy0));
-      }
-      const [dcx, dcy, dr] = s.dome;
-      const R = s.r * 1.06, rings = 6;
-      const domeUV = (x, z) => UV(dcx + ((x - s.x) / R) * dr, dcy + ((z - s.z) / R) * dr);
-      for (let j = 0; j < rings; j++) {
-        const t0 = j / rings, t1 = (j + 1) / rings;
-        const r0 = R * Math.cos(t0 * Math.PI / 2), r1 = R * Math.cos(t1 * Math.PI / 2);
-        const h0 = s.wall + s.rise * Math.sin(t0 * Math.PI / 2), h1 = s.wall + s.rise * Math.sin(t1 * Math.PI / 2);
-        for (let i = 0; i < N; i++) {
-          const a0 = (i / N) * Math.PI * 2, a1 = ((i + 1) / N) * Math.PI * 2;
-          const P = (r, hh, a) => [s.x + Math.cos(a) * r, hh, s.z + Math.sin(a) * r];
-          const A = P(r0, h0, a0), B = P(r0, h0, a1), C = P(r1, h1, a1), D = P(r1, h1, a0);
-          bld.quad(A, B, C, D, domeUV(A[0], A[2]), domeUV(B[0], B[2]), domeUV(C[0], C[2]), domeUV(D[0], D[2]));
-        }
-      }
-      const mesh = new THREE.Mesh(bld.geometry(), mat);
-      group.add(mesh);
-      occluders.push({ mesh, mat, x0: s.x - R, x1: s.x + R, z0: s.z - R, z1: s.z + R, height: s.wall + s.rise, fade: 1 });
-    }
-
-    // Wells: stone ring, water, two posts, a crossbeam and a rope roller.
-    for (const w of L.wells || []) {
-      const stone = new THREE.MeshLambertMaterial({ color: 0x8b8476 });
-      const ring = new THREE.Mesh(new THREE.CylinderGeometry(w.r, w.r * 1.05, w.wall, 20, 1, true).translate(w.x, w.wall / 2, w.z), stone);
-      const rim = new THREE.Mesh(new THREE.RingGeometry(w.r * 0.72, w.r, 20).rotateX(-Math.PI / 2).translate(w.x, w.wall, w.z), stone);
-      const water = new THREE.Mesh(new THREE.CircleGeometry(w.r * 0.74, 20).rotateX(-Math.PI / 2).translate(w.x, w.wall * 0.55, w.z),
-        new THREE.MeshLambertMaterial({ color: 0x23404a }));
-      group.add(ring, rim, water);
-      const parts = [];
-      for (const [px, pz] of w.posts) parts.push(new THREE.BoxGeometry(9, w.postH, 9).translate(px, w.postH / 2, pz));
-      const [a, b] = w.posts;
-      const span = Math.hypot(b[0] - a[0], b[1] - a[1]);
-      parts.push(new THREE.BoxGeometry(span + 16, 8, 8).translate((a[0] + b[0]) / 2, w.postH - 6, (a[1] + b[1]) / 2));
-      parts.push(new THREE.CylinderGeometry(6, 6, span - 14, 10).rotateZ(Math.PI / 2).translate((a[0] + b[0]) / 2, w.postH - 26, (a[1] + b[1]) / 2));
-      group.add(new THREE.Mesh(mergeGeometries(parts.map((g) => g.toNonIndexed())), wood));
+    // Buildings, the silo and the well: one model each (assets/models/farm/,
+    // made from Danny's turnaround sheets by tools/models/farm/build_props.py).
+    // Their doors face south unless `rot` turns them.
+    for (const p of L.props || []) {
+      const src = this.models.get(p.model);
+      if (!src) continue;
+      const obj = src.clone(true);
+      const mats = [];
+      obj.traverse((o) => {
+        if (!o.isMesh) return;
+        const map = o.material.map;
+        if (map) map.anisotropy = maxAniso;
+        o.material = new THREE.MeshLambertMaterial({ map });
+        mats.push(o.material);
+        o.castShadow = true; o.receiveShadow = true;
+      });
+      const sc = p.scale ?? 1;
+      obj.scale.setScalar(sc);
+      obj.rotation.y = THREE.MathUtils.degToRad(p.rot ?? 0);
+      obj.position.set(p.x, 0, p.z);
+      group.add(obj);
+      const box = new THREE.Box3().setFromObject(obj);
+      occluders.push({ mats, x0: box.min.x, x1: box.max.x, z0: box.min.z, z1: box.max.z, height: box.max.y, fade: 1 });
     }
 
     // Fences: posts every ~60 px with two rails.
@@ -430,11 +375,11 @@ export class Render3D {
         for (let i = 0; i <= n; i++) {
           const t = i / n, px = ax + (bx - ax) * t, pz = az + (bz - az) * t;
           const corner = i === 0 || i === n;
-          const s = corner ? 12 : 9, h = corner ? 54 : 46;
+          const s = corner ? 12 : 9, h = corner ? 58 : 50;
           parts.push(new THREE.BoxGeometry(s, h, s).translate(px, h / 2, pz));
         }
-        for (const y of [18, 37]) {
-          parts.push(new THREE.BoxGeometry(len, 5, 5).rotateY(-ang).translate((ax + bx) / 2, y, (az + bz) / 2));
+        for (const y of [20, 40]) {
+          parts.push(new THREE.BoxGeometry(len, 6, 5).rotateY(-ang).translate((ax + bx) / 2, y, (az + bz) / 2));
         }
       };
       for (const f of L.fences || []) {
@@ -443,52 +388,78 @@ export class Render3D {
           : f.line;
         for (let i = 0; i < pts.length - 1; i++) segment(pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1]);
       }
-      if (parts.length) group.add(new THREE.Mesh(mergeGeometries(parts.map((g) => g.toNonIndexed())), wood));
+      if (parts.length) {
+        const fence = new THREE.Mesh(mergeGeometries(parts.map((g) => g.toNonIndexed())), wood);
+        fence.castShadow = true; fence.receiveShadow = true;
+        group.add(fence);
+      }
     }
 
-    // Corn: rows of tall stalks with leaves.
-    if (L.corn) {
-      const c = L.corn, rand = rng(11);
-      const stalks = [];
-      for (let x = c.x0; x <= c.x1; x += c.row) {
-        for (let z = c.z0; z <= c.z1; z += c.step) {
-          const h = c.height * (0.8 + rand() * 0.35);
-          const px = x + (rand() - 0.5) * 14, pz = z + (rand() - 0.5) * 18;
-          const parts = [new THREE.CylinderGeometry(2.2, 3, h, 5).translate(0, h / 2, 0)];
-          for (let k = 0; k < 4; k++) {
-            parts.push(new THREE.ConeGeometry(4, h * 0.42, 3).scale(1, 1, 0.25)
-              .rotateZ(0.95 + rand() * 0.4).rotateY(k * 1.6 + rand()).translate(0, h * (0.3 + k * 0.15), 0));
+    // Crops: flat pictures standing in rows on the painted furrows, leaning
+    // back toward the camera like the character sprites (2D on purpose: they
+    // match the painted art better than any free vegetable models).
+    const crops = [];
+    if (L.crops && this.cropTex.has(L.crops.sheet)) {
+      const tex = this.cropTex.get(L.crops.sheet);
+      const rand = rng(17);
+      const byType = new Map();
+      for (const f of L.crops.fields) {
+        const t = L.crops.types[f.crop];
+        const [x0, z0, x1, z1] = f.rect;
+        for (let x = f.x0; x < x1 - 15; x += f.period) {
+          if (x < x0 + 15) continue;
+          for (let z = z0 + t.step * 0.6; z < z1 - 8; z += t.step) {
+            if (!byType.has(f.crop)) byType.set(f.crop, []);
+            byType.get(f.crop).push([x + (rand() - 0.5) * 10, z + (rand() - 0.5) * 12, 0.85 + rand() * 0.3, rand() < 0.5 ? -1 : 1]);
           }
-          parts.push(new THREE.ConeGeometry(3.5, 12, 4).translate(0, h + 5, 0)); // tassel
-          stalks.push(mergeGeometries(parts.map((g) => g.toNonIndexed())).rotateY(rand() * 6).translate(px, 0, pz));
         }
       }
-      group.add(new THREE.Mesh(mergeGeometries(stalks), new THREE.MeshLambertMaterial({ color: 0x80983c })));
-    }
-
-    // Trees: a trunk and a lumpy crown painted with the canopy above it.
-    if (L.trees?.length) {
-      const rand = rng(5);
-      const crowns = [], trunks = [];
-      for (const [tx, tz, tr] of L.trees) {
-        const trunkH = tr * (0.65 + rand() * 0.35);
-        const crown = new THREE.IcosahedronGeometry(1, 2);
-        const p = crown.attributes.position;
-        for (let i = 0; i < p.count; i++) {
-          const k = 1 + (rand() - 0.5) * 0.22;
-          p.setXYZ(i, tx + p.getX(i) * tr * k, trunkH + tr * 0.55 + p.getY(i) * tr * 0.78 * k, tz + p.getZ(i) * tr * k);
-        }
-        crown.computeVertexNormals();
-        const uv = crown.attributes.uv;
-        for (let i = 0; i < p.count; i++) uv.setXY(i, ...UV((p.getX(i) / W) * IW, (p.getZ(i) / H) * IH));
-        crowns.push(crown);
-        trunks.push(new THREE.CylinderGeometry(tr * 0.09, tr * 0.13, trunkH + tr * 0.4, 6).translate(tx, (trunkH + tr * 0.4) / 2, tz).toNonIndexed());
+      for (const [name, list] of byType) {
+        const t = L.crops.types[name];
+        const [u0, v0, u1, v1] = t.uv;                 // image fractions, v down
+        const geo = new THREE.PlaneGeometry(t.h * t.aspect, t.h).translate(0, t.h / 2, 0);
+        const uv = geo.attributes.uv;
+        for (let i = 0; i < uv.count; i++) uv.setXY(i, u0 + uv.getX(i) * (u1 - u0), (1 - v1) + uv.getY(i) * (v1 - v0));
+        const mat = new THREE.MeshBasicMaterial({ map: tex, alphaTest: 0.5, side: THREE.DoubleSide, color: 0xe8e8e8 });
+        const mesh = new THREE.InstancedMesh(geo, mat, list.length);
+        const m = new THREE.Matrix4(), q = new THREE.Quaternion(), sv = new THREE.Vector3(), pv = new THREE.Vector3();
+        list.forEach(([x, z, k, flip], i) => mesh.setMatrixAt(i, m.compose(pv.set(x, 0, z), q, sv.set(k * flip, k, k))));
+        mesh.castShadow = true;
+        mesh.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: tex, alphaTest: 0.5 });
+        mesh.frustumCulled = false;
+        group.add(mesh);
+        crops.push({ mesh, lean: 0 });
       }
-      group.add(new THREE.Mesh(mergeGeometries(crowns), new THREE.MeshLambertMaterial({ map: tex })));
-      group.add(new THREE.Mesh(mergeGeometries(trunks), new THREE.MeshLambertMaterial({ color: 0x4a3524 })));
     }
 
-    const layout = { group, occluders, W, H, sun: L.sun || { azimuth: -35, elevation: 42 }, sky: L.sky };
+    // Trees: models made with EZ-Tree (MIT, Daniel Greenheck), wearing bark
+    // and leaf clusters cut from Danny's tree sheets
+    // (tools/models/farm/gen_trees.mjs). [x, y, variant, scale, turn°]
+    const treeSet = L.treeModels && this.treeSets.get(L.treeModels);
+    if (treeSet && L.trees?.length) {
+      const byVar = new Map();
+      for (const t of L.trees) { if (!byVar.has(t[2])) byVar.set(t[2], []); byVar.get(t[2]).push(t); }
+      for (const [v, list] of byVar) {
+        for (const part of treeSet[v % treeSet.length]) {
+          if (part.map) part.map.anisotropy = maxAniso;
+          // Leaf cards face the camera and are unlit (the canopy art is
+          // already painted with light), like the crops and the characters.
+          const mat = part.leaves
+            ? new THREE.MeshBasicMaterial({ map: part.map, alphaTest: 0.5, side: THREE.DoubleSide, color: 0xdedede })
+            : new THREE.MeshLambertMaterial({ map: part.map });
+          const mesh = new THREE.InstancedMesh(part.geo, mat, list.length);
+          const m = new THREE.Matrix4(), q = new THREE.Quaternion(), sv = new THREE.Vector3(), pv = new THREE.Vector3();
+          // no turning (the cards must keep facing the camera): odd `turn`s mirror the tree instead
+          list.forEach(([x, z, , k, r], i) => mesh.setMatrixAt(i, m.compose(pv.set(x, 0, z), q, sv.set(r % 2 ? -k : k, k, k))));
+          mesh.castShadow = true;
+          mesh.receiveShadow = !part.leaves;
+          if (part.leaves) mesh.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: part.map, alphaTest: 0.5 });
+          group.add(mesh);
+        }
+      }
+    }
+
+    const layout = { group, occluders, crops, W, H, sun: L.sun || { azimuth: -35, elevation: 42 }, sky: L.sky };
     this.layouts.set(world.scene.id, layout);
     return layout;
   }
@@ -607,11 +578,23 @@ export class Render3D {
       this.target = null;
       this.setSky(layout.sky);
     }
+    this.updateCrops(layout);
     this.updateCharacters(world, dt, layout.group);
     this.updateCamera(world, dt);
     this.updateOccluders(world, dt);
     this.updateLights();
     this.renderer.render(this.scene, this.camera);
+  }
+
+  // Crops lean back toward the camera by the same share of the camera angle
+  // as the character sprites; redone only when the angle changes (F2 panel).
+  updateCrops(layout) {
+    const want = -THREE.MathUtils.degToRad(this.look.pitch) * 0.45;
+    for (const c of layout.crops) {
+      if (Math.abs(c.lean - want) < 1e-4) continue;
+      c.mesh.geometry.rotateX(want - c.lean);
+      c.lean = want;
+    }
   }
 
   updateCamera(world, dt) {
@@ -629,10 +612,13 @@ export class Render3D {
     const near = back - h / Math.tan(Math.min(Math.PI / 2 - 0.01, pitch + half));
     const side = D * Math.tan(half) * (VIEW_W / VIEW_H) * 0.8;
     const p = world.player;
+    // At a low camera angle the view reaches the horizon, so the top margin
+    // is capped (the haze and the trees hide the map's far edge anyway).
+    const top = Math.min(far * 0.75, D * 0.5);
     const want = new THREE.Vector3(
       THREE.MathUtils.clamp(p.x, Math.min(side, lay.W / 2), Math.max(lay.W - side, lay.W / 2)),
       0,
-      THREE.MathUtils.clamp(p.y, Math.min(far * 0.75, lay.H / 2), Math.max(lay.H - near * 0.9, lay.H / 2)),
+      THREE.MathUtils.clamp(p.y, Math.min(top, lay.H / 2), Math.max(lay.H - near * 0.9, lay.H / 2)),
     );
     if (!this.target) this.target = want.clone();
     else this.target.lerp(want, 1 - Math.exp(-dt * 7));
@@ -652,6 +638,10 @@ export class Render3D {
     const p = world.player;
     const v = new THREE.Vector3();
     const body = [0.15, 0.5, 0.85].map((k) => v.set(p.x, this.look.height * k, p.y).project(this.camera).clone());
+    // ...and a little room either side of the player, so a roof right next
+    // to them in the foreground fades too instead of filling the screen.
+    const mid = body[1];
+    body.push(new THREE.Vector3(mid.x - 0.22, mid.y, mid.z), new THREE.Vector3(mid.x + 0.22, mid.y, mid.z));
     for (const o of this.current.occluders) {
       let hides = false;
       if (p.y < o.z1 - 5) {
@@ -665,9 +655,7 @@ export class Render3D {
       const want = hides ? 0.3 : 1;
       o.fade += (want - o.fade) * Math.min(1, dt * 8);
       const faded = o.fade < 0.995;
-      o.mat.transparent = faded;
-      o.mat.opacity = o.fade;
-      o.mat.depthWrite = !faded;
+      for (const m of o.mats) { m.transparent = faded; m.opacity = o.fade; m.depthWrite = !faded; }
     }
   }
 

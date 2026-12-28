@@ -1,99 +1,232 @@
-// D3 (the farm) in 3D: the layout the 2.5D renderer (js/render3d.js) builds.
-// Prototype, 2026-12-19. Only used with ?3d in the address.
+// D3 (the farm) in 3D: the layout the 2.5D renderer (js/render3d.js) builds,
+// plus the 3D farm's own version of the D3 scene (applySceneOverrides).
+// Only used with ?3d in the address.
 //
-// Units are map pixels (the same x/y as d3.js, x east, y south); heights are
-// in map pixels too (a person is ~66 tall). Every textured surface takes its
-// picture from D3_Background.jpg itself, so the 3D farm looks like the
-// painting:
-//   roof:  the painted roof as seen from above, [x0, y0, x1, y1] in the image
-//   front: the painted south wall (the strip the painting shows under the roof)
-//   gable: optional painted triangle above the front wall
-// Buildings stand on their collision footprints, so walls line up with where
-// the player can and can't walk. Collision itself is unchanged (d3.js).
+// 2026-12-28 (Danny): the farm was redone from his asset pack
+// (Celadune_D3_Revised_Assets): a new painted terrain (crossroads, eight
+// fields) with 3D buildings, silo and well made from his turnaround sheets,
+// trees made with EZ-Tree wearing his bark and leaf art, and his crops as 2D
+// pictures standing in the furrows. There is no collision map any more:
+// every object below is solid (obstacles are made from it in
+// applySceneOverrides). The normal 2D game's D3 (d3.js) is untouched.
+//
+// Units are map pixels (x east, y south; 3D z = map y). Heights are map
+// pixels too (a person is ~105 tall).
 
-export default {
-  // The ground in 3D: the painting with the painted silo and well removed
-  // (their 3D versions stand there instead). Made from D3_Background.jpg by
-  // copying nearby grass over them (2026-12-19); redo it if the art changes.
-  ground: 'assets/images/D3_Ground3D.jpg',
+// Footprints of the farm models [x0, z0, x1, z1] around their centre, at
+// scale 1, as written by tools/models/farm/build_props.py.
+const FOOT = {
+  farmhouse: [-258, -126, 258, 126],
+  house: [-189, -216, 189, 216],
+  cottage: [-132, -185, 132, 185],
+  hut: [-119, -216, 119, 216],
+  barn: [-178, -246, 178, 246],
+  stable: [-269, -135, 269, 135],
+  silo: [-109, -109, 109, 109],
+  well: [-61, -61, 61, 61],
+};
 
-  // The camera looks north. Characters' shadows fall to the bottom right of
-  // the screen (south-east), so the sun sits north-west (Danny, 2026-12-19).
-  // The 3D buildings and trees don't cast shadows (the painting already has
-  // theirs), only the characters do.
-  sun: { azimuth: -35, elevation: 42 },
-  // Blue sky (Danny, 2026-12-28): zenith at the top of the dome, a pale
-  // horizon the far ground fades into.
+const LAYOUT = {
+  sun: { azimuth: -35, elevation: 42 },  // north-west: shadows fall to the bottom right
   sky: { zenith: 0x2f6fc4, horizon: 0x9fcbee },
 
-  buildings: [
-    { id: 'farmhouse', x0: 1320, x1: 1600, z0: 745, z1: 1105, wall: 105, rise: 150, overhang: 22,
-      roof: [1295, 725, 1625, 1050], front: [1320, 1030, 1600, 1110], gable: [1330, 900, 1590, 990] },
-    { id: 'tuckwell', x0: 718, x1: 862, z0: 1205, z1: 1452, wall: 72, rise: 100, overhang: 14,
-      roof: [703, 1185, 877, 1425], front: [715, 1400, 870, 1452] },
-    { id: 'brenna', x0: 975, x1: 1125, z0: 1205, z1: 1452, wall: 72, rise: 100, overhang: 14,
-      roof: [960, 1185, 1140, 1425], front: [970, 1400, 1130, 1452] },
-    { id: 'your_house', x0: 1805, x1: 2035, z0: 1135, z1: 1468, wall: 95, rise: 140, overhang: 18,
-      roof: [1785, 1115, 2050, 1395], front: [1805, 1395, 2040, 1470], gable: [1805, 1330, 2040, 1398] },
-    { id: 'barn', x0: 1470, x1: 1800, z0: 2215, z1: 2650, wall: 115, rise: 160, overhang: 16,
-      roof: [1455, 2200, 1815, 2575], front: [1470, 2550, 1800, 2650] },
+  // Doors face south (toward the camera). x/z = centre of the footprint.
+  props: [
+    { id: 'farmhouse', model: 'farmhouse', x: 1465, z: 600 },          // Mirelle's farmhouse, top of the north path
+    { id: 'tuckwell', model: 'cottage', x: 1285, z: 1305, scale: 0.88 },  // west of the north path
+    { id: 'brenna', model: 'hut', x: 1662, z: 1263, scale: 0.95 },        // east of the north path
+    { id: 'your_house', model: 'house', x: 2790, z: 1270, scale: 0.85 },  // by the road east
+    { id: 'barn', model: 'barn', x: 1850, z: 2300 },                   // Old Barn, below Gaffer's pen
+    { id: 'stable', model: 'stable', x: 2255, z: 330 },
+    { id: 'silo', model: 'silo', x: 1390, z: 2150 },
+    { id: 'well', model: 'well', x: 700, z: 1300 },
   ],
 
-  silos: [
-    // dome = painted dome circle (centre x, y, radius); wall = a painted strip of planks
-    { id: 'silo', x: 1922, z: 2138, r: 88, wall: 150, rise: 58, dome: [1922, 2093, 92], wallImg: [1845, 2158, 1895, 2212] },
-  ],
-
-  wells: [
-    { id: 'well', x: 558, z: 1428, r: 42, wall: 38, posts: [[512, 1428], [604, 1428]], postH: 108 },
-  ],
-
-  // Fences: closed rectangles [x0, y0, x1, y1], or open polylines. Posts
-  // every ~60 px, two rails.
+  // Gaffer's pen, round the red dirt plot.
   fences: [
-    { rect: [350, 535, 1076, 1090] },
-    { rect: [1904, 530, 2606, 1090] },
-    { rect: [2146, 1162, 2608, 1354] },
-    { rect: [216, 1676, 1232, 2566] },
-    { rect: [1206, 1232, 1394, 1450] },
-    { rect: [1545, 1245, 1752, 1440] },
-    { rect: [1675, 1625, 1958, 1965] },
-    { line: [[1268, 1075], [1268, 693], [1680, 693], [1680, 1075]] },
+    { rect: [1685, 1655, 1960, 1985] },
   ],
 
-  // Tall corn in the south-east field (rows run north-south).
-  corn: { x0: 2100, x1: 2680, z0: 1620, z1: 2545, row: 72, step: 46, height: 96 },
+  // Crops on the painted fields: rows on the furrows (x0 = first ridge,
+  // period = ridge spacing, measured from the terrain), a plant every `step`.
+  crops: {
+    sheet: 'assets/models/farm/crops.png',
+    types: {
+      potato: { h: 60, step: 70, aspect: 1.127, uv: [0.2539, 0.2083, 0.4961, 0.4948] },
+      onion: { h: 55, step: 55, aspect: 1.138, uv: [0.7539, 0.2109, 0.9961, 0.4948] },
+      cabbage: { h: 50, step: 80, aspect: 1.669, uv: [0.5039, 0.3021, 0.7451, 0.4948] },
+      beet: { h: 50, step: 65, aspect: 1.385, uv: [0.0039, 0.2617, 0.2461, 0.4948] },
+      pea: { h: 120, step: 72, aspect: 0.665, uv: [0.2539, 0.5091, 0.4961, 0.9948] },
+      tomato: { h: 95, step: 85, aspect: 0.939, uv: [0.7539, 0.6510, 0.9961, 0.9948] },
+      pumpkin: { h: 55, step: 85, aspect: 1.434, uv: [0.5039, 0.7695, 0.7461, 0.9948] },
+      corn: { h: 125, step: 60, aspect: 0.732, uv: [0.0039, 0.5534, 0.2461, 0.9948] },
+    },
+    fields: [
+      { crop: 'potato', rect: [355, 570, 712, 1100], x0: 408, period: 96.4 },
+      { crop: 'onion', rect: [712, 570, 1070, 1100], x0: 408, period: 96.4 },
+      { crop: 'cabbage', rect: [1905, 570, 2255, 1100], x0: 1951, period: 94.3 },
+      { crop: 'beet', rect: [2255, 570, 2605, 1100], x0: 1951, period: 94.3 },
+      { crop: 'pea', rect: [2160, 1185, 2605, 1360], x0: 2226, period: 81 },
+      { crop: 'tomato', rect: [220, 1695, 725, 2585], x0: 278, period: 97 },
+      { crop: 'pumpkin', rect: [725, 1695, 1230, 2585], x0: 278, period: 97 },
+      { crop: 'corn', rect: [2065, 1625, 2710, 2585], x0: 2132, period: 86.4 },
+    ],
+  },
 
-  // Trees [x, y, crown radius], found by script (2026-12-19): dark canopy in
-  // the painting's forest borders, only where d3.js already blocks movement.
-  // Each crown is textured with the painting above it, so the forest still
-  // looks like the art from above.
+  treeModels: 'assets/models/farm/trees.glb',
+  // [x, y, variant (0-5), scale, mirror (odd = mirrored)]
   trees: [
-    [770,2,83], [1042,6,85], [2642,6,95], [1346,10,102], [1518,10,96], [2178,10,100], [2506,18,82], [306,22,99], [1738,22,103], [2006,22,90],
-    [2398,22,84], [2982,22,94], [2286,30,75], [1630,38,71], [154,42,90], [1850,42,73], [2754,46,81], [458,50,86], [2870,50,89], [14,54,73],
-    [630,54,100], [1434,74,71], [902,82,104], [1210,90,104], [1570,106,70], [2074,110,71], [1086,114,95], [1954,114,75], [782,126,79], [1346,126,79],
-    [2542,126,86], [2994,126,70], [550,130,70], [2810,134,74], [382,138,71], [2270,142,96], [22,146,70], [278,158,91], [2414,158,73], [2674,158,91],
-    [1846,162,89], [634,166,73], [134,170,70], [1474,178,101], [2146,186,95], [478,194,77], [1734,202,97], [2942,206,74], [1178,210,71], [1974,214,83],
-    [2766,222,74], [834,226,89], [1574,226,75], [386,230,74], [946,230,74], [1286,230,104], [54,234,76], [2346,242,76], [202,250,80], [2550,250,84],
-    [2858,250,70], [1062,254,96], [1398,262,74], [2238,262,83], [558,266,80], [682,266,87], [1826,266,78], [2430,294,78], [2974,302,75], [1486,306,71],
-    [2710,310,71], [418,330,74], [802,338,95], [58,346,70], [1690,346,78], [1930,346,88], [1270,350,75], [246,354,98], [2326,354,104], [554,362,72],
-    [926,362,73], [1026,366,80], [2858,370,89], [1158,378,103], [1374,378,97], [1790,382,93], [1566,386,84], [2198,386,72], [698,406,80], [2610,406,91],
-    [338,414,72], [2010,418,76], [2110,418,73], [2978,426,87], [2482,438,100], [1250,442,74], [1882,442,78], [194,458,88], [1062,462,70], [2718,462,84],
-    [1466,466,80], [2246,466,77], [2366,466,84], [2882,474,74], [58,486,97], [2998,550,85], [2826,570,93], [2710,582,81], [142,586,84], [34,646,87],
-    [2746,670,70], [2986,690,88], [2858,702,101], [134,714,77], [2758,774,86], [22,786,79], [2990,862,96], [70,878,70], [2870,886,90], [178,898,99],
-    [2718,958,90], [58,986,96], [2822,990,70], [2930,994,97], [138,1062,77], [2886,1122,91], [2990,1134,76], [62,1146,97], [142,1282,81], [18,1298,91],
-    [2966,1314,70], [2942,1406,73], [2966,1654,73], [2702,1666,79], [170,1678,104], [2910,1754,84], [2998,1794,71], [210,1798,73], [2710,1830,101], [58,1834,101],
-    [210,1902,82], [50,1950,81], [2998,1962,72], [2706,1982,71], [42,2046,70], [2814,2062,74], [210,2066,103], [2938,2070,103], [2710,2078,82], [78,2146,94],
-    [2854,2170,104], [2990,2250,88], [210,2254,71], [42,2274,104], [2714,2274,81], [2886,2286,86], [118,2382,97], [2822,2386,79], [2994,2402,94], [2718,2410,78],
-    [210,2450,84], [38,2474,94], [2870,2482,79], [2702,2510,78], [2974,2530,84], [2798,2554,76], [1494,2574,100], [190,2594,95], [2110,2622,82], [2454,2622,73],
-    [34,2626,104], [330,2626,87], [622,2626,73], [982,2626,87], [2354,2630,70], [2870,2630,87], [486,2634,90], [870,2634,87], [2006,2638,72], [2550,2638,82],
-    [722,2642,85], [1118,2646,83], [2722,2650,98], [1270,2654,86], [1482,2682,70], [1918,2682,78], [2254,2682,77], [2966,2686,90], [402,2698,71], [1378,2702,99],
-    [2158,2714,80], [1678,2718,72], [610,2722,71], [298,2726,81], [798,2726,96], [1574,2734,95], [2418,2734,94], [186,2746,97], [2026,2746,94], [498,2754,101],
-    [1850,2758,85], [2874,2758,72], [942,2762,72], [2642,2766,92], [50,2770,97], [1218,2778,72], [2530,2782,73], [370,2798,75], [2194,2802,71], [1742,2810,99],
-    [1946,2810,70], [2954,2810,78], [666,2814,74], [1470,2822,84], [2790,2826,92], [762,2834,71], [1314,2834,94], [1134,2842,90], [2278,2866,86], [898,2870,74],
-    [1022,2870,80], [2022,2870,73], [2126,2878,85], [2682,2878,86], [190,2886,98], [590,2886,75], [2550,2890,88], [354,2894,75], [1230,2898,70], [1402,2902,74],
-    [1582,2902,102], [1934,2902,70], [478,2906,101], [2414,2914,71], [2942,2918,76], [810,2922,79], [1726,2926,78], [686,2938,95], [22,2950,75], [1074,2962,70],
-    [1838,2962,92], [1306,2970,72], [2818,2970,93], [282,2978,92], [946,2978,93], [1190,2982,75], [142,2986,78], [586,2986,73], [2026,2986,83], [2354,2986,78],
-    [2698,2986,76], [2594,2990,77], [414,2994,71], [1446,2994,75], [1642,2994,72], [2246,2994,78], [2130,2998,70], [2490,2998,72], [2998,2998,71],
+    [67, 571, 4, 0.98, 152], [2782, -49, 4, 0.98, 135], [2806, 2686, 5, 1.12, 346], [407, -26, 2, 1.1, 322], [450, 1300, 0, 0.99, 309], [2765, 606, 3, 1.08, 272], [238, 71, 4, 1.05, 136], [74, 1126, 2, 0.91, 123],
+    [-89, 2922, 2, 1.05, 278], [2983, -84, 4, 0.88, 80], [2915, 740, 5, 0.96, 194], [2998, 3001, 2, 0.92, 357], [1150, 330, 2, 1.14, 167], [870, 281, 4, 1.02, 291], [846, 31, 4, 1.01, 296], [-25, 377, 1, 0.96, 186],
+    [3004, 2232, 0, 1.09, 208], [1564, 19, 1, 1.08, 137], [110, 2916, 2, 1.07, 320], [579, -29, 1, 1.02, 68], [2933, 229, 3, 1.07, 59], [1713, -27, 1, 0.96, 83], [60, 2173, 1, 0.87, 230], [2011, -12, 4, 0.92, 57],
+    [7, -43, 0, 0.96, 285], [2782, 2386, 4, 1.02, 276], [1150, 23, 5, 1.08, 213], [2617, 19, 4, 0.97, 78], [1648, 186, 1, 1.0, 26], [2903, 454, 2, 1.07, 178], [530, 179, 0, 0.9, 129], [1428, 289, 1, 0.95, 312],
+    [62, 133, 5, 0.86, 4], [74, 823, 1, 0.91, 344], [170, 1326, 2, 0.86, 47], [247, 1113, 2, 0.91, 8], [3020, 2624, 1, 1.13, 183], [236, 887, 4, 0.91, 219], [36, 2648, 5, 1.16, 211], [57, 2498, 4, 0.92, 37],
+    [1019, 207, 5, 1.16, 51], [2405, -8, 0, 0.96, 119], [2653, 288, 5, 1.2, 135], [22, 1898, 5, 1.06, 276], [2975, 590, 2, 1.03, 95], [309, 269, 0, 1.1, 93], [2784, 874, 4, 1.0, 261], [2239, -28, 0, 0.91, 97],
+    [150, 1737, 1, 1.01, 200], [2904, 2514, 5, 0.95, 152], [219, 529, 5, 1.09, 136], [2998, 2037, 0, 1.13, 339], [3015, 867, 1, 0.9, 21], [16, 1306, 4, 1.09, 285], [2983, 2386, 1, 0.94, 273],
   ],
 };
+
+// ------------------------------------------------- the 3D farm's game data --
+
+// Solid things -> obstacles (axis-aligned rects, as world.js expects).
+function obstacles(L) {
+  const out = [];
+  for (const p of L.props) {
+    const f = FOOT[p.model], s = p.scale ?? 1;
+    // the well's posts stick out past the stone ring
+    const extra = p.model === 'well' ? 20 : 0;
+    out.push({ x: p.x + f[0] * s - extra, y: p.z + f[1] * s, w: (f[2] - f[0]) * s + extra * 2, h: (f[3] - f[1]) * s, note: p.id });
+  }
+  for (const f of L.crops.fields) {
+    const [x0, z0, x1, z1] = f.rect;
+    out.push({ x: x0, y: z0, w: x1 - x0, h: z1 - z0, note: f.crop });
+  }
+  for (const f of L.fences) {
+    const [x0, z0, x1, z1] = f.rect, t = 14;
+    out.push({ x: x0 - t / 2, y: z0 - t / 2, w: x1 - x0 + t, h: t, note: 'fence' });
+    out.push({ x: x0 - t / 2, y: z1 - t / 2, w: x1 - x0 + t, h: t, note: 'fence' });
+    out.push({ x: x0 - t / 2, y: z0, w: t, h: z1 - z0, note: 'fence' });
+    out.push({ x: x1 - t / 2, y: z0, w: t, h: z1 - z0, note: 'fence' });
+  }
+  for (const [x, z, , k] of L.trees) {
+    const r = 26 * k;                                  // trunk
+    out.push({ x: x - r, y: z - r, w: r * 2, h: r * 2, note: 'tree' });
+  }
+  return out;
+}
+
+// Doors sit just in front of each building's south wall; NPCs step out to
+// `approach`, a little further out, so they never spawn touching the wall.
+const DOORS = {
+  mirelle: { door: { x: 1465, y: 750 }, approach: { x: 1465, y: 790 } },
+  tuckwell: { door: { x: 1285, y: 1492 }, approach: { x: 1285, y: 1535 } },
+  brenna: { door: { x: 1662, y: 1492 }, approach: { x: 1662, y: 1535 } },
+  your_house: { door: { x: 2790, y: 1478 } },
+};
+
+// The farm's game data in 3D: replaces the matching parts of d3.js's scene.
+// main.js calls this before any World is made, only with ?3d.
+export function applySceneOverrides(scene) {
+  const L = LAYOUT;
+  scene.background = 'assets/images/D3_Terrain3D.jpg';
+  scene.spawn = { x: 1530, y: 1525 };
+  scene.travel = { ...scene.travel, x: 1530, y: 1525 };
+  scene.obstacles = obstacles(L);
+  scene.entrances = [];
+  scene.smoke = [];
+  scene.fires = [];
+  scene.buildings = [
+    { label: 'Mirelle’s Farmhouse', x: 1465, y: 750, r: 266, door: DOORS.mirelle.door },
+    { label: 'Tuckwell’s House', x: 1285, y: 1492, r: 204, door: DOORS.tuckwell.door },
+    { label: 'Brenna’s House', x: 1662, y: 1492, r: 204, door: DOORS.brenna.door },
+    { label: 'Your House', x: 2790, y: 1478, r: 204, door: DOORS.your_house.door },
+    { label: 'Old Barn', x: 1850, y: 2570, r: 266 },
+  ];
+  const at = (id, patch) => { const it = scene.interactables.find((i) => i.id === id); if (it) Object.assign(it, patch); };
+  at('d3_chestnut_1', { x: 1000, y: 1380 });
+  at('shiny-field-north', { x: 900, y: 420 });
+  at('well', { x: 700, y: 1370, range: 170 });
+  at('silo-wheat', { x: 1390, y: 2285, range: 170 });
+  at('d3_cornfield', { x: 2390, y: 1600, range: 260 });
+  const barn = scene.battles.find((b) => b.id === 'old_barn_rats');
+  if (barn) barn.door = { x: 1850, y: 2570 };
+
+  const npc = (id, patch) => {
+    const n = scene.npcs.find((m) => m.id === id);
+    if (!n) return;
+    const { home, ...rest } = patch;
+    Object.assign(n, rest);
+    if (home) n.home = { ...n.home, ...home };
+  };
+  npc('mirelle', {
+    x: 1465, y: 750, home: DOORS.mirelle,
+    // Rest at home, check the Old Barn, draw water at the well, home again.
+    routine: [
+      { do: 'wait', s: 10 },
+      { do: 'leaveHome' },
+      { do: 'goto', x: 1465, y: 1530 },
+      { do: 'goto', x: 1600, y: 1560 },
+      { do: 'goto', x: 1600, y: 2610 },
+      { do: 'goto', x: 1850, y: 2610 },   // Old Barn door
+      { do: 'goto', x: 1600, y: 2610 },
+      { do: 'goto', x: 1600, y: 1560 },
+      { do: 'goto', x: 760, y: 1530 },
+      { do: 'goto', x: 700, y: 1415 },    // the well
+      { do: 'goto', x: 760, y: 1530 },
+      { do: 'goto', x: 1465, y: 1530 },
+      { do: 'goHome' },
+    ],
+  });
+  npc('tuckwell', {
+    x: 1120, y: 1180, home: DOORS.tuckwell,
+    // Walks the fields: north-west, north-east, the corn, the south-west one.
+    routine: [
+      { do: 'wait', s: 10 },               // by the north-west field
+      { do: 'goto', x: 1120, y: 1535 },
+      { do: 'goto', x: 2050, y: 1535 },
+      { do: 'goto', x: 2050, y: 1140 },    // north-east field
+      { do: 'wait', s: 10 },
+      { do: 'goto', x: 2050, y: 1560 },
+      { do: 'goto', x: 2390, y: 1585 },    // the corn
+      { do: 'wait', s: 10 },
+      { do: 'goto', x: 1300, y: 1585 },
+      { do: 'goto', x: 725, y: 1645 },     // south-west field
+      { do: 'wait', s: 10 },
+      { do: 'goto', x: 725, y: 1540 },
+      { do: 'goto', x: 1285, y: 1540 },
+      { do: 'goHome' },
+      { do: 'wait', s: 15 },
+      { do: 'leaveHome' },
+      { do: 'goto', x: 1285, y: 1540 },
+      { do: 'goto', x: 1120, y: 1540 },
+      { do: 'goto', x: 1120, y: 1180 },
+    ],
+  });
+  npc('brenna', {
+    x: 2550, y: 1540, home: DOORS.brenna,
+    // The animal pen, then the silo, then home.
+    routine: [
+      { do: 'goto', x: 2012, y: 1560 },
+      { do: 'goto', x: 2012, y: 1820 },    // Gaffer's pen
+      { do: 'wait', s: 10 },
+      { do: 'goto', x: 2012, y: 1560 },
+      { do: 'goto', x: 1600, y: 1560 },
+      { do: 'goto', x: 1600, y: 2300 },
+      { do: 'goto', x: 1470, y: 2305 },    // the silo
+      { do: 'wait', s: 10 },
+      { do: 'goto', x: 1600, y: 2300 },
+      { do: 'goto', x: 1600, y: 1560 },
+      { do: 'goto', x: 1662, y: 1540 },
+      { do: 'goHome' },
+      { do: 'wait', s: 15 },
+      { do: 'leaveHome' },
+    ],
+  });
+  npc('gaffer', {
+    x: 1822, y: 1800,
+    patrol: [{ x: 1760, y: 1740 }, { x: 1885, y: 1740 }, { x: 1822, y: 1905 }],
+  });
+  npc('your_house', { x: DOORS.your_house.door.x, y: DOORS.your_house.door.y, home: DOORS.your_house });
+}
+
+export default LAYOUT;

@@ -40,14 +40,14 @@
       "back": 5,
       "right": 8
     },
-    "content": 0.957,
+    "content": 0.948,
     "heightMul": 0.95,
     "lean": 0.55,
     "stepRate": 4,
     "walkSpeed": 40,
     "status": "sprite",
     "source": "Danny's 3x3 sprite sheet (toward / away / right: step, step, standing); tools/models/sprites/mirelle_sheet_source.png",
-    "processed": "2026-12-28",
+    "processed": "2026-12-28b",
     "name": "Mirelle"
   },
   "gaffer": {
@@ -79,14 +79,14 @@
       "back": 5,
       "right": 8
     },
-    "content": 0.971,
+    "content": 0.961,
     "heightMul": 0.6,
     "lean": 0.55,
     "stepRate": 4,
     "walkSpeed": 30,
     "status": "sprite",
     "source": "Danny's 3x3 sprite sheet (toward / away / right: step, step, standing); tools/models/sprites/gaffer_sheet_source.png",
-    "processed": "2026-12-28",
+    "processed": "2026-12-28b",
     "name": "Old Gaffer"
   },
   "tuckwell": {
@@ -118,14 +118,14 @@
       "back": 5,
       "right": 8
     },
-    "content": 0.959,
+    "content": 0.949,
     "heightMul": 1.05,
     "lean": 0.55,
     "stepRate": 4,
     "walkSpeed": 45,
     "status": "sprite",
     "source": "Danny's 3x3 sprite sheet (toward / away / right: step, step, standing); tools/models/sprites/tuckwell_sheet_source.png",
-    "processed": "2026-12-28",
+    "processed": "2026-12-28b",
     "name": "Tuckwell"
   },
   "brenna": {
@@ -157,14 +157,14 @@
       "back": 5,
       "right": 8
     },
-    "content": 0.971,
+    "content": 0.962,
     "heightMul": 1.0,
     "lean": 0.55,
     "stepRate": 4,
     "walkSpeed": 45,
     "status": "sprite",
     "source": "Danny's 3x3 sprite sheet (toward / away / right: step, step, standing); tools/models/sprites/brenna_sheet_source.png",
-    "processed": "2026-12-28",
+    "processed": "2026-12-28b",
     "name": "Brenna"
   }
 }
