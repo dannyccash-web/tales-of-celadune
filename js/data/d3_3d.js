@@ -193,7 +193,7 @@ export function applySceneOverrides(scene) {
   // Characters move faster here (2026-12-29, Danny): the 3D figures are much
   // bigger than the 2D icons, so the 2D speeds looked like a crawl. The walk
   // cycle keeps pace by itself (render3d.js steps by distance walked).
-  scene.playerSpeedScale = 1.4;   // 130 -> 182 px/s
+  scene.playerSpeedScale = 1.15;  // 130 -> 150 px/s (1.4 was too fast)
   scene.npcSpeedScale = 1.75;     // e.g. Mirelle 40 -> 70 px/s
   // the well's interactable follows the moved well
   const well = scene.interactables?.find((i) => i.well);

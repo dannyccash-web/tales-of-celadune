@@ -161,6 +161,9 @@ export class Render3D {
     this.catcher = new THREE.Mesh(new THREE.PlaneGeometry(5000, 5000).rotateX(-Math.PI / 2), this.catcherMat);
     this.catcher.position.y = 0.6;
     this.catcher.receiveShadow = true;
+    // drawn first among the see-through things, so shadows lie on the ground
+    // under the characters, never over them (2026-12-29)
+    this.catcher.renderOrder = -10;
     this.scene.add(this.catcher);
 
     this.loader = new GLTFLoader();
@@ -256,6 +259,19 @@ export class Render3D {
     const tex = t.tex.clone();
     tex.needsUpdate = true;
     const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.35, side: THREE.DoubleSide });
+    // The sprite leans back toward the camera, but its DEPTH is taken from an
+    // upright card standing at its feet (2026-12-29): leaning back pushed the
+    // top of a figure standing at a wall into the wall, and its upper half
+    // vanished. uUpright = the sprite's matrix without the lean.
+    const uUpright = { value: new THREE.Matrix4() };
+    mat.onBeforeCompile = (sh) => {
+      sh.uniforms.uUpright = uUpright;
+      sh.vertexShader = 'uniform mat4 uUpright;\nvarying vec2 vUpZW;\n' + sh.vertexShader.replace('#include <project_vertex>',
+        '#include <project_vertex>\n  vec4 upClip = projectionMatrix * viewMatrix * uUpright * vec4(transformed, 1.0);\n  vUpZW = upClip.zw;');
+      sh.fragmentShader = 'varying vec2 vUpZW;\n' + sh.fragmentShader.replace('#include <dithering_fragment>',
+        '#include <dithering_fragment>\n  gl_FragDepth = clamp(vUpZW.x / vUpZW.y * 0.5 + 0.5, 0.0, 1.0);');
+    };
+    mat.customProgramCacheKey = () => 'uprightDepth';
     const geo = new THREE.PlaneGeometry(t.cellAspect, 1);
     geo.translate(0, 0.5 - 0.012, 0);  // feet at the origin (the sheets leave ~1% empty below the feet; that sinks under the ground)
     const mesh = new THREE.Mesh(geo, mat);
@@ -270,7 +286,7 @@ export class Render3D {
     mesh.add(shadow);
     const holder = new THREE.Group();
     holder.add(mesh);
-    return { id, sprite: true, holder, mesh, shadow, tex, mats: [mat], dir: 'front', flip: false, frameT: 0, frame: -1,
+    return { id, sprite: true, holder, mesh, shadow, uUpright, tex, mats: [mat], dir: 'front', flip: false, frameT: 0, frame: -1,
       lastX: null, lastY: null, speed: 0, alpha: 1 };
   }
 
@@ -292,6 +308,7 @@ export class Render3D {
     // def.lean 0 = standing straight up, 1 = facing the camera square on.
     const pitch = THREE.MathUtils.degToRad(look.pitch);
     inst.mesh.rotation.x = -pitch * (def.lean ?? 0.55);
+    inst.uUpright.value.makeScale(h, h, 1).setPosition(ent.x, 0, ent.y);
     {
       const sun = this.current?.sun || { azimuth: -35 };
       const az = THREE.MathUtils.degToRad(sun.azimuth);

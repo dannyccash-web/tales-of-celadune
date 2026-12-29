@@ -2015,8 +2015,15 @@ Still only with `?3d`. Supersedes the round-2 notes on the camera defaults, the 
 ## 3D farm round 5: the player is a sprite, everyone walks faster (2026-12-29)
 
 - **The player is a flat sprite like the farm NPCs** (Danny's 3x3 sheet of the former soldier turned farmer: red tunic, sword at the hip, ponytail). Source kept as `tools/models/sprites/player_sheet_source.png`, cut by `cut_sheet.py` into `assets/images/player_walk_sheet.png` (9 cells 302x508, `content` 0.959). Manifest `player` entry is now `type: "sprite"` (heightMul 1.0, `stride` 0.5). The KayKit knight stand-in (`assets/models/player.glb`) is no longer used.
-- **Faster in 3D** (the figures are much bigger than the 2D icons, so 2D speeds looked like a crawl): new scene fields `playerSpeedScale` / `npcSpeedScale` (world.js, default 1), set by `applySceneOverrides` to 1.4 (player 130 -> 182 px/s, before the Speed stat) and 1.75 (Mirelle 40 -> 70, Tuckwell/Brenna 45 -> 79, Gaffer 30 -> 53). The 2D game is unchanged.
+- **Faster in 3D** (the figures are much bigger than the 2D icons, so 2D speeds looked like a crawl): new scene fields `playerSpeedScale` / `npcSpeedScale` (world.js, default 1), set by `applySceneOverrides` to 1.4 (player 130 -> 182 px/s, before the Speed stat; 1.15 since round 6) and 1.75 (Mirelle 40 -> 70, Tuckwell/Brenna 45 -> 79, Gaffer 30 -> 53). The 2D game is unchanged.
 - **The walk cycle keeps pace with the ground:** a sprite now plays two frames per step and a step covers `stride` (share of the figure's height, default 0.42; the player 0.5) of ground, so `fps = 2 * speed / stride` (clamped 1.5-10). `stepRate` / `walkSpeed` in the manifest are no longer used by sprites. NPC sim: more home visits, nobody stuck (longest pause = the 5s wait cap).
+
+## 3D farm round 6: player speed and size, sprites at walls, shadows under characters (2026-12-29)
+
+- **Player speed** `playerSpeedScale` 1.4 -> **1.15** (130 -> 150 px/s; Danny: too fast). NPCs stay at 1.75.
+- **Player 15% taller** (manifest `heightMul` 1.0 -> 1.15), in proportion with Tuckwell and Brenna.
+- **Sprites no longer sink into walls:** a sprite leans back toward the camera, so standing at a wall its upper half was inside the wall and vanished. Its DEPTH now comes from an upright card at its feet (`uUpright` matrix + `gl_FragDepth` in the sprite material's `onBeforeCompile`, `customProgramCacheKey 'uprightDepth'`), while it's still drawn leaning.
+- **Shadows always lie under the characters:** the shadow catcher plane has `renderOrder -10`, so it's drawn before the sprites in the see-through pass and can never draw over them. (Headless it already sorted right; this makes it certain on every GPU.)
 
 ## Status / roadmap
 
