@@ -317,9 +317,11 @@ export class Render3D {
     const cycle = def.frames[d];
     let cell;
     if (moving) {
-      // Walk cycle, e.g. step A, standing, step B, standing. stepRate = frames
-      // per second at walkSpeed; quicker when walking faster.
-      const fps = (def.stepRate ?? 3.2) * THREE.MathUtils.clamp(inst.speed / (def.walkSpeed || 110), 0.6, 2);
+      // Walk cycle: step A, standing, step B, standing. Two frames a step,
+      // and a step covers `stride` (share of the figure's height) of ground,
+      // so the feet keep pace with the ground at any speed (2026-12-29).
+      const stride = (def.stride ?? 0.42) * look.height * (def.heightMul ?? 1);
+      const fps = THREE.MathUtils.clamp((2 * inst.speed) / stride, 1.5, 10);
       inst.frameT += dt * fps;
       cell = cycle[Math.floor(inst.frameT) % cycle.length];
     } else {

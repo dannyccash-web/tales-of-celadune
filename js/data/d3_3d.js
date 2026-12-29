@@ -190,6 +190,11 @@ function obstacles(L) {
 export function applySceneOverrides(scene) {
   scene.background = 'assets/images/D3_Terrain3D.jpg';
   scene.obstacles = obstacles(LAYOUT);
+  // Characters move faster here (2026-12-29, Danny): the 3D figures are much
+  // bigger than the 2D icons, so the 2D speeds looked like a crawl. The walk
+  // cycle keeps pace by itself (render3d.js steps by distance walked).
+  scene.playerSpeedScale = 1.4;   // 130 -> 182 px/s
+  scene.npcSpeedScale = 1.75;     // e.g. Mirelle 40 -> 70 px/s
   // the well's interactable follows the moved well
   const well = scene.interactables?.find((i) => i.well);
   if (well) { well.x += WELL.x - 558; }

@@ -799,7 +799,8 @@ export class World {
       // Movement scales with the player's Speed stat: main.js sets
       // this.playerSpeedMult each frame (1 -> ×1.0, 2 -> ×1.25, 3 -> ×1.5,
       // the max). Defaults to ×1 if unset (headless tests, pre-boot).
-      const step = PLAYER_SPEED * (this.playerSpeedMult ?? 1) * dt;
+      // scene.playerSpeedScale: a per-scene multiplier (the 3D farm sets it)
+      const step = PLAYER_SPEED * (this.playerSpeedMult ?? 1) * (this.scene.playerSpeedScale ?? 1) * dt;
       const nx = p.x + (dx / len) * step;
       const ny = p.y + (dy / len) * step;
 
@@ -1322,7 +1323,8 @@ export class World {
     const dist = Math.hypot(dx, dy);
     if (dist < arriveDist) return true;
 
-    const moved = this.steer(npc, Math.atan2(dy, dx), Math.min(npc.speed * dt, dist));
+    // scene.npcSpeedScale: a per-scene multiplier (the 3D farm sets it)
+    const moved = this.steer(npc, Math.atan2(dy, dx), Math.min(npc.speed * (this.scene.npcSpeedScale ?? 1) * dt, dist));
     if (moved) {
       npc.stuckTimer = 0;
     } else {

@@ -1,15 +1,41 @@
 {
   "player": {
-    "src": "assets/models/player.glb",
-    "height": 2.236,
-    "quadruped": false,
-    "status": "placeholder",
-    "source": "Placeholder: KayKit Adventurers Knight (CC0, Kay Lousberg)",
-    "processed": "2026-12-18",
-    "heightMul": 0.9,
-    "walkSpeed": 120,
-    "yaw": 0,
-    "name": "Player"
+    "type": "sprite",
+    "src": "assets/images/player_walk_sheet.png",
+    "cols": 9,
+    "frames": {
+      "front": [
+        0,
+        2,
+        1,
+        2
+      ],
+      "back": [
+        3,
+        5,
+        4,
+        5
+      ],
+      "right": [
+        6,
+        8,
+        7,
+        8
+      ]
+    },
+    "stand": {
+      "front": 2,
+      "back": 5,
+      "right": 8
+    },
+    "content": 0.959,
+    "heightMul": 1.0,
+    "lean": 0.55,
+    "status": "sprite",
+    "source": "Danny's 3x3 sprite sheet of the former soldier turned farmer (toward / away / right: step, step, standing); tools/models/sprites/player_sheet_source.png",
+    "processed": "2026-12-29",
+    "name": "Player",
+    "stride": 0.5
   },
   "mirelle": {
     "type": "sprite",
