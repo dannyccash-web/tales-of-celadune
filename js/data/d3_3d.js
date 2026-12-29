@@ -47,6 +47,9 @@ const SOIL = {
 const FENCE_GAP = 14; // fence this far outside the soil
 const fenceAround = (r) => [r[0] - FENCE_GAP, r[1] - FENCE_GAP, r[2] + FENCE_GAP, r[3] + FENCE_GAP];
 
+// The well (moved 40 px west of the painted one, 2026-12-29)
+const WELL = { x: 518, z: 1428 };
+
 const LAYOUT = {
   sun: { azimuth: -35, elevation: 42 },  // north-west: shadows fall to the bottom right
   sky: { zenith: 0x2f6fc4, horizon: 0x9fcbee },
@@ -54,12 +57,15 @@ const LAYOUT = {
   // Same footprints as the painted buildings (doors face south, as painted).
   props: [
     fit('farmhouse', 'house', 1320, 745, 1600, 1105),   // Mirelle's farmhouse
-    fit('tuckwell', 'cottage', 718, 1205, 862, 1452),
-    fit('brenna', 'cottage', 975, 1205, 1125, 1452),
+    // 2026-12-29 (Danny): Tuckwell's and Brenna's houses are as big as Your
+    // House (230 x 333, front on the same line), so they spread a little
+    // west and north of the painted ones; the well moves west to make room.
+    fit('tuckwell', 'cottage', 680, 1135, 910, 1468),
+    fit('brenna', 'cottage', 935, 1135, 1165, 1468),
     fit('your_house', 'hut', 1805, 1135, 2035, 1468),
     fit('barn', 'barn2', 1470, 2215, 1800, 2650),        // Old Barn
     { id: 'silo', model: 'silo', x: 1922, z: 2138, scale: 0.81 },
-    { id: 'well', model: 'well', x: 558, z: 1428, scale: 0.69 },
+    { id: 'well', model: 'well', x: WELL.x, z: WELL.z, scale: 0.69 },
   ],
 
   fences: [
@@ -81,7 +87,7 @@ const LAYOUT = {
     types: {
       potato: { h: 60, step: 70, aspect: 1.127, uv: [0.2539, 0.2083, 0.4961, 0.4948] },
       onion: { h: 55, step: 55, aspect: 1.138, uv: [0.7539, 0.2109, 0.9961, 0.4948] },
-      cabbage: { h: 50, step: 80, aspect: 1.669, uv: [0.5039, 0.3021, 0.7451, 0.4948] },
+      cabbage: { h: 40, step: 108, aspect: 1.669, uv: [0.5039, 0.3021, 0.7451, 0.4948] },
       beet: { h: 50, step: 65, aspect: 1.385, uv: [0.0039, 0.2617, 0.2461, 0.4948] },
       pea: { h: 120, step: 72, aspect: 0.665, uv: [0.2539, 0.5091, 0.4961, 0.9948] },
       tomato: { h: 90, step: 80, aspect: 0.939, uv: [0.7539, 0.6510, 0.9961, 0.9948] },
@@ -96,12 +102,12 @@ const LAYOUT = {
       { crop: 'corn', rect: SOIL.corn, x0: 2132, period: 86.4 },
     ],
     plants: [
-      ['cabbage', 1240, 1295], ['cabbage', 1297, 1295], ['cabbage', 1355, 1295],
+      ['cabbage', 1258, 1295], ['cabbage', 1338, 1295],
       ['onion', 1228, 1370], ['onion', 1276, 1370], ['onion', 1322, 1370], ['onion', 1368, 1370],
       ['pumpkin', 1240, 1445], ['pumpkin', 1297, 1445], ['pumpkin', 1355, 1445],
-      ['cabbage', 1600, 1310], ['cabbage', 1662, 1310], ['cabbage', 1725, 1310],
-      ['cabbage', 1600, 1375], ['cabbage', 1662, 1375], ['cabbage', 1725, 1375],
-      ['cabbage', 1600, 1440], ['cabbage', 1662, 1440], ['cabbage', 1725, 1440],
+      ['cabbage', 1618, 1305], ['cabbage', 1708, 1305],
+      ['cabbage', 1618, 1375], ['cabbage', 1708, 1375],
+      ['cabbage', 1618, 1445], ['cabbage', 1708, 1445],
       ['pumpkin', 1303, 1815], ['pumpkin', 1303, 1850], ['pumpkin', 1303, 1920], ['pumpkin', 1303, 2000],
     ],
   },
@@ -154,7 +160,7 @@ function obstacles(L) {
     if (p.foot) rect(...p.foot, p.id);
   }
   rect(1922 - 75, 2138 - 75, 1922 + 75, 2138 + 75, 'silo');
-  rect(558 - 56, 1428 - 42, 558 + 56, 1428 + 42, 'well');
+  rect(WELL.x - 56, WELL.z - 42, WELL.x + 56, WELL.z + 42, 'well');
   // fenced soil is solid, fence included; the pen is hollow (Gaffer lives in it)
   const t = 14;
   for (const [k, r] of Object.entries(SOIL)) {
@@ -185,6 +191,9 @@ function obstacles(L) {
 export function applySceneOverrides(scene) {
   scene.background = 'assets/images/D3_Terrain3D.jpg';
   scene.obstacles = obstacles(LAYOUT);
+  // the well's interactable follows the moved well
+  const well = scene.interactables?.find((i) => i.well);
+  if (well) { well.x += WELL.x - 558; }
 }
 
 export default LAYOUT;

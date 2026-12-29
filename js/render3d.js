@@ -36,17 +36,23 @@ const LAYOUTS = { D3: LAYOUT_D3 };
 const VIEW_W = 1920;
 const VIEW_H = 1080;
 const LOOK_KEY = 'celadune_3d_look';
-const LOOK_VERSION = 5; // bump when DEFAULT_LOOK changes; older saved settings are dropped
+const FADED = 0.3;                       // how far something hiding the player fades
+const FADED_TREE = 0.35;                 // trees (only their front-most leaves show while faded)
+const HIDDEN = new THREE.Matrix4().makeScale(0, 0, 0);
+const SHADOW_NUDGE = new THREE.Vector3();
+const X_AXIS = new THREE.Vector3(1, 0, 0);
+const LOOK_VERSION = 6; // bump when DEFAULT_LOOK changes; older saved settings are dropped
+const MODELS_VERSION = '2026-12-29'; // bump when the farm GLBs are rebuilt, so browsers fetch the new ones
 
 // Tunable with the F2 panel; approved numbers get copied here.
 export const DEFAULT_LOOK = {
-  pitch: 29,       // camera angle below the horizon, degrees (90 = straight down)
-  distance: 810,   // camera distance from the player, map px
-  fov: 42,         // vertical field of view, degrees
-  height: 105,     // a person's height, map px
+  pitch: 35,       // camera angle below the horizon, degrees (90 = straight down)
+  distance: 1290,  // camera distance from the player, map px
+  fov: 30,         // vertical field of view, degrees
+  height: 110,     // a person's height, map px
   sun: 2,          // sunlight strength
   ambient: 2,      // sky/ground light
-  shadow: 0.55,    // shadow darkness
+  shadow: 0.5,     // shadow darkness
   haze: 0.5,       // distance haze, 0-1
 };
 
@@ -54,12 +60,22 @@ const SLIDERS = [
   ['pitch', 'Camera angle (°)', 25, 85, 1],
   ['distance', 'Camera distance', 800, 3500, 10],
   ['fov', 'Lens (field of view)', 12, 60, 1],
-  ['height', 'Character height', 40, 110, 1],
+  ['height', 'Character height', 40, 180, 1],   // 110 (the default) is the middle
   ['sun', 'Sun strength', 0, 4, 0.05],
   ['ambient', 'Ambient light', 0, 4, 0.05],
   ['shadow', 'Shadow darkness', 0, 1, 0.01],
   ['haze', 'Distance haze', 0, 1, 0.01],
 ];
+
+// A material whose opacity comes from a per-instance attribute `aFade`
+// (applied after the alpha test, so a fading leaf card keeps its outline).
+function fadeByInstance(mat) {
+  mat.onBeforeCompile = (sh) => {
+    sh.vertexShader = 'attribute float aFade;\nvarying float vFade;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vFade = aFade;');
+    sh.fragmentShader = 'varying float vFade;\n' + sh.fragmentShader.replace('#include <alphatest_fragment>', '#include <alphatest_fragment>\n  diffuseColor.a *= vFade;');
+  };
+  mat.customProgramCacheKey = () => 'fadeByInstance';
+}
 
 function loadLook() {
   try {
@@ -145,10 +161,6 @@ export class Render3D {
     this.catcher.receiveShadow = true;
     this.scene.add(this.catcher);
 
-    // Trees between the camera and the player are cut away round the line of
-    // sight (dithered), so the forest along the south edge doesn't hide them.
-    this.cut = { uCam: { value: new THREE.Vector3() }, uTgt: { value: new THREE.Vector3() }, uR: { value: 230 } };
-
     this.loader = new GLTFLoader();
     this.loader.setMeshoptDecoder(MeshoptDecoder);
 
@@ -182,7 +194,7 @@ export class Render3D {
     const want = new Set();
     for (const L of Object.values(LAYOUTS)) for (const p of L.props || []) want.add(p.model);
     for (const name of want) {
-      jobs.push(this.loader.loadAsync(`assets/models/farm/${name}.glb`).then((g) => this.models.set(name, g.scene))
+      jobs.push(this.loader.loadAsync(`assets/models/farm/${name}.glb?v=${MODELS_VERSION}`).then((g) => this.models.set(name, g.scene))
         .catch((err) => console.warn(`[3d] could not load ${name}.glb`, err)));
     }
     const treeFiles = new Set(Object.values(LAYOUTS).map((L) => L.treeModels).filter(Boolean));
@@ -243,15 +255,20 @@ export class Render3D {
     tex.needsUpdate = true;
     const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.35, side: THREE.DoubleSide });
     const geo = new THREE.PlaneGeometry(t.cellAspect, 1);
-    geo.translate(0, 0.5, 0);          // feet at the origin
+    geo.translate(0, 0.5 - 0.012, 0);  // feet at the origin (the sheets leave ~1% empty below the feet; that sinks under the ground)
     const mesh = new THREE.Mesh(geo, mat);
-    mesh.castShadow = true;
     mesh.frustumCulled = false;
-    // Shadow pass: cut the shadow to the figure's outline.
-    mesh.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: tex, alphaTest: 0.35 });
+    // The shadow comes from an invisible copy nudged toward the sun (and a
+    // touch into the ground), so it starts right under the feet instead of a
+    // little away from them (shadow-map bias). Cut to the figure's outline.
+    const shadow = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex, alphaTest: 0.35, colorWrite: false, depthWrite: false, transparent: true, side: THREE.DoubleSide }));
+    shadow.castShadow = true;
+    shadow.frustumCulled = false;
+    shadow.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: tex, alphaTest: 0.35 });
+    mesh.add(shadow);
     const holder = new THREE.Group();
     holder.add(mesh);
-    return { id, sprite: true, holder, mesh, tex, mats: [mat], dir: 'front', flip: false, frameT: 0, frame: -1,
+    return { id, sprite: true, holder, mesh, shadow, tex, mats: [mat], dir: 'front', flip: false, frameT: 0, frame: -1,
       lastX: null, lastY: null, speed: 0, alpha: 1 };
   }
 
@@ -273,6 +290,13 @@ export class Render3D {
     // def.lean 0 = standing straight up, 1 = facing the camera square on.
     const pitch = THREE.MathUtils.degToRad(look.pitch);
     inst.mesh.rotation.x = -pitch * (def.lean ?? 0.55);
+    {
+      const sun = this.current?.sun || { azimuth: -35 };
+      const az = THREE.MathUtils.degToRad(sun.azimuth);
+      const off = SHADOW_NUDGE.set(Math.sin(az) * 16, -5, -Math.cos(az) * 16)
+        .applyAxisAngle(X_AXIS, -inst.mesh.rotation.x).divideScalar(h);
+      inst.shadow.position.copy(off);
+    }
     // Which way she's facing on the map: (-sin r, cos r); +y = south = towards the camera.
     const r = ent.rotation || 0;
     const fx = -Math.sin(r), fy = Math.cos(r);
@@ -342,6 +366,8 @@ export class Render3D {
 
     const wood = new THREE.MeshLambertMaterial({ color: 0x765335 });
     const occluders = [];
+    const fadeSets = [];   // instanced things (trees, tall crops) that fade one by one
+    this.building = { fadeSets };
     const maxAniso = this.renderer.capabilities.getMaxAnisotropy();
 
     // Buildings, the silo and the well: one model each (assets/models/farm/,
@@ -430,14 +456,25 @@ export class Render3D {
         const uv = geo.attributes.uv;
         for (let i = 0; i < uv.count; i++) uv.setXY(i, u0 + uv.getX(i) * (u1 - u0), (1 - v1) + uv.getY(i) * (v1 - v0));
         const mat = new THREE.MeshBasicMaterial({ map: tex, alphaTest: 0.5, side: THREE.DoubleSide, color: 0xe8e8e8 });
-        const mesh = new THREE.InstancedMesh(geo, mat, list.length);
-        const m = new THREE.Matrix4(), q = new THREE.Quaternion(), sv = new THREE.Vector3(), pv = new THREE.Vector3();
-        list.forEach(([x, z, k, flip], i) => mesh.setMatrixAt(i, m.compose(pv.set(x, 0, z), q, sv.set(k * flip, k, k))));
-        mesh.castShadow = true;
-        mesh.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: tex, alphaTest: 0.5 });
-        mesh.frustumCulled = false;
-        group.add(mesh);
-        crops.push({ mesh, lean: 0 });
+        const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: tex, alphaTest: 0.5 });
+        const mats = list.map(([x, z, k, flip]) => new THREE.Matrix4().compose(new THREE.Vector3(x, 0, z), new THREE.Quaternion(), new THREE.Vector3(k * flip, k, k)));
+        if (t.h >= 85) {
+          // tall crops (corn, peas, tomatoes) can hide the player: they fade like the trees
+          const items = list.map(([x, z, k], i) => {
+            const hw = t.h * t.aspect * k * 0.4;
+            return { i, fade: 1, x0: x - hw, x1: x + hw, z0: z - 8, z1: z + 8, y0: t.h * k * 0.2, height: t.h * k, front: z + 6 };
+          });
+          const set = this.fadeSet(group, [{ geo, mat, depth, leaves: true }], mats, items);
+          crops.push({ geos: set.meshes.flatMap((m) => [m.solid.geometry, m.ghost.geometry]), lean: 0 });
+        } else {
+          const mesh = new THREE.InstancedMesh(geo, mat, list.length);
+          mats.forEach((m, i) => mesh.setMatrixAt(i, m));
+          mesh.castShadow = true;
+          mesh.customDepthMaterial = depth;
+          mesh.frustumCulled = false;
+          group.add(mesh);
+          crops.push({ geos: [geo], lean: 0 });
+        }
       }
     }
 
@@ -449,27 +486,34 @@ export class Render3D {
       const byVar = new Map();
       for (const t of L.trees) { if (!byVar.has(t[2])) byVar.set(t[2], []); byVar.get(t[2]).push(t); }
       for (const [v, list] of byVar) {
-        for (const part of treeSet[v % treeSet.length]) {
+        const parts = treeSet[v % treeSet.length];
+        // the variant's size (all its parts), for telling when a tree hides the player
+        const vb = new THREE.Box3();
+        for (const part of parts) { part.geo.computeBoundingBox(); vb.union(part.geo.boundingBox); }
+        const ps = parts.map((part) => {
           if (part.map) part.map.anisotropy = maxAniso;
           // Leaf cards face the camera and are unlit (the canopy art is
           // already painted with light), like the crops and the characters.
           const mat = part.leaves
             ? new THREE.MeshBasicMaterial({ map: part.map, alphaTest: 0.5, side: THREE.DoubleSide, color: 0xdedede })
             : new THREE.MeshLambertMaterial({ map: part.map });
-          this.addCutaway(mat);
-          const mesh = new THREE.InstancedMesh(part.geo, mat, list.length);
-          const m = new THREE.Matrix4(), q = new THREE.Quaternion(), sv = new THREE.Vector3(), pv = new THREE.Vector3();
-          // no turning (the cards must keep facing the camera): odd `turn`s mirror the tree instead
-          list.forEach(([x, z, , k, r], i) => mesh.setMatrixAt(i, m.compose(pv.set(x, 0, z), q, sv.set(r % 2 ? -k : k, k, k))));
-          mesh.castShadow = true;
-          mesh.receiveShadow = !part.leaves;
-          if (part.leaves) mesh.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: part.map, alphaTest: 0.5 });
-          group.add(mesh);
-        }
+          const depth = part.leaves ? new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: part.map, alphaTest: 0.5 }) : null;
+          return { geo: part.geo, mat, depth, leaves: part.leaves };
+        });
+        // no turning (the cards must keep facing the camera): odd `turn`s mirror the tree instead
+        const mats = list.map(([x, z, , k, r]) => new THREE.Matrix4().compose(new THREE.Vector3(x, 0, z), new THREE.Quaternion(), new THREE.Vector3(r % 2 ? -k : k, k, k)));
+        const trees = list.map(([x, z, , k], i) => ({
+          i, fade: 1,
+          // a box round the crown (a little inside its outline) and the trunk
+          x0: x + vb.min.x * k * 0.85, x1: x + vb.max.x * k * 0.85,
+          z0: z + vb.min.z * k * 0.85, z1: z + vb.max.z * k * 0.85,
+          y0: vb.max.y * k * 0.18, height: vb.max.y * k * 0.92, front: z + Math.max(25, vb.max.z * k * 0.3),
+        }));
+        this.fadeSet(group, ps, mats, trees);
       }
     }
 
-    const layout = { group, occluders, crops, W, H, sun: L.sun || { azimuth: -35, elevation: 42 }, sky: L.sky };
+    const layout = { group, occluders, fadeSets, crops, W, H, sun: L.sun || { azimuth: -35, elevation: 42 }, sky: L.sky };
     this.layouts.set(world.scene.id, layout);
     return layout;
   }
@@ -508,7 +552,11 @@ export class Render3D {
   setAlpha(inst, a) {
     if (Math.abs(inst.alpha - a) < 0.001) return;
     inst.alpha = a;
-    for (const m of inst.mats) { m.transparent = inst.sprite || a < 1; m.opacity = a; m.depthWrite = a >= 1; }
+    for (const m of inst.mats) {
+      const tr = inst.sprite || a < 1;
+      if (m.transparent !== tr) { m.transparent = tr; m.needsUpdate = true; }
+      m.opacity = a; m.depthWrite = a >= 1;
+    }
   }
 
   updateCharacters(world, dt, group) {
@@ -596,29 +644,41 @@ export class Render3D {
     this.renderer.render(this.scene, this.camera);
   }
 
-  // Makes a material discard (dithered) whatever lies close to the line from
-  // the camera to the player. Shadows are unaffected (separate depth material).
-  addCutaway(mat) {
-    const cut = this.cut;
-    mat.onBeforeCompile = (sh) => {
-      Object.assign(sh.uniforms, cut);
-      sh.vertexShader = 'varying vec3 vCutWP;\n' + sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
-        vec4 cutWP = vec4(transformed, 1.0);
-        #ifdef USE_INSTANCING
-          cutWP = instanceMatrix * cutWP;
-        #endif
-        vCutWP = (modelMatrix * cutWP).xyz;`);
-      sh.fragmentShader = 'uniform vec3 uCam; uniform vec3 uTgt; uniform float uR; varying vec3 vCutWP;\n'
-        + sh.fragmentShader.replace('void main() {', `void main() {
-          vec3 cutAB = uTgt - uCam;
-          float cutT = clamp(dot(vCutWP - uCam, cutAB) / dot(cutAB, cutAB), 0.0, 1.0);
-          if (cutT < 0.97) {
-            float cutD = length(vCutWP - (uCam + cutAB * cutT));
-            float cutK = smoothstep(uR * 0.55, uR, cutD);
-            float cutN = fract(sin(dot(floor(gl_FragCoord.xy), vec2(12.9898, 78.233))) * 43758.5453);
-            if (cutN > cutK) discard;
-          }`);
-    };
+  // Instanced things that fade one by one when they hide the player (trees,
+  // tall crops). Each part is drawn twice: a solid mesh, and a "ghost" mesh
+  // (transparent, per-instance opacity) that takes an item while it fades.
+  // Shadows stay the same either way. Added to this.building's fadeSets.
+  fadeSet(group, parts, mats, items) {
+    const meshes = [];
+    for (const part of parts) {
+      const solid = new THREE.InstancedMesh(part.geo, part.mat, mats.length);
+      const ghostMat = part.mat.clone();
+      ghostMat.transparent = true; ghostMat.depthWrite = false;
+      fadeByInstance(ghostMat);
+      const ghostGeo = part.geo.clone();
+      ghostGeo.setAttribute('aFade', new THREE.InstancedBufferAttribute(new Float32Array(mats.length).fill(1), 1));
+      const ghost = new THREE.InstancedMesh(ghostGeo, ghostMat, mats.length);
+      ghost.count = 0;
+      // A tree is ~200 overlapping leaf cards: faded one by one they'd pile
+      // up into a solid smear. So the ghost first writes only its depth
+      // (front-most cards), then draws its colour where that depth matches.
+      const preMat = new THREE.MeshBasicMaterial({ map: part.mat.map, alphaTest: part.leaves ? 0.5 : 0, side: part.mat.side, colorWrite: false, transparent: true, depthWrite: true });
+      const pre = new THREE.InstancedMesh(ghostGeo, preMat, mats.length);
+      pre.instanceMatrix = ghost.instanceMatrix;
+      pre.count = 0;
+      pre.renderOrder = 1; ghost.renderOrder = 2;
+      for (const mesh of [solid, ghost]) {
+        mesh.castShadow = true;
+        mesh.receiveShadow = !part.leaves;
+        if (part.depth) mesh.customDepthMaterial = part.depth;
+      }
+      for (const mesh of [solid, ghost, pre]) { mesh.frustumCulled = false; group.add(mesh); }
+      mats.forEach((m, i) => solid.setMatrixAt(i, m));
+      meshes.push({ solid, ghost, pre });
+    }
+    const set = { meshes, mats, trees: items };
+    this.building.fadeSets.push(set);
+    return set;
   }
 
   // Crops lean back toward the camera by the same share of the camera angle
@@ -627,7 +687,7 @@ export class Render3D {
     const want = -THREE.MathUtils.degToRad(this.look.pitch) * 0.45;
     for (const c of layout.crops) {
       if (Math.abs(c.lean - want) < 1e-4) continue;
-      c.mesh.geometry.rotateX(want - c.lean);
+      for (const g of c.geos) g.rotateX(want - c.lean);
       c.lean = want;
     }
   }
@@ -659,8 +719,6 @@ export class Render3D {
     else this.target.lerp(want, 1 - Math.exp(-dt * 7));
     cam.position.set(this.target.x, h, this.target.z + back);
     this.dome.position.copy(cam.position);
-    this.cut.uCam.value.copy(cam.position);
-    this.cut.uTgt.value.set(p.x, this.look.height * 0.5, p.y);
     cam.lookAt(this.target);
     cam.updateMatrixWorld();
     // haze: none near the player, building up toward the far distance
@@ -668,9 +726,10 @@ export class Render3D {
     this.fog.far = D * (1.6 + (1 - L.haze) * 4);
   }
 
-  // A building or the silo fades out while it actually hides the player:
-  // the player stands behind its front wall and their body falls inside the
-  // building's outline on screen.
+  // Anything standing between the camera and the player fades out while it
+  // actually hides them (2026-12-29, Danny: buildings, the silo, the well and
+  // the trees all the same way): the player is behind it (north of its front)
+  // and their body falls inside its outline on screen.
   updateOccluders(world, dt) {
     const p = world.player;
     const v = new THREE.Vector3();
@@ -679,20 +738,57 @@ export class Render3D {
     // to them in the foreground fades too instead of filling the screen.
     const mid = body[1];
     body.push(new THREE.Vector3(mid.x - 0.22, mid.y, mid.z), new THREE.Vector3(mid.x + 0.22, mid.y, mid.z));
-    for (const o of this.current.occluders) {
-      let hides = false;
-      if (p.y < o.z1 - 5) {
-        let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
-        for (const x of [o.x0, o.x1]) for (const z of [o.z0, o.z1]) for (const h of [0, o.height]) {
-          v.set(x, h, z).project(this.camera);
-          x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y);
-        }
-        hides = body.some((b) => b.x > x0 && b.x < x1 && b.y > y0 && b.y < y1);
+    const camZ = this.camera.position.z;
+    const hides = (o, front, y0 = 0, near = body) => {
+      if (p.y >= front) return false;
+      if (o.z1 > camZ - 40) return false;          // reaches behind the camera: its outline can't be projected
+      let x0 = Infinity, x1 = -Infinity, ya = Infinity, yb = -Infinity;
+      for (const x of [o.x0, o.x1]) for (const z of [o.z0, o.z1]) for (const h of [y0, o.height]) {
+        v.set(x, h, z).project(this.camera);
+        x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); ya = Math.min(ya, v.y); yb = Math.max(yb, v.y);
       }
-      const want = hides ? 0.3 : 1;
-      o.fade += (want - o.fade) * Math.min(1, dt * 8);
+      return near.some((b) => b.x > x0 && b.x < x1 && b.y > ya && b.y < yb);
+    };
+    const step = Math.min(1, dt * 8);
+    for (const o of this.current.occluders) {
+      const want = hides(o, o.z1 - 5) ? FADED : 1;
+      o.fade += (want - o.fade) * step;
       const faded = o.fade < 0.995;
-      for (const m of o.mats) { m.transparent = faded; m.opacity = o.fade; m.depthWrite = !faded; }
+      for (const m of o.mats) {
+        // switching to/from transparent needs a recompile (three.js forces
+        // opaque materials' alpha to 1), so only touch it when it changes
+        if (m.transparent !== faded) { m.transparent = faded; m.depthWrite = !faded; m.needsUpdate = true; }
+        m.opacity = o.fade;
+      }
+    }
+    // Trees and tall crops: a fading one moves from its solid mesh to the "ghost" one.
+    // (a little room either side of the figure, so a crown that only just
+    // covers them still fades)
+    const tight = [];
+    for (const b of body.slice(0, 3)) for (const dx of [-0.05, 0, 0.05]) tight.push(new THREE.Vector3(b.x + dx, b.y, b.z));
+    for (const g of this.current.fadeSets || []) {
+      let changed = false;
+      for (const t of g.trees) {
+        if (Math.abs(t.x0 + t.x1 - 2 * p.x) > 900 || t.front < p.y - 5) { if (t.fade === 1) continue; }
+        const want = hides(t, t.front, t.y0, tight) ? FADED_TREE : 1;
+        const was = t.fade < 0.995;
+        t.fade += (want - t.fade) * step;
+        if (t.fade > 0.995) t.fade = 1;
+        if (was !== (t.fade < 0.995)) changed = true;
+      }
+      const ghosted = g.trees.filter((t) => t.fade < 1);
+      if (changed || ghosted.length) {
+        for (const { solid, ghost, pre } of g.meshes) {
+          const fadeAttr = ghost.geometry.getAttribute('aFade');
+          ghosted.forEach((t, j) => { ghost.setMatrixAt(j, g.mats[t.i]); fadeAttr.setX(j, t.fade); });
+          ghost.count = pre.count = ghosted.length;
+          ghost.instanceMatrix.needsUpdate = true; fadeAttr.needsUpdate = true;
+          if (changed) {
+            for (const t of g.trees) solid.setMatrixAt(t.i, t.fade < 1 ? HIDDEN : g.mats[t.i]);
+            solid.instanceMatrix.needsUpdate = true;
+          }
+        }
+      }
     }
   }
 

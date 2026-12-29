@@ -97,6 +97,19 @@ def export(mesh, views, img, name, crop, dark=(48, 36, 24)):
         n /= ln
         if kind == 'dark':
             uvs = [((W - 4) / W, (H - 4) / H)] * 3
+        elif isinstance(kind, tuple):
+            # ('up', dy): a copy of a lower part stacked dy higher (the silo's
+            # second section). Textured like the part below; faces turned
+            # south take the back view, so the door isn't repeated.
+            dy = kind[1]
+            v = max(vlist, key=lambda v: np.dot(n, NORMAL[v.dirn]) * (0.98 if v.dirn == 'T' else 1))
+            flip = v.dirn == 'S'
+            if flip: v = views['N']
+            uvs = []
+            for p in (a, b, c):
+                q = np.array([-p[0], p[1] - dy, -p[2]]) if flip else np.array([p[0], p[1] - dy, p[2]])
+                px, py = v.px(q)
+                uvs.append(((px - x0) / W, (py - y0) / H))
         else:
             if kind in views: v = views[kind]
             else:
@@ -138,109 +151,86 @@ def write_glb(path, pos, nrm, uv, jpg, name):
     open(path, 'wb').write(out)
 
 # ---------------------------------------------------------------- buildings --
-def house(name, file, kind, s, depth_mul=1.0, t_frac=0.07):
-    """kind 'gable' = door in a gable end (ridge runs north-south);
-       'long' = door in a long side (ridge runs east-west)."""
+def house(name, file, kind, s, depth_mul=1.0, t_frac=0.13):
+    """A gable-ended house (door in the south gable, ridge running north-south):
+    walls whose front and back are pentagons (pointed at the top), and a thick
+    thatched roof sitting on them that overhangs the front, back and sides.
+    (Only kind 'gable' is built this way; every farm model uses it.)"""
     m = M[file]; img = Image.open(SRC + file + '.png')
     f, e, b, w = m[0], m[1], m[2], m[3]            # front(S), right(E), back(N), left(W)
-    Hr = (f['ground'] - f['ridge']) * s
     def vs(o):                                     # world units per px for a view (match its height to the front's)
-        return Hr / (o['ground'] - o['ridge'])
-    He = (f['ground'] - f['eave']) * s
-    if kind == 'gable':
-        across = (f['wr'] - f['wl']) * s / 2       # half width across the ridge (x)
-        along = ((e['wr'] - e['wl']) * vs(e) + (w['wr'] - w['wl']) * vs(w)) / 4 * depth_mul   # half depth (z)
-        o_ac = ((f['wl'] - f['rl']) + (f['rr'] - f['wr'])) / 2 * s
-        o_al = ((e['wl'] - e['rl']) + (e['rr'] - e['wr'])) / 2 * vs(e)
-    else:
-        along = (f['wr'] - f['wl']) * s / 2        # half length along the ridge (x)
-        across = ((e['wr'] - e['wl']) * vs(e) + (w['wr'] - w['wl']) * vs(w)) / 4 * depth_mul   # half depth (z)
-        o_al = ((f['wl'] - f['rl']) + (f['rr'] - f['wr'])) / 2 * s
-        o_ac = ((e['wl'] - e['rl']) + (e['rr'] - e['wr'])) / 2 * vs(e)
-    t = Hr * t_frac
-    A, B = across + o_ac, along + o_al
-    # ridge half-length: the side silhouette's width near the top (the thatch
-    # ends lean in, like a half-hipped roof)
-    img_a = np.array(img.convert('RGBA'))[..., 3] > 60
-    def top_half(o, sc):
-        y = int(o['ridge'] + 0.12 * (o['ground'] - o['ridge']))
-        xs = np.where(img_a[y, o['box'][0]:o['box'][2]])[0]
-        return (xs[-1] - xs[0]) / 2 * sc
-    sv = e if kind == 'gable' else f
-    Bt = min(B * 0.9, top_half(sv, vs(sv) if kind == 'gable' else s))
-    Bt = max(Bt, B * 0.25)
+        return (f['ground'] - f['ridge']) * s / (o['ground'] - o['ridge'])
+    Hr = (f['ground'] - f['ridge']) * s            # top of the ridge
+    Ee = (f['ground'] - f['eave']) * s             # bottom edge of the thatch at the eaves
+    across = (f['wr'] - f['wl']) * s / 2           # half width (x), wall to wall
+    along = ((e['wr'] - e['wl']) * vs(e) + (w['wr'] - w['wl']) * vs(w)) / 4 * depth_mul   # half depth (z)
+    o_ac = ((f['wl'] - f['rl']) + (f['rr'] - f['wr'])) / 2 * s                 # side overhang
+    o_al = ((e['wl'] - e['rl']) + (e['rr'] - e['wr'])) / 2 * vs(e)             # front/back overhang
+    A, B = across + o_ac, along + max(o_al, across * 0.12)
+    tv = Hr * t_frac                               # roof thickness (vertical)
+    Hp = Hr - tv                                   # gable point = underside of the roof at the ridge
+    k = (Hp - Ee) / A                              # roof pitch (rise per unit across)
+    Hw = Ee + k * o_ac                             # top of the side walls
+    und = lambda x: Hp - k * abs(x)                # underside of the roof
+    top = lambda x: und(x) + tv
     mesh = Mesh()
-    def P(u, y, w_):
-        return (u, y, w_) if kind == 'gable' else (w_, y, u)
-    def Q(*pts): mesh.quad(*[P(*p) for p in pts])
-    def T(*pts): mesh.tri(*[P(*p) for p in pts])
-    # walls up to the eave
-    Q((across, 0, -along), (across, 0, along), (across, He, along), (across, He, -along))
-    Q((-across, 0, -along), (-across, 0, along), (-across, He, along), (-across, He, -along))
-    Q((-across, 0, along), (across, 0, along), (across, He, along), (-across, He, along))
-    Q((-across, 0, -along), (across, 0, -along), (across, He, -along), (-across, He, -along))
-    # flat dark ceiling under the roof
-    mesh.quad(P(-A, He, -B), P(A, He, -B), P(A, He, B), P(-A, He, B), kind='dark')
-    # fascia (the thatch edge) all round
+    Q = lambda *p: mesh.quad(*p[:4], kind=p[4])
+    T3 = lambda a, b_, c, kd: mesh.tri(a, b_, c, kd)
+    # side walls (x = +-across) up to Hw
+    Q((across, 0, -along), (across, 0, along), (across, Hw, along), (across, Hw, -along), 'wallE')
+    Q((-across, 0, -along), (-across, 0, along), (-across, Hw, along), (-across, Hw, -along), 'wallW')
+    # front and back walls: a rectangle up to Hw and the gable triangle above it
+    Q((-across, 0, along), (across, 0, along), (across, Hw, along), (-across, Hw, along), 'wallS')
+    Q((-across, 0, -along), (across, 0, -along), (across, Hw, -along), (-across, Hw, -along), 'wallN')
+    T3((-across, Hw, along), (across, Hw, along), (0, Hp, along), 'gableS')
+    T3((-across, Hw, -along), (across, Hw, -along), (0, Hp, -along), 'gableN')
+    # the roof: two thick slabs meeting at the ridge
     for su in (1, -1):
-        Q((su * A, He, -B), (su * A, He, B), (su * A, He + t, B), (su * A, He + t, -B))
-    for sw in (1, -1):
-        Q((-A, He, sw * B), (A, He, sw * B), (A, He + t, sw * B), (-A, He, sw * B) if False else (-A, He + t, sw * B))
-    # roof: two slopes and two leaning ends
-    for su in (1, -1):
-        Q((su * A, He + t, -B), (su * A, He + t, B), (0, Hr, Bt), (0, Hr, -Bt))
-    for sw in (1, -1):
-        T((-A, He + t, sw * B), (A, He + t, sw * B), (0, Hr, sw * Bt))
-    # views: per direction, horizontal wall edges in world, vertical breakpoints
-    def vmap(o, sc):
-        return [(0, o['ground']), (He, o['eave']), (Hr, o['ridge'])]
-    def ext_fn(o):
-        x0_, x1_ = o['box'][0], o['box'][2]
-        def ext(row):
-            row = min(max(row, int(o['ridge'] + 0.13 * (o['ground'] - o['ridge']))), o['ground'] - 1)
-            xs = np.where(img_a[row, x0_:x1_])[0]
-            if len(xs) < 2: return (x0_ + x1_) / 2, (x0_ + x1_) / 2
-            return x0_ + xs[0] + 3, x0_ + xs[-1] - 3
-        return ext
-    def roof_for(o, e0, e1):
-        # e0 = half extent at the eave, e1 = at the ridge
-        def half(y):
-            if y <= He + t: return e0
-            return e0 + (y - He - t) / (Hr - He - t) * (e1 - e0)
-        return dict(He=He, ext=ext_fn(o), half=half)
-    if kind == 'gable':
-        views = {'S': View('S', (-across, across, f['wl'], f['wr']), vmap(f, s), roof_for(f, A, 0)),
-                 'N': View('N', (-across, across, b['wl'], b['wr']), vmap(b, s), roof_for(b, A, 0)),
-                 'E': View('E', (-along, along, e['wl'], e['wr']), vmap(e, s), roof_for(e, B, Bt)),
-                 'W': View('W', (-along, along, w['wl'], w['wr']), vmap(w, s), roof_for(w, B, Bt))}
-    else:
-        views = {'S': View('S', (-along, along, f['wl'], f['wr']), vmap(f, s), roof_for(f, B, Bt)),
-                 'N': View('N', (-along, along, b['wl'], b['wr']), vmap(b, s), roof_for(b, B, Bt)),
-                 'E': View('E', (-across, across, e['wl'], e['wr']), vmap(e, s), roof_for(e, A, 0)),
-                 'W': View('W', (-across, across, w['wl'], w['wr']), vmap(w, s), roof_for(w, A, 0))}
-    # fix winding to face outward (from the centre)
+        X = su * A
+        Q((X, top(A), -B), (X, top(A), B), (0, Hp + tv, B), (0, Hp + tv, -B), 'top')      # thatch
+        Q((X, und(A), -B), (X, und(A), B), (0, Hp, B), (0, Hp, -B), 'dark')               # underside
+        Q((X, und(A), -B), (X, und(A), B), (X, top(A), B), (X, top(A), -B), 'edgeE' if su > 0 else 'edgeW')
+        for sw in (1, -1):
+            Z = sw * B
+            Q((X, und(A), Z), (X, top(A), Z), (0, Hp + tv, Z), (0, Hp, Z), 'endS' if sw > 0 else 'endN')
+    # textures
+    tb = V[file][4]                                # the top view's box
+    def wall(o, d, lo, hi):                        # a wall: ground .. Hw -> ground .. the eave row
+        return View(d, (lo, hi, o['wl'] + 2, o['wr'] - 2), [(0, o['ground']), (Hw, o['eave'] + 2)])
+    def gable(o, d):                               # gable boards: the upper part of the side wall, stretched
+        c0, c1 = o['wl'] + 0.18 * (o['wr'] - o['wl']), o['wr'] - 0.18 * (o['wr'] - o['wl'])
+        return View(d, (-across, across, c0, c1), [(Hw, o['eave'] + 0.66 * (o['ground'] - o['eave'])), (Hp, o['eave'] + 12)])
+    def edge(o, d):                                # the thatch edge along the eaves, from a side view
+        pxv = vs(o)
+        return View(d, (-B, B, o['rl'] + 2, o['rr'] - 2), [(und(A), o['eave'] - 1), (top(A), o['eave'] - 1 - tv / pxv * 0.8)])
+    def end(o, d):                                 # the roof's ends, from the front/back view
+        return View(d, (-A, A, o['rl'] + 2, o['rr'] - 2), [(und(A), o['eave'] - 1), (Hp + tv, o['ridge'] + 2)])
+    views = {
+        'wallS': wall(f, 'S', -across, across), 'wallN': wall(b, 'N', -across, across),
+        'wallE': wall(e, 'E', -along, along), 'wallW': wall(w, 'W', -along, along),
+        'gableS': gable(e, 'S'), 'gableN': gable(w, 'N'),
+        'top': View('T', (-A, A, tb[0] + 2, tb[2] - 2), (-B, B, tb[1] + 2, tb[3] - 2)),
+        'edgeE': edge(e, 'E'), 'edgeW': edge(w, 'W'),
+        'endS': end(f, 'S'), 'endN': end(b, 'N'),
+    }
+    # face outward (from the middle of the house); undersides face down
     fixed = []
-    for a_, b_, c_, k in mesh.tris:
+    for a_, b_, c_, kd in mesh.tris:
         n = np.cross(b_ - a_, c_ - a_); cen = (a_ + b_ + c_) / 3
-        out = cen - np.array([0, He * 0.5, 0])
-        if k == 'dark': out = np.array([0, -1.0, 0])
+        out = np.array([0, -1.0, 0]) if kd == 'dark' else (np.array([0, 1.0, 0]) if kd == 'top' else cen - np.array([0, Hw * 0.5, 0]))
+        if kd == 'top': out = np.array([np.sign(cen[0]) * 0.5, 1.0, 0])
         if np.dot(n, out) < 0: b_, c_ = c_, b_
-        fixed.append((a_, b_, c_, k))
+        fixed.append((a_, b_, c_, kd))
     mesh.tris = fixed
-    bb = V[file]; crop = (0, 0, img.size[0], int(max(v[3] for v in bb[:4]) + 4))
-    info = export(mesh, views, img, name, crop)
-    halfx, halfz = (across, along) if kind == 'gable' else (along, across)
-    info.update(foot=[round(-halfx), round(-halfz), round(halfx), round(halfz)], door=[0, round(halfz)], height=round(Hr))
+    info = export(mesh, views, img, name, (0, 0, img.size[0], img.size[1]))
+    info.update(foot=[round(-across), round(-along), round(across), round(along)], door=[0, round(along)], height=round(Hr))
     print(name, info)
     return info
 
 models = {}
-models['farmhouse'] = house('farmhouse', 'D3_Farmhouse_Turnaround', 'long', 0.96)
 models['house'] = house('house', 'D3_Farmhouse_Turnaround_v2', 'gable', 0.95, depth_mul=0.85)
 models['cottage'] = house('cottage', 'D3_Small_Cottage_Turnaround', 'gable', 0.9, depth_mul=0.85)
 models['hut'] = house('hut', 'D3_Small_Cottage_Turnaround_v2', 'gable', 1.15, depth_mul=0.7)
-models['barn'] = house('barn', 'D3_Farm_Barn_Turnaround', 'gable', 1.0, depth_mul=0.9)
-models['stable'] = house('stable', 'D3_Stable_Turnaround', 'long', 0.95)
 models['barn2'] = house('barn2', 'D3_Farm_Barn_Turnaround_v2', 'gable', 1.0)
 json.dump(models, open(OUT + 'models.json', 'w'), indent=1)
 
@@ -273,7 +263,12 @@ def silo():
     for i in range(32):
         a0, a1 = 2 * math.pi * i / 32, 2 * math.pi * (i + 1) / 32
         m.quad((rb * math.sin(a0), hb, rb * math.cos(a0)), (rb * math.sin(a1), hb, rb * math.cos(a1)), (r * math.sin(a1), hb, r * math.cos(a1)), (r * math.sin(a0), hb, r * math.cos(a0)), 'S')
-    m.cyl(0, 0, rr, He - 6, He, 32)          # roof rim
+    # 2026-12-29 (Danny): twice as tall: a second plank section on top of the
+    # first, then the roof
+    dy = He - hb
+    m.cyl(0, 0, r, He, He + dy, 32, kind=('up', dy))
+    He += dy; Hr += dy
+    m.cyl(0, 0, rr, He - 6, He, 32, kind=('up', dy))          # roof rim
     n = 32
     for i in range(n):
         a0, a1 = 2 * math.pi * i / n, 2 * math.pi * (i + 1) / n
@@ -287,6 +282,9 @@ def silo():
 
 def fix_out(a, b, c, k):
     n = np.cross(b - a, c - a); cen = (a + b + c) / 3
+    if isinstance(k, tuple):
+        if np.dot(n, np.array([cen[0], 0, cen[2]])) < 0: b, c = c, b
+        return (a, b, c, k)
     out = np.array([0, -1.0, 0]) if k == 'dark' else np.array([cen[0], 0.001 if k != 'T' else 1e6, cen[2]])
     if k == 'T': out = np.array([0, 1.0, 0])
     if k not in ('dark', 'T') and abs(n[1]) > 0.9 * np.linalg.norm(n): out = np.array([0, 1.0, 0])
@@ -306,9 +304,10 @@ def well():
     for i in range(n):
         a0, a1 = 2 * math.pi * i / n, 2 * math.pi * (i + 1) / n
         P = lambda rad, h, a: (rad * math.sin(a), h, rad * math.cos(a))
-        m.quad(P(R, Hring, a0), P(R, Hring, a1), P(Ri, Hring, a1), P(Ri, Hring, a0), 'T')
-        m.tri((0, Hring * 0.7, 0), P(Ri, Hring * 0.7, a0), P(Ri, Hring * 0.7, a1), 'T')
-        m.quad(P(Ri, Hring * 0.7, a0), P(Ri, Hring * 0.7, a1), P(Ri, Hring, a1), P(Ri, Hring, a0), 'S')
+        m.quad(P(R, Hring, a0), P(R, Hring, a1), P(Ri, Hring, a1), P(Ri, Hring, a0), 'ring')
+        m.tri((0, Hring * 0.7, 0), P(Ri, Hring * 0.7, a0), P(Ri, Hring * 0.7, a1), 'ring')
+        m.quad(P(Ri, Hring * 0.7, a1), P(Ri, Hring * 0.7, a0), P(Ri, Hring, a0), P(Ri, Hring, a1), 'inner')   # faces the middle
+        m.quad(P(R, 0.5, a1), P(R, 0.5, a0), P(Ri, 0.5, a0), P(Ri, 0.5, a1), 'dark')
     # posts, beam and bucket (boxes; each face takes the view that looks at it)
     pw_, pd = 44 * s, 52 * s
     ctr = vw['S'].hmap[2] + 100 / s       # ring centre px in the front view
@@ -317,8 +316,43 @@ def well():
         xa, xb = (px0 - ctr) * s, (px1 - ctr) * s
         m.box(xa, 0, -pd / 2, xb, top, pd / 2)
     m.box((54 - ctr) * s, (g - 110) * s, -20 * s, (446 - ctr) * s, (g - 62) * s, 20 * s)
-    m.cyl((205 - ctr) * s, 0, 38 * s, (g - 265) * s, (g - 185) * s, 14)
-    views = {d: vw[d] for d in 'SENW'}; views['T'] = TopView(t['cx'], t['cy'] + 0, t['r'], R * 1.25)
+    m.cyl((205 - ctr) * s, 0, 38 * s, (g - 265) * s, (g - 185) * s, 14, top=True)
+    bx_ = (205 - ctr) * s
+    for i in range(14):                     # bucket bottom
+        a0, a1 = 2 * math.pi * i / 14, 2 * math.pi * (i + 1) / 14
+        yb = (g - 265) * s
+        m.tri((bx_, yb, 0), (bx_ + 38 * s * math.sin(a1), yb, 38 * s * math.cos(a1)), (bx_ + 38 * s * math.sin(a0), yb, 38 * s * math.cos(a0)), 'dark')
+    # The top view: the ring's real centre and radius (the box also holds the
+    # crank, which threw the old centre off by ~25 px). The beam, rope and
+    # bucket painted across it are wiped (each covered pixel takes the one a
+    # quarter turn round, which is clean stone or water), since they're
+    # modelled separately.
+    tx0, ty0 = V[file][4][0], V[file][4][1]
+    cxp, cyp, rpx = tx0 + 192, ty0 + 180.5, 180.0
+    arr = np.array(img.convert('RGBA'))
+    yy, xx = np.mgrid[0:arr.shape[0], 0:arr.shape[1]]
+    dx, dy = xx - cxp, yy - cyp
+    inring = dx * dx + dy * dy < (rpx - 2) ** 2
+    mask = inring & (((dy > -40) & (dy < 27)) | ((dy >= 27) & (dy < 75) & (np.abs(dx + 0) < 55)))
+    sx = np.clip(np.round(cxp - dy).astype(int), 0, arr.shape[1] - 1)
+    sy = np.clip(np.round(cyp + dx).astype(int), 0, arr.shape[0] - 1)
+    rot = mask & ~mask[sy, sx]
+    arr[rot] = arr[sy[rot], sx[rot]]
+    # the middle (still covered after a quarter turn): plain water from above the beam
+    mid = mask & ~rot
+    sy2 = np.clip(np.round(cyp - np.abs(dy) - 45).astype(int), 0, arr.shape[0] - 1)
+    arr[mid] = arr[sy2[mid], xx[mid]]
+    # The cleaned top view goes in an empty corner of the sheet; the beam,
+    # posts and bucket keep the original (their tops are painted there).
+    bw, bh = int(2 * rpx + 8), int(2 * rpx + 8)
+    clean = Image.fromarray(arr).crop((int(cxp - rpx - 4), int(cyp - rpx - 4), int(cxp - rpx - 4) + bw, int(cyp - rpx - 4) + bh))
+    img = img.convert('RGBA'); px0, py0 = img.size[0] - bw - 4, img.size[1] - bh - 4
+    img.paste(clean, (px0, py0))
+    views = {d: vw[d] for d in 'SENW'}
+    views['T'] = TopView(t['cx'], t['cy'], t['r'], R * 1.25)                      # beam/post/bucket tops
+    views['ring'] = TopView(px0 + rpx + 4, py0 + rpx + 4, rpx, R)               # the stone rim and the water
+    # the inside of the ring: stone from the back view, seen through the opening
+    views['inner'] = vw['N']
     m.tris = [fix_box(*tr) for tr in m.tris]
     info = export(m, views, img, 'well', (0, 0, img.size[0], img.size[1]))
     info.update(foot=[-round(R), -round(R), round(R), round(R)], height=round(top))
