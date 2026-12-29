@@ -40,6 +40,8 @@ const FADED = 0.3;                       // how far something hiding the player 
 const FADED_TREE = 0.35;                 // trees (only their front-most leaves show while faded)
 const HIDDEN = new THREE.Matrix4().makeScale(0, 0, 0);
 const SHADOW_NUDGE = new THREE.Vector3();
+const RAYCAST = new THREE.Raycaster();
+const RAY_DIR = new THREE.Vector3();
 const X_AXIS = new THREE.Vector3(1, 0, 0);
 const LOOK_VERSION = 6; // bump when DEFAULT_LOOK changes; older saved settings are dropped
 const MODELS_VERSION = '2026-12-29'; // bump when the farm GLBs are rebuilt, so browsers fetch the new ones
@@ -393,7 +395,7 @@ export class Render3D {
       obj.position.set(p.x, 0, p.z);
       group.add(obj);
       const box = new THREE.Box3().setFromObject(obj);
-      occluders.push({ mats, x0: box.min.x, x1: box.max.x, z0: box.min.z, z1: box.max.z, height: box.max.y, fade: 1 });
+      occluders.push({ obj, mats, noFade: !!p.noFade, x0: box.min.x, x1: box.max.x, z0: box.min.z, z1: box.max.z, height: box.max.y, fade: 1 });
     }
 
     // Fences: posts every ~60 px with two rails.
@@ -727,17 +729,13 @@ export class Render3D {
   }
 
   // Anything standing between the camera and the player fades out while it
-  // actually hides them (2026-12-29, Danny: buildings, the silo, the well and
-  // the trees all the same way): the player is behind it (north of its front)
-  // and their body falls inside its outline on screen.
+  // actually hides them (2026-12-29, Danny). Buildings and the silo: tested by
+  // rays from the camera; trees and tall crops: the player is behind one and
+  // their body falls inside its outline on screen. The well never fades.
   updateOccluders(world, dt) {
     const p = world.player;
     const v = new THREE.Vector3();
     const body = [0.15, 0.5, 0.85].map((k) => v.set(p.x, this.look.height * k, p.y).project(this.camera).clone());
-    // ...and a little room either side of the player, so a roof right next
-    // to them in the foreground fades too instead of filling the screen.
-    const mid = body[1];
-    body.push(new THREE.Vector3(mid.x - 0.22, mid.y, mid.z), new THREE.Vector3(mid.x + 0.22, mid.y, mid.z));
     const camZ = this.camera.position.z;
     const hides = (o, front, y0 = 0, near = body) => {
       if (p.y >= front) return false;
@@ -750,8 +748,21 @@ export class Render3D {
       return near.some((b) => b.x > x0 && b.x < x1 && b.y > ya && b.y < yb);
     };
     const step = Math.min(1, dt * 8);
+    // Buildings and the silo: fade only when they really hide the player,
+    // i.e. the lines of sight from the camera to their head and chest both
+    // run into the building (approaching from the front never does).
+    const eye = this.camera.position;
+    const aims = [0.55, 0.85].map((k) => new THREE.Vector3(p.x, this.look.height * k, p.y));
     for (const o of this.current.occluders) {
-      const want = hides(o, o.z1 - 5) ? FADED : 1;
+      let hidden = false;
+      if (!o.noFade && Math.abs((o.x0 + o.x1) / 2 - p.x) < 900 && p.y < o.z1 && o.z0 < eye.z) {
+        hidden = aims.every((a) => {
+          const dir = RAY_DIR.subVectors(a, eye); const dist = dir.length();
+          RAYCAST.set(eye, dir.divideScalar(dist)); RAYCAST.far = dist - 4;
+          return RAYCAST.intersectObject(o.obj, true).length > 0;
+        });
+      }
+      const want = hidden ? FADED : 1;
       o.fade += (want - o.fade) * step;
       const faded = o.fade < 0.995;
       for (const m of o.mats) {
@@ -765,7 +776,7 @@ export class Render3D {
     // (a little room either side of the figure, so a crown that only just
     // covers them still fades)
     const tight = [];
-    for (const b of body.slice(0, 3)) for (const dx of [-0.05, 0, 0.05]) tight.push(new THREE.Vector3(b.x + dx, b.y, b.z));
+    for (const b of body) for (const dx of [-0.05, 0, 0.05]) tight.push(new THREE.Vector3(b.x + dx, b.y, b.z));
     for (const g of this.current.fadeSets || []) {
       let changed = false;
       for (const t of g.trees) {

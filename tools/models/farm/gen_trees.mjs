@@ -26,18 +26,23 @@ const VARIANTS = [
   { preset: 'Aspen Large', seed: 606, bark: 1, leaves: 'yellow', count: 1, size: 19, scale: 4.8, low: 0.42, trunk: 2.6 },
 ];
 function rnd(s) { return () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; }
-const MAXC = 200;
+// 2026-12-29 (Danny: lighten the trees): trunk + main limbs only (the smaller
+// branches are hidden in the crown anyway), fewer sides on each, and fewer
+// but bigger leaf cards. ~2,000 -> ~500 triangles a tree.
+const LEVELS = +(process.env.LEVELS ?? 1);
+const MAXC = +(process.env.MAXC ?? 110);
+const SIZE_MUL = +(process.env.SIZE_MUL ?? 1.3);
 const meshes = []; let lp_, ln_, luv_, li_;
 for (const v of VARIANTS) {
   const t = new Tree(); t.loadPreset(v.preset);
   t.options.seed = v.seed;
-  t.options.leaves.count = v.count; t.options.leaves.size = v.size; t.options.leaves.sizeVariance = 0.3;
+  t.options.leaves.count = v.count * (LEVELS < 2 ? +(process.env.PER ?? 16) : 1); t.options.leaves.size = v.size * SIZE_MUL; t.options.leaves.sizeVariance = 0.3;
   t.options.leaves.billboard = 'double';
   // fewer sides and sections on the branches (most are inside the crown)
-  t.options.branch.levels = Math.min(t.options.branch.levels, 2);
+  t.options.branch.levels = Math.min(t.options.branch.levels, LEVELS);
   const SG = t.options.branch.segments, SC = t.options.branch.sections;
-  SG[0] = Math.min(SG[0], 7); SG[1] = Math.min(SG[1], 4); SG[2] = 3; SG[3] = 3;
-  SC[0] = Math.min(SC[0], 8); SC[1] = Math.min(SC[1], 4); SC[2] = Math.min(SC[2], 3); SC[3] = Math.min(SC[3], 2);
+  SG[0] = Math.min(SG[0], 6); SG[1] = Math.min(SG[1], 3); SG[2] = 3; SG[3] = 3;
+  SC[0] = Math.min(SC[0], 6); SC[1] = Math.min(SC[1], 3); SC[2] = Math.min(SC[2], 3); SC[3] = Math.min(SC[3], 2);
   const R = t.options.branch.radius; R[0] *= v.trunk ?? 2.0; R[1] *= 1.5; R[2] *= 1.3;
   t.generate();
   const b = t.branchesMesh.geometry, l = t.leavesMesh.geometry;

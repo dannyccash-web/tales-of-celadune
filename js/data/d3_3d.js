@@ -65,7 +65,7 @@ const LAYOUT = {
     fit('your_house', 'hut', 1805, 1135, 2035, 1468),
     fit('barn', 'barn2', 1470, 2215, 1800, 2650),        // Old Barn
     { id: 'silo', model: 'silo', x: 1922, z: 2138, scale: 0.81 },
-    { id: 'well', model: 'well', x: WELL.x, z: WELL.z, scale: 0.69 },
+    { id: 'well', model: 'well', x: WELL.x, z: WELL.z, scale: 0.69, noFade: true },   // too low to hide anyone
   ],
 
   fences: [
@@ -76,12 +76,12 @@ const LAYOUT = {
     { rect: fenceAround(SOIL.e_garden) },
     { rect: fenceAround(SOIL.sw) },
     { rect: fenceAround(SOIL.pen) },
-    { line: [[1268, 1075], [1268, 693], [1680, 693], [1680, 1075]] },   // round the farmhouse yard
+    // (no fence round the farmhouse yard: Danny, 2026-12-29)
   ],
 
   // Crops as painted: rows on the furrows (x0 = first ridge, period = ridge
   // spacing, measured on the terrain), a plant every `step`; `plants` are
-  // placed one by one (the two little gardens, the pumpkins by the road).
+  // placed one by one (the two little gardens).
   crops: {
     sheet: 'assets/models/farm/crops.png',
     types: {
@@ -108,7 +108,6 @@ const LAYOUT = {
       ['cabbage', 1618, 1305], ['cabbage', 1708, 1305],
       ['cabbage', 1618, 1375], ['cabbage', 1708, 1375],
       ['cabbage', 1618, 1445], ['cabbage', 1708, 1445],
-      ['pumpkin', 1303, 1815], ['pumpkin', 1303, 1850], ['pumpkin', 1303, 1920], ['pumpkin', 1303, 2000],
     ],
   },
 

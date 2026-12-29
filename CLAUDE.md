@@ -2006,6 +2006,12 @@ Still only with `?3d`. Supersedes the round-2 notes on the camera defaults, the 
 - GLBs load with `?v=MODELS_VERSION` (bump it when they're rebuilt).
 - ~980k triangles, 86 draw calls (each fading part adds two meshes that draw nothing until something fades).
 
+## 3D farm round 4: lighter trees, fading only when hidden, fence and pumpkins removed (2026-12-29)
+
+- **Trees ~4x lighter** (Danny asked): `gen_trees.mjs` now keeps only the trunk and main limbs (`LEVELS` 1; the smaller branches were hidden in the crown), with fewer sides and sections, and ~110 bigger leaf cards instead of 200 (`MAXC`, `SIZE_MUL` 1.3, `PER` 16 leaves per limb). ~500 triangles a tree instead of ~2,000; the whole farm went from ~980k to ~283k triangles a frame (shadows included). Same six variants, same look from the game camera.
+- **Buildings and the silo fade only when they really hide the player** (supersedes round 3's screen-outline test for them, which also fired when the player walked up to a building's front): two rays from the camera to the player's chest and head (`RAYCAST` in `updateOccluders`); both must run into the building. **The well never fades** (`noFade: true` on its prop). Trees and tall crops keep the outline test (raycasts would hit the empty corners of the leaf cards). Checked: walking up to Your House's and the farmhouse's fronts doesn't fade them; behind the farmhouse and the silo does.
+- **Removed:** the four pumpkins beside the path down to the Old Barn, and the fence round Mirelle's farmhouse yard (and its collision).
+
 ## Status / roadmap
 
 - 🧪 **2.5D prototype, D3 only, behind `?3d`**: since 2026-12-28 the farm is rebuilt from Danny's asset pack (his object-free terrain with every building, garden, fence and tree back in its painted place as a model, 3D buildings/silo/well from his turnarounds, EZ-Tree trees in his bark and leaves, 2D crops, object-based collision) with the four farm characters as HD-2D sprites; the player is still a stand-in model (see the 2026-12-28 sections). Other scenes need their own layouts; matching character models wait on a Meshy or Hugging Face account.
