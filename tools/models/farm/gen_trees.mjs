@@ -34,6 +34,7 @@ for (const v of VARIANTS) {
   t.options.leaves.count = v.count; t.options.leaves.size = v.size; t.options.leaves.sizeVariance = 0.3;
   t.options.leaves.billboard = 'double';
   // fewer sides and sections on the branches (most are inside the crown)
+  t.options.branch.levels = Math.min(t.options.branch.levels, 2);
   const SG = t.options.branch.segments, SC = t.options.branch.sections;
   SG[0] = Math.min(SG[0], 7); SG[1] = Math.min(SG[1], 4); SG[2] = 3; SG[3] = 3;
   SC[0] = Math.min(SC[0], 8); SC[1] = Math.min(SC[1], 4); SC[2] = Math.min(SC[2], 3); SC[3] = Math.min(SC[3], 2);

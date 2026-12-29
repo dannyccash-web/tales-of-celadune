@@ -241,6 +241,7 @@ models['cottage'] = house('cottage', 'D3_Small_Cottage_Turnaround', 'gable', 0.9
 models['hut'] = house('hut', 'D3_Small_Cottage_Turnaround_v2', 'gable', 1.15, depth_mul=0.7)
 models['barn'] = house('barn', 'D3_Farm_Barn_Turnaround', 'gable', 1.0, depth_mul=0.9)
 models['stable'] = house('stable', 'D3_Stable_Turnaround', 'long', 0.95)
+models['barn2'] = house('barn2', 'D3_Farm_Barn_Turnaround_v2', 'gable', 1.0)
 json.dump(models, open(OUT + 'models.json', 'w'), indent=1)
 
 # ------------------------------------------------------------ silo & well --

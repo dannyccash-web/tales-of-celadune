@@ -145,6 +145,10 @@ export class Render3D {
     this.catcher.receiveShadow = true;
     this.scene.add(this.catcher);
 
+    // Trees between the camera and the player are cut away round the line of
+    // sight (dithered), so the forest along the south edge doesn't hide them.
+    this.cut = { uCam: { value: new THREE.Vector3() }, uTgt: { value: new THREE.Vector3() }, uR: { value: 230 } };
+
     this.loader = new GLTFLoader();
     this.loader.setMeshoptDecoder(MeshoptDecoder);
 
@@ -356,8 +360,9 @@ export class Render3D {
         mats.push(o.material);
         o.castShadow = true; o.receiveShadow = true;
       });
+      // sx/sy/sz stretch a model to fit its footprint (the old farm's layout)
       const sc = p.scale ?? 1;
-      obj.scale.setScalar(sc);
+      obj.scale.set(p.sx ?? sc, p.sy ?? sc, p.sz ?? sc);
       obj.rotation.y = THREE.MathUtils.degToRad(p.rot ?? 0);
       obj.position.set(p.x, 0, p.z);
       group.add(obj);
@@ -414,6 +419,10 @@ export class Render3D {
           }
         }
       }
+      for (const [crop, x, z] of L.crops.plants || []) {
+        if (!byType.has(crop)) byType.set(crop, []);
+        byType.get(crop).push([x, z, 0.9 + rand() * 0.2, rand() < 0.5 ? -1 : 1]);
+      }
       for (const [name, list] of byType) {
         const t = L.crops.types[name];
         const [u0, v0, u1, v1] = t.uv;                 // image fractions, v down
@@ -447,6 +456,7 @@ export class Render3D {
           const mat = part.leaves
             ? new THREE.MeshBasicMaterial({ map: part.map, alphaTest: 0.5, side: THREE.DoubleSide, color: 0xdedede })
             : new THREE.MeshLambertMaterial({ map: part.map });
+          this.addCutaway(mat);
           const mesh = new THREE.InstancedMesh(part.geo, mat, list.length);
           const m = new THREE.Matrix4(), q = new THREE.Quaternion(), sv = new THREE.Vector3(), pv = new THREE.Vector3();
           // no turning (the cards must keep facing the camera): odd `turn`s mirror the tree instead
@@ -586,6 +596,31 @@ export class Render3D {
     this.renderer.render(this.scene, this.camera);
   }
 
+  // Makes a material discard (dithered) whatever lies close to the line from
+  // the camera to the player. Shadows are unaffected (separate depth material).
+  addCutaway(mat) {
+    const cut = this.cut;
+    mat.onBeforeCompile = (sh) => {
+      Object.assign(sh.uniforms, cut);
+      sh.vertexShader = 'varying vec3 vCutWP;\n' + sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+        vec4 cutWP = vec4(transformed, 1.0);
+        #ifdef USE_INSTANCING
+          cutWP = instanceMatrix * cutWP;
+        #endif
+        vCutWP = (modelMatrix * cutWP).xyz;`);
+      sh.fragmentShader = 'uniform vec3 uCam; uniform vec3 uTgt; uniform float uR; varying vec3 vCutWP;\n'
+        + sh.fragmentShader.replace('void main() {', `void main() {
+          vec3 cutAB = uTgt - uCam;
+          float cutT = clamp(dot(vCutWP - uCam, cutAB) / dot(cutAB, cutAB), 0.0, 1.0);
+          if (cutT < 0.97) {
+            float cutD = length(vCutWP - (uCam + cutAB * cutT));
+            float cutK = smoothstep(uR * 0.55, uR, cutD);
+            float cutN = fract(sin(dot(floor(gl_FragCoord.xy), vec2(12.9898, 78.233))) * 43758.5453);
+            if (cutN > cutK) discard;
+          }`);
+    };
+  }
+
   // Crops lean back toward the camera by the same share of the camera angle
   // as the character sprites; redone only when the angle changes (F2 panel).
   updateCrops(layout) {
@@ -624,6 +659,8 @@ export class Render3D {
     else this.target.lerp(want, 1 - Math.exp(-dt * 7));
     cam.position.set(this.target.x, h, this.target.z + back);
     this.dome.position.copy(cam.position);
+    this.cut.uCam.value.copy(cam.position);
+    this.cut.uTgt.value.set(p.x, this.look.height * 0.5, p.y);
     cam.lookAt(this.target);
     cam.updateMatrixWorld();
     // haze: none near the player, building up toward the far distance
