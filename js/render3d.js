@@ -380,9 +380,10 @@ export class Render3D {
     { const p = ground.attributes.position, uv = ground.attributes.uv;
       for (let i = 0; i < p.count; i++) uv.setXY(i, ...UV((p.getX(i) / W) * IW, (p.getZ(i) / H) * IH)); }
     group.add(new THREE.Mesh(ground, new THREE.MeshBasicMaterial({ map: groundTex })));
-    // Beyond the map edge: dark forest floor fading into the haze.
-    const skirt = new THREE.Mesh(new THREE.PlaneGeometry(W * 6, H * 6).rotateX(-Math.PI / 2).translate(W / 2, -2, H / 2),
-      new THREE.MeshBasicMaterial({ color: 0x2c3b22 }));
+    // Beyond the map edge: dark forest floor fading into the haze
+    // (2026-12-30, Danny: 25% smaller, 4.5x the map instead of 6x, and darker).
+    const skirt = new THREE.Mesh(new THREE.PlaneGeometry(W * 4.5, H * 4.5).rotateX(-Math.PI / 2).translate(W / 2, -2, H / 2),
+      new THREE.MeshBasicMaterial({ color: 0x212d19 }));
     group.add(skirt);
 
     const wood = new THREE.MeshLambertMaterial({ color: 0x765335 });
