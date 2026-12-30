@@ -2978,3 +2978,10 @@ Danny's `Celadune_D2_Village_Assets` pack. D2 is the second area drawn in 3D (`?
 - **People:** Millmere's NPCs have no sprite sheets yet (Danny is drawing them). Until they arrive each walks as one of the farm's people (`standIns` in d2_3d.js: men as Tuckwell, women as Mirelle or Brenna). Their names, dialogue and portraits are their own.
 - Not modelled: the barrels, crates, logs and posts painted around the houses; chimney smoke (2D only).
 - **Verified:** 2400 s NPC sim (every Millmere NPC cycles home as often as in 2D), reachability of every door (≤45 px), headstone and exit; headless Chrome: walking from the farm into Millmere and back, Kenric's bakery door opens his dialogue, no page errors. D2 draws ~115k triangles.
+
+## 3D test: Millmere sprite sheets, part 1 (2026-12-30, round 4)
+
+- Danny's first nine Millmere sheets (3x3: toward / away / right; step, step, standing) cut with `tools/models/sprites/cut_sheet.py` into `assets/images/<id>_walk_sheet.png` and added to `assets/models/manifest.json` (same frames/stand/lean/stepRate as Brenna's): **adaline, amara, bram, darius, nadira (Odile), osric (Osric Blackwood, not the ghost), petra, priya (Prisca), sorcha**. Sources kept as `tools/models/sprites/<id>_sheet_source.png`. Adaline's sheet came at 1536px and was scaled to 1254 before cutting, like the others.
+- heightMul: Bram and Darius 1.05, Osric and Sorcha 1.0, the five women 0.95.
+- `js/data/d2_3d.js` `standIns` now only lists the nine still waiting for sheets: emeric, kwame, alden, faris, jory, malik (Tuckwell's) and elowen, ingrith (Mirelle's), marisol (Brenna's). Drop each id from `standIns` when its sheet arrives.
+- **Test gotcha:** pinning an at-home NPC into view for a screenshot needs `atHome = false` AND `alpha = 1` after each `world.update` (at-home NPCs have alpha 0).

@@ -192,5 +192,356 @@
     "source": "Danny's 3x3 sprite sheet (toward / away / right: step, step, standing); tools/models/sprites/brenna_sheet_source.png",
     "processed": "2026-12-28b",
     "name": "Brenna"
+  },
+  "adaline": {
+    "type": "sprite",
+    "src": "assets/images/adaline_walk_sheet.png",
+    "cols": 9,
+    "content": 0.952,
+    "frames": {
+      "front": [
+        0,
+        2,
+        1,
+        2
+      ],
+      "back": [
+        3,
+        5,
+        4,
+        5
+      ],
+      "right": [
+        6,
+        8,
+        7,
+        8
+      ]
+    },
+    "stand": {
+      "front": 2,
+      "back": 5,
+      "right": 8
+    },
+    "heightMul": 0.95,
+    "lean": 0.55,
+    "stepRate": 4,
+    "walkSpeed": 45,
+    "status": "sprite",
+    "source": "Danny's 3x3 sprite sheet (adaline_beaumont_sprites.png, Millmere part 1; toward / away / right: step, step, standing); tools/models/sprites/adaline_sheet_source.png",
+    "processed": "2026-12-30",
+    "name": "Adaline Beaumont"
+  },
+  "amara": {
+    "type": "sprite",
+    "src": "assets/images/amara_walk_sheet.png",
+    "cols": 9,
+    "content": 0.957,
+    "frames": {
+      "front": [
+        0,
+        2,
+        1,
+        2
+      ],
+      "back": [
+        3,
+        5,
+        4,
+        5
+      ],
+      "right": [
+        6,
+        8,
+        7,
+        8
+      ]
+    },
+    "stand": {
+      "front": 2,
+      "back": 5,
+      "right": 8
+    },
+    "heightMul": 0.95,
+    "lean": 0.55,
+    "stepRate": 4,
+    "walkSpeed": 45,
+    "status": "sprite",
+    "source": "Danny's 3x3 sprite sheet (amara_odwyn_sprites.png, Millmere part 1; toward / away / right: step, step, standing); tools/models/sprites/amara_sheet_source.png",
+    "processed": "2026-12-30",
+    "name": "Amara Odwyn"
+  },
+  "bram": {
+    "type": "sprite",
+    "src": "assets/images/bram_walk_sheet.png",
+    "cols": 9,
+    "content": 0.966,
+    "frames": {
+      "front": [
+        0,
+        2,
+        1,
+        2
+      ],
+      "back": [
+        3,
+        5,
+        4,
+        5
+      ],
+      "right": [
+        6,
+        8,
+        7,
+        8
+      ]
+    },
+    "stand": {
+      "front": 2,
+      "back": 5,
+      "right": 8
+    },
+    "heightMul": 1.05,
+    "lean": 0.55,
+    "stepRate": 4,
+    "walkSpeed": 45,
+    "status": "sprite",
+    "source": "Danny's 3x3 sprite sheet (bram_caskwell_sprites.png, Millmere part 1; toward / away / right: step, step, standing); tools/models/sprites/bram_sheet_source.png",
+    "processed": "2026-12-30",
+    "name": "Bram Caskwell"
+  },
+  "darius": {
+    "type": "sprite",
+    "src": "assets/images/darius_walk_sheet.png",
+    "cols": 9,
+    "content": 0.959,
+    "frames": {
+      "front": [
+        0,
+        2,
+        1,
+        2
+      ],
+      "back": [
+        3,
+        5,
+        4,
+        5
+      ],
+      "right": [
+        6,
+        8,
+        7,
+        8
+      ]
+    },
+    "stand": {
+      "front": 2,
+      "back": 5,
+      "right": 8
+    },
+    "heightMul": 1.05,
+    "lean": 0.55,
+    "stepRate": 4,
+    "walkSpeed": 45,
+    "status": "sprite",
+    "source": "Danny's 3x3 sprite sheet (darius_bellwren_sprites.png, Millmere part 1; toward / away / right: step, step, standing); tools/models/sprites/darius_sheet_source.png",
+    "processed": "2026-12-30",
+    "name": "Darius Bellwren"
+  },
+  "nadira": {
+    "type": "sprite",
+    "src": "assets/images/nadira_walk_sheet.png",
+    "cols": 9,
+    "content": 0.959,
+    "frames": {
+      "front": [
+        0,
+        2,
+        1,
+        2
+      ],
+      "back": [
+        3,
+        5,
+        4,
+        5
+      ],
+      "right": [
+        6,
+        8,
+        7,
+        8
+      ]
+    },
+    "stand": {
+      "front": 2,
+      "back": 5,
+      "right": 8
+    },
+    "heightMul": 0.95,
+    "lean": 0.55,
+    "stepRate": 4,
+    "walkSpeed": 45,
+    "status": "sprite",
+    "source": "Danny's 3x3 sprite sheet (odile_thornwell_sprites.png, Millmere part 1; toward / away / right: step, step, standing); tools/models/sprites/nadira_sheet_source.png",
+    "processed": "2026-12-30",
+    "name": "Odile Thornwell"
+  },
+  "osric": {
+    "type": "sprite",
+    "src": "assets/images/osric_walk_sheet.png",
+    "cols": 9,
+    "content": 0.951,
+    "frames": {
+      "front": [
+        0,
+        2,
+        1,
+        2
+      ],
+      "back": [
+        3,
+        5,
+        4,
+        5
+      ],
+      "right": [
+        6,
+        8,
+        7,
+        8
+      ]
+    },
+    "stand": {
+      "front": 2,
+      "back": 5,
+      "right": 8
+    },
+    "heightMul": 1.0,
+    "lean": 0.55,
+    "stepRate": 4,
+    "walkSpeed": 45,
+    "status": "sprite",
+    "source": "Danny's 3x3 sprite sheet (osric_blackwood_sprites.png, Millmere part 1; toward / away / right: step, step, standing); tools/models/sprites/osric_sheet_source.png",
+    "processed": "2026-12-30",
+    "name": "Osric Blackwood"
+  },
+  "petra": {
+    "type": "sprite",
+    "src": "assets/images/petra_walk_sheet.png",
+    "cols": 9,
+    "content": 0.966,
+    "frames": {
+      "front": [
+        0,
+        2,
+        1,
+        2
+      ],
+      "back": [
+        3,
+        5,
+        4,
+        5
+      ],
+      "right": [
+        6,
+        8,
+        7,
+        8
+      ]
+    },
+    "stand": {
+      "front": 2,
+      "back": 5,
+      "right": 8
+    },
+    "heightMul": 0.95,
+    "lean": 0.55,
+    "stepRate": 4,
+    "walkSpeed": 45,
+    "status": "sprite",
+    "source": "Danny's 3x3 sprite sheet (petra_ashby_sprites.png, Millmere part 1; toward / away / right: step, step, standing); tools/models/sprites/petra_sheet_source.png",
+    "processed": "2026-12-30",
+    "name": "Petra Ashby"
+  },
+  "priya": {
+    "type": "sprite",
+    "src": "assets/images/priya_walk_sheet.png",
+    "cols": 9,
+    "content": 0.966,
+    "frames": {
+      "front": [
+        0,
+        2,
+        1,
+        2
+      ],
+      "back": [
+        3,
+        5,
+        4,
+        5
+      ],
+      "right": [
+        6,
+        8,
+        7,
+        8
+      ]
+    },
+    "stand": {
+      "front": 2,
+      "back": 5,
+      "right": 8
+    },
+    "heightMul": 0.95,
+    "lean": 0.55,
+    "stepRate": 4,
+    "walkSpeed": 45,
+    "status": "sprite",
+    "source": "Danny's 3x3 sprite sheet (prisca_sarn_sprites.png, Millmere part 1; toward / away / right: step, step, standing); tools/models/sprites/priya_sheet_source.png",
+    "processed": "2026-12-30",
+    "name": "Prisca Sarn"
+  },
+  "sorcha": {
+    "type": "sprite",
+    "src": "assets/images/sorcha_walk_sheet.png",
+    "cols": 9,
+    "content": 0.966,
+    "frames": {
+      "front": [
+        0,
+        2,
+        1,
+        2
+      ],
+      "back": [
+        3,
+        5,
+        4,
+        5
+      ],
+      "right": [
+        6,
+        8,
+        7,
+        8
+      ]
+    },
+    "stand": {
+      "front": 2,
+      "back": 5,
+      "right": 8
+    },
+    "heightMul": 1.0,
+    "lean": 0.55,
+    "stepRate": 4,
+    "walkSpeed": 45,
+    "status": "sprite",
+    "source": "Danny's 3x3 sprite sheet (sorcha_emberfell_sprites.png, Millmere part 1; toward / away / right: step, step, standing); tools/models/sprites/sorcha_sheet_source.png",
+    "processed": "2026-12-30",
+    "name": "Sorcha Emberfell"
   }
 }

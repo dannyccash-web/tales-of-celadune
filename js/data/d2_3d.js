@@ -27,10 +27,12 @@ const LAYOUT = {
   // No sprite sheets for Millmere's people yet (Danny is drawing them): until
   // they arrive each one walks as one of the farm's people.
   standIns: {
-    bram: 'tuckwell', emeric: 'tuckwell', kwame: 'tuckwell', alden: 'tuckwell', faris: 'tuckwell',
-    osric: 'tuckwell', jory: 'tuckwell', darius: 'tuckwell', malik: 'tuckwell',
-    sorcha: 'brenna', nadira: 'mirelle', elowen: 'mirelle', amara: 'brenna', petra: 'mirelle',
-    marisol: 'brenna', ingrith: 'mirelle', adaline: 'brenna', priya: 'mirelle',
+    // Danny's own sheets so far (2026-12-30): adaline, amara, bram, darius,
+    // nadira (Odile), osric, petra, priya (Prisca), sorcha. The rest borrow
+    // a farm sprite until theirs arrive.
+    emeric: 'tuckwell', kwame: 'tuckwell', alden: 'tuckwell', faris: 'tuckwell',
+    jory: 'tuckwell', malik: 'tuckwell',
+    elowen: 'mirelle', marisol: 'brenna', ingrith: 'mirelle',
   },
 };
 
