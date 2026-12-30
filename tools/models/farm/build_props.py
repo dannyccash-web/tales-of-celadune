@@ -227,10 +227,110 @@ def house(name, file, kind, s, depth_mul=1.0, t_frac=0.13):
     print(name, info)
     return info
 
+class FnView:
+    """A 'view' that maps a 3D point straight to atlas pixels with a function."""
+    def __init__(s, f): s.dirn = 'S'; s.f = f; s.roof = None
+    def px(s, p): return s.f(p)
+
+FACETS = os.environ.get('D3_FACETS', HERE + 'facets/')
+if not FACETS.endswith('/'): FACETS += '/'
+
+def facet_house(name, folder, width, depth_mul=1.1, t_frac=0.10):
+    """A cottage built from Danny's flat face textures (2026-12-30): two
+    pentagonal gable walls (front with the door, rear), two side walls, and a
+    thick roof whose two slopes are the two thatch planes. `width` = the
+    front wall's width in map px; everything else follows the textures'
+    proportions (depth from the side walls, x depth_mul)."""
+    KEYS = ('front', 'rear', 'left_side', 'right_side', 'roof_top_left', 'roof_top_right')
+    tiles = {k: Image.open(FACETS + f'{folder}/{folder}_{k}.png').convert('RGBA') for k in KEYS}
+    # pack the six tiles into one atlas (2 x 3 grid)
+    cw = max(t.size[0] for t in tiles.values()) + 8; ch = max(t.size[1] for t in tiles.values()) + 8
+    atlas = Image.new('RGBA', (cw * 2, ch * 3 + 16), (0, 0, 0, 0))
+    box = {}
+    for i, k in enumerate(KEYS):
+        ox, oy = (i % 2) * cw + 4, (i // 2) * ch + 4
+        atlas.paste(tiles[k], (ox, oy))
+        a = np.array(tiles[k])[..., 3] > 128; ys, xs = np.where(a)
+        box[k] = (ox + xs.min() + 1, oy + ys.min() + 1, ox + xs.max() - 1, oy + ys.max() - 1)   # L, T, R, B
+    fa = np.array(tiles['front'])[..., 3] > 128; ys, xs = np.where(fa)
+    Wp = xs.max() - xs.min(); top, bot = ys.min(), ys.max()
+    eave = next(y for y in range(top, bot + 1) if fa[y].sum() > 0.97 * Wp)
+    sc = width / Wp                                 # map px per texture px
+    across = width / 2
+    He, Hp = (bot - eave) * sc, (bot - top) * sc
+    sb = box['left_side']
+    along = (sb[2] - sb[0]) * (He / (sb[3] - sb[1])) / 2 * depth_mul
+    o_ac, o_al = across * 0.13, along * 0.09
+    A, B = across + o_ac, along + o_al
+    k = (Hp - He) / across
+    tv = Hp * t_frac
+    und = lambda x: Hp - k * abs(x)
+    top_ = lambda x: und(x) + tv
+    m = Mesh()
+    Q = lambda a, b, c, d, kd: m.quad(a, b, c, d, kd)
+    # walls: the gables are pentagons (a rectangle up to the eave, a triangle to the point)
+    for z, kd in ((along, 'front'), (-along, 'rear')):
+        Q((-across, 0, z), (across, 0, z), (across, He, z), (-across, He, z), kd)
+        m.tri((-across, He, z), (across, He, z), (0, Hp, z), kd)
+    Q((-across, 0, -along), (-across, 0, along), (-across, He, along), (-across, He, -along), 'left_side')
+    Q((across, 0, -along), (across, 0, along), (across, He, along), (across, He, -along), 'right_side')
+    # the roof: two thick slabs sitting on the walls, overhanging all round
+    for su, kd in ((-1, 'roof_top_left'), (1, 'roof_top_right')):
+        X = su * A
+        Q((X, top_(A), -B), (X, top_(A), B), (0, Hp + tv, B), (0, Hp + tv, -B), kd)
+        Q((X, und(A), -B), (X, und(A), B), (0, Hp, B), (0, Hp, -B), 'dark')
+        Q((X, und(A), -B), (X, und(A), B), (X, top_(A), B), (X, top_(A), -B), kd + '_edge')
+        for Z in (B, -B):
+            Q((X, und(A), Z), (X, top_(A), Z), (0, Hp + tv, Z), (0, Hp, Z), kd + '_end')
+    L_ = lambda v, lo, hi, a, b: a + (v - lo) / (hi - lo) * (b - a)
+    def wallmap(kd, hlo, hhi, coord):              # horizontal coord -> L..R, height 0..top -> bottom..top row
+        L, T, R, Bt = box[kd]
+        ytop = Hp if kd in ('front', 'rear') else He
+        return FnView(lambda p: (L_(coord(p), hlo, hhi, L, R), L_(p[1], 0, ytop, Bt, T)))
+    def roofmap(kd, zsign):                         # along the ridge -> L..R, eave .. ridge -> bottom .. top row
+        L, T, R, Bt = box[kd]
+        return FnView(lambda p: (L_(p[2] * zsign, -B, B, L, R), L_(abs(p[0]), A, 0, Bt, T)))
+    def edgemap(kd, zsign):                         # the thick eave edge: the thatch's last rows
+        L, T, R, Bt = box[kd]
+        return FnView(lambda p: (L_(p[2] * zsign, -B, B, L, R), L_(p[1], und(A), top_(A), Bt, Bt - 26)))
+    def endmap(kd):                                 # the roof's cut ends: a strip of thatch along the slope
+        L, T, R, Bt = box[kd]
+        return FnView(lambda p: (L + 4 + (p[1] - und(p[0])) / tv * 24, L_(abs(p[0]), A, 0, Bt, T)))
+    # Seen from outside: the front's left is -x, the rear's left is +x, the
+    # left (west) wall's left is north (-z), the right (east) wall's left is south.
+    views = {
+        'front': wallmap('front', -across, across, lambda p: p[0]),
+        'rear': wallmap('rear', across, -across, lambda p: p[0]),
+        'left_side': wallmap('left_side', -along, along, lambda p: p[2]),
+        'right_side': wallmap('right_side', along, -along, lambda p: p[2]),
+        'roof_top_left': roofmap('roof_top_left', 1), 'roof_top_right': roofmap('roof_top_right', -1),
+        'roof_top_left_edge': edgemap('roof_top_left', 1), 'roof_top_right_edge': edgemap('roof_top_right', -1),
+        'roof_top_left_end': endmap('roof_top_left'), 'roof_top_right_end': endmap('roof_top_right'),
+    }
+    fixed = []
+    for a_, b_, c_, kd in m.tris:
+        n = np.cross(b_ - a_, c_ - a_); cen = (a_ + b_ + c_) / 3
+        if kd == 'dark': out = np.array([0, -1.0, 0])
+        elif kd in ('roof_top_left', 'roof_top_right'): out = np.array([np.sign(cen[0]) * 0.5, 1.0, 0])
+        else: out = cen - np.array([0, He * 0.5, 0])
+        if np.dot(n, out) < 0: b_, c_ = c_, b_
+        fixed.append((a_, b_, c_, kd))
+    m.tris = fixed
+    info = export(m, views, atlas, name, (0, 0, atlas.size[0], atlas.size[1]))
+    # where the painted door is, as a share of the width from the middle
+    door = {'player_cottage': 0.17, 'tuckwell_cottage': -0.14, 'brenna_cottage': -0.05, 'mirelle_farmhouse': -0.01}.get(folder, 0)
+    info.update(foot=[round(-across), round(-along), round(across), round(along)], door=[round(door * width), round(along)], height=round(Hp + tv))
+    print(name, info)
+    return info
+
 models = {}
-models['house'] = house('house', 'D3_Farmhouse_Turnaround_v2', 'gable', 0.95, depth_mul=0.85)
-models['cottage'] = house('cottage', 'D3_Small_Cottage_Turnaround', 'gable', 0.9, depth_mul=0.85)
-models['hut'] = house('hut', 'D3_Small_Cottage_Turnaround_v2', 'gable', 1.15, depth_mul=0.7)
+# 2026-12-30: the four homes come from Danny's face textures (Celadune_D3_
+# Cottage_Facets.zip, unzipped into tools/models/farm/facets/ or D3_FACETS).
+# Mirelle's farmhouse is ~20% wider than the cottages, as its README asks.
+models['mirelle_farmhouse'] = facet_house('mirelle_farmhouse', 'mirelle_farmhouse', 280)
+models['tuckwell_cottage'] = facet_house('tuckwell_cottage', 'tuckwell_cottage', 230)
+models['brenna_cottage'] = facet_house('brenna_cottage', 'brenna_cottage', 230)
+models['player_cottage'] = facet_house('player_cottage', 'player_cottage', 230)
 models['barn2'] = house('barn2', 'D3_Farm_Barn_Turnaround_v2', 'gable', 1.0)
 json.dump(models, open(OUT + 'models.json', 'w'), indent=1)
 

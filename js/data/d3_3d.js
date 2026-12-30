@@ -20,9 +20,6 @@
 // Wall footprints of the farm models [x0, z0, x1, z1] around their centre at
 // scale 1 (from tools/models/farm/build_props.py).
 const FOOT = {
-  house: [-189, -216, 189, 216],
-  cottage: [-132, -185, 132, 185],
-  hut: [-119, -216, 119, 216],
   barn2: [-155, -261, 155, 261],
 };
 
@@ -31,6 +28,15 @@ function fit(id, model, x0, z0, x1, z1) {
   const f = FOOT[model];
   const sx = (x1 - x0) / (f[2] - f[0]), sz = (z1 - z0) / (f[3] - f[1]);
   return { id, model, x: (x0 + x1) / 2, z: (z0 + z1) / 2, sx, sz, sy: (sx + sz) / 2, foot: [x0, z0, x1, z1] };
+}
+
+// The four homes (2026-12-30) are built at their real size from Danny's face
+// textures, so they aren't stretched: placed by the middle of the front wall
+// (`x`, `front`) with their half width / half depth, and `door` = where the
+// painted door is (x offset from the middle). The doors and labels in d3.js
+// are moved onto those painted doors (DOORS below).
+function home(id, model, x, front, half, halfDepth, doorDx) {
+  return { id, model, x, z: front - halfDepth, scale: 1, foot: [x - half, front - 2 * halfDepth, x + half, front], doorX: x + doorDx };
 }
 
 // The painted soil (measured on the terrain): fences go round it.
@@ -56,13 +62,13 @@ const LAYOUT = {
 
   // Same footprints as the painted buildings (doors face south, as painted).
   props: [
-    fit('farmhouse', 'house', 1320, 745, 1600, 1105),   // Mirelle's farmhouse
-    // 2026-12-29 (Danny): Tuckwell's and Brenna's houses are as big as Your
-    // House (230 x 333, front on the same line), so they spread a little
-    // west and north of the painted ones; the well moves west to make room.
-    fit('tuckwell', 'cottage', 680, 1135, 910, 1468),
-    fit('brenna', 'cottage', 935, 1135, 1165, 1468),
-    fit('your_house', 'hut', 1805, 1135, 2035, 1468),
+    // Mirelle's farmhouse is ~20% wider than the cottages (Danny's README).
+    // Tuckwell's and Brenna's are the size of Your House and stand apart
+    // (2026-12-30), with their fronts on Your House's line.
+    home('farmhouse', 'mirelle_farmhouse', 1460, 1105, 140, 133, -3),
+    home('tuckwell', 'tuckwell_cottage', 735, 1468, 115, 115, -32),
+    home('brenna', 'brenna_cottage', 1030, 1468, 115, 121, -12),
+    home('your_house', 'player_cottage', 1920, 1468, 115, 120, 39),
     fit('barn', 'barn2', 1470, 2215, 1800, 2650),        // Old Barn
     { id: 'silo', model: 'silo', x: 1922, z: 2138, scale: 0.81 },
     { id: 'well', model: 'well', x: WELL.x, z: WELL.z, scale: 0.69, noFade: true },   // too low to hide anyone
@@ -113,6 +119,8 @@ const LAYOUT = {
 
   treeModels: 'assets/models/farm/trees.glb',
   // The painted trees: [x, y, variant (0-5), scale (painted crown / 180), mirror]
+  // (2026-12-30: one tree that stood inside the Old Barn removed, and six
+  // round its south side moved 15-80 px out so none touch the barn.)
   trees: [
     [770, 2, 4, 0.46, 1], [1042, 6, 5, 0.47, 1], [2642, 6, 5, 0.53, 0], [1346, 10, 3, 0.57, 0], [1518, 10, 5, 0.53, 0], [2178, 10, 1, 0.56, 0], [2506, 18, 2, 0.46, 1], [306, 22, 1, 0.55, 1],
     [1738, 22, 4, 0.57, 0], [2006, 22, 4, 0.5, 0], [2398, 22, 0, 0.47, 0], [2982, 22, 3, 0.52, 1], [2286, 30, 1, 0.42, 1], [1630, 38, 1, 0.39, 0], [154, 42, 1, 0.5, 1], [1850, 42, 1, 0.41, 0],
@@ -134,12 +142,12 @@ const LAYOUT = {
     [2998, 1794, 0, 0.39, 1], [210, 1798, 0, 0.41, 1], [2710, 1830, 4, 0.56, 1], [58, 1834, 4, 0.56, 1], [210, 1902, 2, 0.46, 0], [50, 1950, 3, 0.45, 1], [2998, 1962, 4, 0.4, 1], [2706, 1982, 3, 0.39, 0],
     [42, 2046, 1, 0.39, 1], [2814, 2062, 4, 0.41, 1], [210, 2066, 1, 0.57, 0], [2938, 2070, 4, 0.57, 0], [2710, 2078, 2, 0.46, 0], [78, 2146, 3, 0.52, 0], [2854, 2170, 2, 0.58, 0], [2990, 2250, 2, 0.49, 1],
     [210, 2254, 3, 0.39, 1], [42, 2274, 1, 0.58, 1], [2714, 2274, 2, 0.45, 1], [2886, 2286, 5, 0.48, 1], [118, 2382, 3, 0.54, 0], [2822, 2386, 4, 0.44, 1], [2994, 2402, 5, 0.52, 1], [2718, 2410, 3, 0.43, 1],
-    [210, 2450, 3, 0.47, 0], [38, 2474, 2, 0.52, 1], [2870, 2482, 3, 0.44, 1], [2702, 2510, 1, 0.43, 1], [2974, 2530, 0, 0.47, 0], [2798, 2554, 5, 0.42, 1], [1494, 2574, 1, 0.56, 1], [190, 2594, 0, 0.53, 0],
+    [210, 2450, 3, 0.47, 0], [38, 2474, 2, 0.52, 1], [2870, 2482, 3, 0.44, 1], [2702, 2510, 1, 0.43, 1], [2974, 2530, 0, 0.47, 0], [2798, 2554, 5, 0.42, 1], [190, 2594, 0, 0.53, 0],
     [2110, 2622, 3, 0.46, 0], [2454, 2622, 3, 0.41, 1], [34, 2626, 1, 0.58, 1], [330, 2626, 0, 0.48, 0], [622, 2626, 3, 0.41, 1], [982, 2626, 1, 0.48, 1], [2354, 2630, 2, 0.39, 1], [2870, 2630, 4, 0.48, 1],
     [486, 2634, 4, 0.5, 0], [870, 2634, 0, 0.48, 0], [2006, 2638, 2, 0.4, 1], [2550, 2638, 4, 0.46, 1], [722, 2642, 4, 0.47, 1], [1118, 2646, 5, 0.46, 0], [2722, 2650, 3, 0.54, 1], [1270, 2654, 2, 0.48, 0],
-    [1482, 2682, 0, 0.39, 0], [1918, 2682, 2, 0.43, 1], [2254, 2682, 5, 0.43, 0], [2966, 2686, 5, 0.5, 0], [402, 2698, 0, 0.39, 1], [1378, 2702, 3, 0.55, 1], [2158, 2714, 3, 0.44, 1], [1678, 2718, 3, 0.4, 0],
-    [610, 2722, 2, 0.39, 1], [298, 2726, 0, 0.45, 1], [798, 2726, 0, 0.53, 1], [1574, 2734, 4, 0.53, 1], [2418, 2734, 5, 0.52, 1], [186, 2746, 2, 0.54, 0], [2026, 2746, 1, 0.52, 1], [498, 2754, 5, 0.56, 1],
-    [1850, 2758, 2, 0.47, 0], [2874, 2758, 3, 0.4, 0], [942, 2762, 0, 0.4, 0], [2642, 2766, 2, 0.51, 0], [50, 2770, 0, 0.54, 0], [1218, 2778, 2, 0.4, 1], [2530, 2782, 0, 0.41, 1], [370, 2798, 5, 0.42, 1],
+    [1407, 2765, 0, 0.39, 0], [1943, 2682, 2, 0.43, 1], [2254, 2682, 5, 0.43, 0], [2966, 2686, 5, 0.5, 0], [402, 2698, 0, 0.39, 1], [1343, 2745, 3, 0.55, 1], [2158, 2714, 3, 0.44, 1], [1678, 2761, 3, 0.4, 0],
+    [610, 2722, 2, 0.39, 1], [298, 2726, 0, 0.45, 1], [798, 2726, 0, 0.53, 1], [1574, 2782, 4, 0.53, 1], [2418, 2734, 5, 0.52, 1], [186, 2746, 2, 0.54, 0], [2026, 2746, 1, 0.52, 1], [498, 2754, 5, 0.56, 1],
+    [1850, 2791, 2, 0.47, 0], [2874, 2758, 3, 0.4, 0], [942, 2762, 0, 0.4, 0], [2642, 2766, 2, 0.51, 0], [50, 2770, 0, 0.54, 0], [1218, 2778, 2, 0.4, 1], [2530, 2782, 0, 0.41, 1], [370, 2798, 5, 0.42, 1],
     [2194, 2802, 0, 0.39, 0], [1742, 2810, 0, 0.55, 0], [1946, 2810, 4, 0.39, 0], [2954, 2810, 5, 0.43, 0], [666, 2814, 2, 0.41, 1], [1470, 2822, 1, 0.47, 0], [2790, 2826, 4, 0.51, 0], [762, 2834, 3, 0.39, 0],
     [1314, 2834, 0, 0.52, 0], [1134, 2842, 0, 0.5, 0], [2278, 2866, 5, 0.48, 1], [898, 2870, 5, 0.41, 0], [1022, 2870, 2, 0.44, 0], [2022, 2870, 4, 0.41, 0], [2126, 2878, 5, 0.47, 1], [2682, 2878, 4, 0.48, 0],
     [190, 2886, 0, 0.54, 1], [590, 2886, 0, 0.42, 1], [2550, 2890, 5, 0.49, 1], [354, 2894, 3, 0.42, 1], [1230, 2898, 5, 0.39, 1], [1402, 2902, 0, 0.41, 0], [1582, 2902, 5, 0.57, 1], [1934, 2902, 1, 0.39, 1],
@@ -198,6 +206,27 @@ export function applySceneOverrides(scene) {
   // the well's interactable follows the moved well
   const well = scene.interactables?.find((i) => i.well);
   if (well) { well.x += WELL.x - 558; }
+  // Doors and their labels move onto the painted doors (2026-12-30). Same y.
+  for (const [oldX, p] of Object.entries(DOORS)) {
+    const nx = LAYOUT.props.find((q) => q.id === p).doorX, ox = +oldX;
+    for (const n of scene.npcs || []) {
+      if (n.home?.door?.x === ox) n.home.door.x = nx;
+      if (n.home?.approach?.x === ox) n.home.approach.x = nx;
+    }
+    for (const b of scene.buildings || []) {
+      if (b.door?.x === ox) { b.door.x = nx; b.x = nx; }
+    }
+  }
+  // Tuckwell's house now reaches west to x 620, over his old spot at
+  // (600, 1235): that spot moves 40 px west.
+  const tw = scene.npcs?.find((n) => n.id === 'tuckwell');
+  if (tw) {
+    if (tw.x === 600 && tw.y === 1235) tw.x = 560;
+    for (const st of tw.routine || []) if (st.x === 600 && st.y === 1235) st.x = 560;
+  }
 }
+
+// d3.js door x -> the prop whose painted door replaces it
+const DOORS = { 1488: 'farmhouse', 839: 'tuckwell', 1094: 'brenna', 1933: 'your_house' };
 
 export default LAYOUT;
