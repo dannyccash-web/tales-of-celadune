@@ -1,0 +1,119 @@
+Asset	Native pixels	Type
+d2_gray_large_01/d2_gray_large_01_sprite_sheet.png	1024 × 1536	Atlas
+d2_gray_large_01/d2_gray_large_01_front.png	494 × 239	Individual tile
+d2_gray_large_01/d2_gray_large_01_rear.png	493 × 239	Individual tile
+d2_gray_large_01/d2_gray_large_01_left_side.png	452 × 429	Individual tile
+d2_gray_large_01/d2_gray_large_01_right_side.png	450 × 430	Individual tile
+d2_gray_large_01/d2_gray_large_01_roof_top_left.png	492 × 319	Individual tile
+d2_gray_large_01/d2_gray_large_01_roof_top_right.png	492 × 319	Individual tile
+d2_gray_large_02/d2_gray_large_02_sprite_sheet.png	1024 × 1536	Atlas
+d2_gray_large_02/d2_gray_large_02_front.png	502 × 279	Individual tile
+d2_gray_large_02/d2_gray_large_02_rear.png	504 × 280	Individual tile
+d2_gray_large_02/d2_gray_large_02_left_side.png	484 × 436	Individual tile
+d2_gray_large_02/d2_gray_large_02_right_side.png	484 × 436	Individual tile
+d2_gray_large_02/d2_gray_large_02_roof_top_left.png	503 × 368	Individual tile
+d2_gray_large_02/d2_gray_large_02_roof_top_right.png	503 × 368	Individual tile
+d2_gray_large_03/d2_gray_large_03_sprite_sheet.png	1024 × 1536	Atlas
+d2_gray_large_03/d2_gray_large_03_front.png	492 × 240	Individual tile
+d2_gray_large_03/d2_gray_large_03_rear.png	492 × 240	Individual tile
+d2_gray_large_03/d2_gray_large_03_left_side.png	447 × 449	Individual tile
+d2_gray_large_03/d2_gray_large_03_right_side.png	448 × 449	Individual tile
+d2_gray_large_03/d2_gray_large_03_roof_top_left.png	492 × 318	Individual tile
+d2_gray_large_03/d2_gray_large_03_roof_top_right.png	492 × 318	Individual tile
+d2_gray_square_01/d2_gray_square_01_sprite_sheet.png	1024 × 1536	Atlas
+d2_gray_square_01/d2_gray_square_01_front.png	490 × 290	Individual tile
+d2_gray_square_01/d2_gray_square_01_rear.png	490 × 290	Individual tile
+d2_gray_square_01/d2_gray_square_01_left_side.png	451 × 495	Individual tile
+d2_gray_square_01/d2_gray_square_01_right_side.png	451 × 495	Individual tile
+d2_gray_square_01/d2_gray_square_01_roof_top_left.png	492 × 319	Individual tile
+d2_gray_square_01/d2_gray_square_01_roof_top_right.png	492 × 319	Individual tile
+d2_gray_square_02/d2_gray_square_02_sprite_sheet.png	1024 × 1536	Atlas
+d2_gray_square_02/d2_gray_square_02_front.png	490 × 311	Individual tile
+d2_gray_square_02/d2_gray_square_02_rear.png	490 × 310	Individual tile
+d2_gray_square_02/d2_gray_square_02_left_side.png	452 × 509	Individual tile
+d2_gray_square_02/d2_gray_square_02_right_side.png	452 × 509	Individual tile
+d2_gray_square_02/d2_gray_square_02_roof_top_left.png	492 × 321	Individual tile
+d2_gray_square_02/d2_gray_square_02_roof_top_right.png	492 × 321	Individual tile
+d2_orange_stone_01/d2_orange_stone_01_sprite_sheet.png	1024 × 1536	Atlas
+d2_orange_stone_01/d2_orange_stone_01_front.png	375 × 517	Individual tile
+d2_orange_stone_01/d2_orange_stone_01_rear.png	377 × 517	Individual tile
+d2_orange_stone_01/d2_orange_stone_01_left_side.png	495 × 302	Individual tile
+d2_orange_stone_01/d2_orange_stone_01_right_side.png	495 × 302	Individual tile
+d2_orange_stone_01/d2_orange_stone_01_roof_top_left.png	492 × 395	Individual tile
+d2_orange_stone_01/d2_orange_stone_01_roof_top_right.png	492 × 395	Individual tile
+d2_orange_stone_02/d2_orange_stone_02_sprite_sheet.png	1024 × 1536	Atlas
+d2_orange_stone_02/d2_orange_stone_02_front.png	417 × 536	Individual tile
+d2_orange_stone_02/d2_orange_stone_02_rear.png	418 × 536	Individual tile
+d2_orange_stone_02/d2_orange_stone_02_left_side.png	495 × 291	Individual tile
+d2_orange_stone_02/d2_orange_stone_02_right_side.png	495 × 291	Individual tile
+d2_orange_stone_02/d2_orange_stone_02_roof_top_left.png	475 × 386	Individual tile
+d2_orange_stone_02/d2_orange_stone_02_roof_top_right.png	475 × 386	Individual tile
+d2_orange_stone_03/d2_orange_stone_03_sprite_sheet.png	1024 × 1536	Atlas
+d2_orange_stone_03/d2_orange_stone_03_front.png	404 × 568	Individual tile
+d2_orange_stone_03/d2_orange_stone_03_rear.png	405 × 568	Individual tile
+d2_orange_stone_03/d2_orange_stone_03_left_side.png	490 × 385	Individual tile
+d2_orange_stone_03/d2_orange_stone_03_right_side.png	490 × 385	Individual tile
+d2_orange_stone_03/d2_orange_stone_03_roof_top_left.png	491 × 411	Individual tile
+d2_orange_stone_03/d2_orange_stone_03_roof_top_right.png	491 × 411	Individual tile
+d2_wooden_shack/d2_wooden_shack_sprite_sheet.png	1024 × 1536	Atlas
+d2_wooden_shack/d2_wooden_shack_front.png	463 × 520	Individual tile
+d2_wooden_shack/d2_wooden_shack_rear.png	463 × 520	Individual tile
+d2_wooden_shack/d2_wooden_shack_left_side.png	485 × 376	Individual tile
+d2_wooden_shack/d2_wooden_shack_right_side.png	484 × 378	Individual tile
+d2_wooden_shack/d2_wooden_shack_roof_top_left.png	492 × 409	Individual tile
+d2_wooden_shack/d2_wooden_shack_roof_top_right.png	494 × 409	Individual tile
+d2_temple_lower/d2_temple_lower_sprite_sheet.png	1024 × 1536	Atlas
+d2_temple_lower/d2_temple_lower_front.png	492 × 352	Individual tile
+d2_temple_lower/d2_temple_lower_rear.png	492 × 352	Individual tile
+d2_temple_lower/d2_temple_lower_left_side.png	459 × 498	Individual tile
+d2_temple_lower/d2_temple_lower_right_side.png	457 × 498	Individual tile
+d2_temple_lower/d2_temple_lower_roof_top_left.png	490 × 441	Individual tile
+d2_temple_lower/d2_temple_lower_roof_top_right.png	490 × 441	Individual tile
+d2_temple_upper/d2_temple_upper_sprite_sheet.png	1086 × 1448	Atlas
+d2_temple_upper/d2_temple_upper_front.png	389 × 494	Individual tile
+d2_temple_upper/d2_temple_upper_rear.png	390 × 494	Individual tile
+d2_temple_upper/d2_temple_upper_left_side.png	482 × 334	Individual tile
+d2_temple_upper/d2_temple_upper_right_side.png	482 × 334	Individual tile
+d2_temple_upper/d2_temple_upper_roof_top_left.png	476 × 379	Individual tile
+d2_temple_upper/d2_temple_upper_roof_top_right.png	478 × 379	Individual tile
+d2_chimney/d2_chimney_sprite_sheet.png	1024 × 1536	Atlas
+d2_chimney/d2_chimney_front.png	402 × 441	Individual tile
+d2_chimney/d2_chimney_rear.png	401 × 441	Individual tile
+d2_chimney/d2_chimney_left_side.png	401 × 445	Individual tile
+d2_chimney/d2_chimney_right_side.png	400 × 445	Individual tile
+d2_chimney/d2_chimney_top.png	396 × 404	Individual tile
+d2_chimney/d2_chimney_bottom.png	402 × 404	Individual tile
+d2_cemetery_fence/d2_cemetery_fence_sprite_sheet.png	1024 × 1536	Atlas
+d2_cemetery_fence/d2_cemetery_fence_segment_front.png	466 × 382	Individual tile
+d2_cemetery_fence/d2_cemetery_fence_gate_front.png	482 × 388	Individual tile
+d2_cemetery_fence/d2_cemetery_fence_segment_profile.png	65 × 491	Individual tile
+d2_cemetery_fence/d2_cemetery_fence_post_front.png	84 × 499	Individual tile
+d2_cemetery_fence/d2_cemetery_fence_segment_top.png	460 × 56	Individual tile
+d2_cemetery_fence/d2_cemetery_fence_gate_top.png	474 × 62	Individual tile
+d2_tombstones/d2_tombstones_sprite_sheet.png	1086 × 1448	Atlas
+d2_tombstones/d2_tombstones_01_front.png	247 × 366	Individual tile
+d2_tombstones/d2_tombstones_02_front.png	254 × 342	Individual tile
+d2_tombstones/d2_tombstones_03_front.png	254 × 340	Individual tile
+d2_tombstones/d2_tombstones_01_rear.png	254 × 373	Individual tile
+d2_tombstones/d2_tombstones_02_rear.png	265 × 350	Individual tile
+d2_tombstones/d2_tombstones_03_rear.png	256 × 344	Individual tile
+d2_tombstones/d2_tombstones_01_side.png	84 × 408	Individual tile
+d2_tombstones/d2_tombstones_02_side.png	105 × 392	Individual tile
+d2_tombstones/d2_tombstones_03_side.png	97 × 385	Individual tile
+d2_tombstones/d2_tombstones_01_top.png	254 × 118	Individual tile
+d2_tombstones/d2_tombstones_02_top.png	261 × 116	Individual tile
+d2_tombstones/d2_tombstones_03_top.png	249 × 115	Individual tile
+d2_wooden_dock/d2_wooden_dock_sprite_sheet.png	1024 × 1536	Atlas
+d2_wooden_dock/d2_wooden_dock_deck_top.png	398 × 603	Individual tile
+d2_wooden_dock/d2_wooden_dock_deck_underside.png	399 × 604	Individual tile
+d2_wooden_dock/d2_wooden_dock_left_side.png	444 × 193	Individual tile
+d2_wooden_dock/d2_wooden_dock_right_side.png	444 × 193	Individual tile
+d2_wooden_dock/d2_wooden_dock_shore_end.png	370 × 205	Individual tile
+d2_wooden_dock/d2_wooden_dock_lake_end.png	371 × 201	Individual tile
+d2_agave_plants/d2_agave_plants_sprite_sheet.png	1536 × 1024	Atlas
+d2_agave_plants/d2_agave_plants_01_top.png	357 × 346	Individual tile
+d2_agave_plants/d2_agave_plants_02_top.png	473 × 440	Individual tile
+d2_agave_plants/d2_agave_plants_03_top.png	543 × 485	Individual tile
+d2_agave_plants/d2_agave_plants_01_side.png	358 × 210	Individual tile
+d2_agave_plants/d2_agave_plants_02_side.png	477 × 255	Individual tile
+d2_agave_plants/d2_agave_plants_03_side.png	534 × 312	Individual tile

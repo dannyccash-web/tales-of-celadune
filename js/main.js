@@ -415,6 +415,12 @@ async function boot() {
     } catch (err) {
       console.error('[3d] could not load the 3D farm layout:', err);
     }
+    try {   // Millmere too (js/data/d2_3d.js, 2026-12-30)
+      const village3d = await import('./data/d2_3d.js');
+      village3d.applySceneOverrides(sceneD2);
+    } catch (err) {
+      console.error('[3d] could not load the 3D Millmere layout:', err);
+    }
   }
   // Preload assets for EVERY registered scene up front — scene switches are
   // instant walk-off-the-edge transitions, so nothing may load mid-game.

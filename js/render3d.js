@@ -30,8 +30,9 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import LAYOUT_D3 from './data/d3_3d.js';
+import LAYOUT_D2 from './data/d2_3d.js';
 
-const LAYOUTS = { D3: LAYOUT_D3 };
+const LAYOUTS = { D3: LAYOUT_D3, D2: LAYOUT_D2 };
 
 const VIEW_W = 1920;
 const VIEW_H = 1080;
@@ -44,7 +45,7 @@ const RAYCAST = new THREE.Raycaster();
 const RAY_DIR = new THREE.Vector3();
 const X_AXIS = new THREE.Vector3(1, 0, 0);
 const LOOK_VERSION = 6; // bump when DEFAULT_LOOK changes; older saved settings are dropped
-const MODELS_VERSION = '2026-12-30'; // bump when the farm GLBs are rebuilt, so browsers fetch the new ones
+const MODELS_VERSION = '2026-12-30b'; // bump when the farm or village GLBs are rebuilt, so browsers fetch the new ones
 
 // Tunable with the F2 panel; approved numbers get copied here.
 export const DEFAULT_LOOK = {
@@ -196,10 +197,10 @@ export class Render3D {
   async loadLayoutAssets() {
     this.models = new Map();
     const jobs = [];
-    const want = new Set();
-    for (const L of Object.values(LAYOUTS)) for (const p of L.props || []) want.add(p.model);
-    for (const name of want) {
-      jobs.push(this.loader.loadAsync(`assets/models/farm/${name}.glb?v=${MODELS_VERSION}`).then((g) => this.models.set(name, g.scene))
+    const want = new Map();   // model name -> its folder (a layout's modelDir, the farm's by default)
+    for (const L of Object.values(LAYOUTS)) for (const p of L.props || []) want.set(p.model, L.modelDir || 'assets/models/farm/');
+    for (const [name, dir] of want) {
+      jobs.push(this.loader.loadAsync(`${dir}${name}.glb?v=${MODELS_VERSION}`).then((g) => this.models.set(name, g.scene))
         .catch((err) => console.warn(`[3d] could not load ${name}.glb`, err)));
     }
     const treeFiles = new Set(Object.values(LAYOUTS).map((L) => L.treeModels).filter(Boolean));
@@ -218,6 +219,16 @@ export class Render3D {
         t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = this.renderer.capabilities.getMaxAnisotropy();
         this.cropTex.set(L.crops.sheet, t);
       }).catch((err) => console.warn('[3d] could not load crops', err)));
+    }
+    // fence pictures (the cemetery's iron fence): flat cards along a line
+    this.cardTex = new Map();
+    for (const L of Object.values(LAYOUTS)) for (const f of L.cardFences || []) {
+      if (this.cardTex.has(f.tex)) continue;
+      this.cardTex.set(f.tex, null);
+      jobs.push(new THREE.TextureLoader().loadAsync(`${f.tex}?v=${MODELS_VERSION}`).then((t) => {
+        t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = this.renderer.capabilities.getMaxAnisotropy();
+        this.cardTex.set(f.tex, t);
+      }).catch((err) => console.warn('[3d] could not load', f.tex, err)));
     }
     await Promise.all(jobs);
   }
@@ -412,7 +423,7 @@ export class Render3D {
       const sc = p.scale ?? 1;
       obj.scale.set(p.sx ?? sc, p.sy ?? sc, p.sz ?? sc);
       obj.rotation.y = THREE.MathUtils.degToRad(p.rot ?? 0);
-      obj.position.set(p.x, 0, p.z);
+      obj.position.set(p.x, p.y ?? 0, p.z);
       group.add(obj);
       const box = new THREE.Box3().setFromObject(obj);
       occluders.push({ obj, mats, noFade: !!p.noFade, x0: box.min.x, x1: box.max.x, z0: box.min.z, z1: box.max.z, height: box.max.y, fade: 1 });
@@ -448,6 +459,27 @@ export class Render3D {
       }
     }
 
+    // Card fences (Millmere's cemetery): the fence picture standing upright
+    // along a line, repeated every `seg` px (2026-12-30).
+    for (const f of L.cardFences || []) {
+      const tx = this.cardTex.get(f.tex);
+      if (!tx) continue;
+      const parts = [];
+      for (let i = 0; i < f.pts.length - 1; i++) {
+        const [ax, az] = f.pts[i], [bx, bz] = f.pts[i + 1];
+        const len = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.round(len / f.seg)), ang = Math.atan2(bz - az, bx - ax);
+        for (let j = 0; j < n; j++) {
+          const t0 = (j + 0.5) / n;
+          parts.push(new THREE.PlaneGeometry(len / n, f.h).translate(0, f.h / 2, 0).rotateY(-ang)
+            .translate(ax + (bx - ax) * t0, 0, az + (bz - az) * t0));
+        }
+      }
+      const mesh = new THREE.Mesh(mergeGeometries(parts), new THREE.MeshLambertMaterial({ map: tx, alphaTest: 0.5, side: THREE.DoubleSide }));
+      mesh.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: tx, alphaTest: 0.5 });
+      mesh.castShadow = true; mesh.receiveShadow = true;
+      group.add(mesh);
+    }
+
     // Crops: flat pictures standing in rows on the painted furrows, leaning
     // back toward the camera like the character sprites (2D on purpose: they
     // match the painted art better than any free vegetable models).
@@ -467,9 +499,9 @@ export class Render3D {
           }
         }
       }
-      for (const [crop, x, z] of L.crops.plants || []) {
+      for (const [crop, x, z, k] of L.crops.plants || []) {     // k: its own size (else about 1)
         if (!byType.has(crop)) byType.set(crop, []);
-        byType.get(crop).push([x, z, 0.9 + rand() * 0.2, rand() < 0.5 ? -1 : 1]);
+        byType.get(crop).push([x, z, (k ?? 1) * (0.9 + rand() * 0.2), rand() < 0.5 ? -1 : 1]);
       }
       for (const [name, list] of byType) {
         const t = L.crops.types[name];
@@ -588,8 +620,9 @@ export class Render3D {
     for (const npc of world.npcs) ents.push([npc, false]);
     for (const [ent, isPlayer] of ents) {
       if (!isPlayer && (ent.atHome || ent.defeated || ent.hidden)) continue;
-      const id = isPlayer ? 'player' : ent.id;
-      if (!this.templates.has(id)) continue;
+      // people with no sprite sheet yet walk as a layout's stand-in (Millmere, 2026-12-30)
+      const id = isPlayer ? 'player' : this.templates.has(ent.id) ? ent.id : LAYOUTS[world.scene.id]?.standIns?.[ent.id];
+      if (!id || !this.templates.has(id)) continue;
       let inst = this.instances.get(ent);
       const t = this.templates.get(id);
       if (!inst) { inst = t.sprite ? this.makeSpriteInstance(id) : this.makeInstance(id); this.instances.set(ent, inst); }
@@ -638,7 +671,7 @@ export class Render3D {
     let note = '';
     if (this.ready && active) {
       if (!this.enabled) note = '3D off (F4 to turn on)';
-      else if (!LAYOUTS[world.scene.id]) note = '3D preview: only the farm is built in 3D so far. This area is 2D.';
+      else if (!LAYOUTS[world.scene.id]) note = '3D preview: only the farm and Millmere are built in 3D so far. This area is 2D.';
       else if (world.interior) note = '';
       else note = '3D preview (F4 = 2D, F2 = camera)';
     }
