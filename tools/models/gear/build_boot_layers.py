@@ -154,7 +154,7 @@ def build(path, out):
         lay = np.zeros((FH, FW, 4), np.float32)
         lay[..., :3] = col; lay[..., 3] = lay_a * 255
         layer[:, f * FW:(f + 1) * FW] = lay
-    Image.fromarray(np.clip(layer, 0, 255).astype(np.uint8)).save(out, optimize=True)
+    A.save_layer(layer, out)
 
 
 if __name__ == '__main__':

@@ -132,6 +132,13 @@ def capsule(a, b, r, gx, gy):
     return np.hypot(gx - (a[0] + t * d[0]), gy - (a[1] + t * d[1])) <= r
 
 
+def save_layer(layer, out):
+    """save a layer, with nothing stored under its see-through pixels (smaller files)"""
+    lay = np.clip(layer, 0, 255).astype(np.uint8)
+    lay[lay[..., 3] == 0, :3] = 0
+    Image.fromarray(lay).save(out, optimize=True)
+
+
 def build(path, out):
     rgb, al = load_armor(path)
     box = boxes_of(al)
@@ -239,7 +246,7 @@ def build(path, out):
         lay[..., :3] = col
         lay[..., 3] = np.where(m, alpha * 255, 0)
         layer[:, f * FW:(f + 1) * FW] = lay
-    Image.fromarray(np.clip(layer, 0, 255).astype(np.uint8)).save(out, optimize=True)
+    save_layer(layer, out)
 
 
 if __name__ == '__main__':

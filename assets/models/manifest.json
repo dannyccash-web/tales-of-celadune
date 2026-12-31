@@ -42,9 +42,26 @@
       "coldforge_brigandine": "assets/images/player_layer_coldforge_brigandine.png",
       "steel_boots": "assets/images/player_layer_steel_boots.png",
       "leather_boots": "assets/images/player_layer_leather_boots.png",
-      "coldforge_boots": "assets/images/player_layer_coldforge_boots.png"
+      "coldforge_boots": "assets/images/player_layer_coldforge_boots.png",
+      "leather_gloves": "assets/images/player_layer_leather_gloves.png",
+      "steel_gauntlets": "assets/images/player_layer_steel_gauntlets.png",
+      "coldforge_gauntlets": "assets/images/player_layer_coldforge_gauntlets.png",
+      "steel_helm": "assets/images/player_layer_steel_helm.png",
+      "coldforge_helm": "assets/images/player_layer_coldforge_helm.png",
+      "leather_hood": "assets/images/player_layer_leather_hood.png",
+      "dagger": "assets/images/player_layer_dagger.png",
+      "short_sword": "assets/images/player_layer_short_sword.png",
+      "longsword": "assets/images/player_layer_longsword.png",
+      "broadsword": "assets/images/player_layer_broadsword.png",
+      "sword_of_swiftness": "assets/images/player_layer_sword_of_swiftness.png",
+      "cutlass": "assets/images/player_layer_cutlass.png",
+      "vargoth_sword": "assets/images/player_layer_vargoth_sword.png",
+      "infernal_glaive": "assets/images/player_layer_infernal_glaive.png",
+      "trident": "assets/images/player_layer_trident.png",
+      "sythra_spear": "assets/images/player_layer_sythra_spear.png",
+      "scythe_of_kazharoth": "assets/images/player_layer_scythe_of_kazharoth.png"
     },
-    "layersVersion": "2026-12-31b"
+    "layersVersion": "2026-12-31c"
   },
   "mirelle": {
     "type": "sprite",

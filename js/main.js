@@ -7941,9 +7941,11 @@ async function boot() {
     updateBloodDrain(dt);
     if (!(ferry?.empty && modalLock)) updateFerry(dt); // a fetch pauses with the world; a ride never has a modal open
     if (r3d) {
-      // the armor (and later gloves, boots, helm) the player wears, drawn on
-      // his figure; setGear does nothing unless it changed (2026-12-31)
-      r3d.setGear('player', ['clothing', 'feet', 'hands', 'head'].map((k) => equipment[k]).filter(Boolean));
+      // what the player wears and holds, drawn on his figure; setGear does
+      // nothing unless it changed (2026-12-31). An enchanted weapon looks
+      // like the plain one it was made from.
+      r3d.setGear('player', ['clothing', 'feet', 'hands', 'head', 'mainhand']
+        .map((k) => equipment[k] && (ITEMS[equipment[k]]?.baseId || equipment[k])).filter(Boolean));
       r3d.frame(world, modalLock ? 0 : dt, state.started);
     }
     world.render();

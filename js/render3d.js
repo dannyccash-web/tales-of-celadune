@@ -263,11 +263,9 @@ export class Render3D {
       // Gear drawn on the figure (2026-12-31, the player's armor): def.layers =
       // { itemId: picture }, each the same size and layout as the sheet,
       // transparent except the item. setGear() stacks the worn ones on top.
-      const layers = {};
-      await Promise.all(Object.entries(def.layers || {}).map(([item, src]) =>
-        new THREE.ImageLoader().loadAsync(`${src}?v=${def.layersVersion || ''}`).then((im) => { layers[item] = im; })
-          .catch(() => console.warn(`[3d] could not load gear layer ${src}`))));
-      this.templates.set(id, { sprite: true, tex, cellAspect, height: 1, minY: 0, def, baseImg: img, layers, gearKey: '' });
+      // Each picture is fetched the first time that item is worn.
+      this.templates.set(id, { sprite: true, tex, cellAspect, height: 1, minY: 0, def, baseImg: img,
+        layerSrc: def.layers || {}, layers: {}, pending: {}, want: [], gearKey: '' });
     } catch (err) {
       console.warn(`[3d] could not load sprite "${id}":`, err);
     }
@@ -279,9 +277,22 @@ export class Render3D {
   setGear(id, items) {
     const t = this.templates.get(id);
     if (!t?.sprite) return;
-    const worn = items.filter((i) => t.layers?.[i]);
+    t.want = items;
+    const worn = items.filter((i) => t.layerSrc[i]);
     const key = worn.join(',');
     if (key === t.gearKey) return;
+    // fetch any layer not loaded yet; the figure changes once they're in
+    const missing = worn.filter((i) => !t.layers[i]);
+    if (missing.length) {
+      for (const i of missing) {
+        if (t.pending[i]) continue;
+        t.pending[i] = new THREE.ImageLoader().loadAsync(`${t.layerSrc[i]}?v=${t.def.layersVersion || ''}`)
+          .then((im) => { t.layers[i] = im; })
+          .catch(() => { console.warn(`[3d] could not load gear layer ${t.layerSrc[i]}`); delete t.layerSrc[i]; })
+          .finally(() => { delete t.pending[i]; this.setGear(id, t.want); });
+      }
+      return;
+    }
     t.gearKey = key;
     let pic = t.baseImg;
     if (worn.length) {
