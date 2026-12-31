@@ -49,6 +49,11 @@ export function applySceneOverrides(scene) {
   scaleScene(scene, DATA.scale, DATA.size);
   scene.background = 'assets/images/D2_Terrain3D.jpg';
   scene.terrain3d = true;   // painted to meet the other 3D terrains edge to edge (see linkExits)
+  // Villagers with no quest of their own are already out and about when the
+  // player arrives, spread through town (World.spreadOutdoors, 2026-12-31).
+  // Left out: everyone tied to a quest (Bram, Sorcha, Kenric, Adaline, Darius,
+  // Osric, Elowen) and the shopkeepers, who open their shops on arrival.
+  scene.spreadOnArrival = ['alden', 'amara', 'petra', 'faris', 'marisol', 'ingrith', 'jory', 'priya', 'malik'];
   scene.obstacles = DATA.obstacles.map(([x, y, w, h]) => ({ x, y, w, h }));
   // the bigger 3D figures move faster, like on the farm
   scene.playerSpeedScale = 1.15;
@@ -76,7 +81,34 @@ export function applySceneOverrides(scene) {
     const b = (scene.buildings || []).find((q) => q.label === LABELS[id]);
     if (b && at(b.door)) { b.door.x = tx; b.door.y = ty; b.x += dx; b.y += dy; }
   }
+  // Walks that the wider orange houses (2026-12-31) cut across: Alden's and
+  // Petra's houses now reach over their old paths, so they go round them.
+  for (const n of scene.npcs || []) {
+    const fix = ROUTE_FIX[n.id];
+    if (!fix) continue;
+    if (fix.approach) n.home.approach = { ...fix.approach };
+    n.routine = fix.routine.map((st) => ({ ...st }));
+  }
 }
+
+const ROUTE_FIX = {
+  alden: {
+    routine: [
+      { do: 'wait', s: 3 }, { do: 'goto', x: 1770, y: 900 }, { do: 'goto', x: 1765, y: 624 },
+      { do: 'goto', x: 1785, y: 460 }, { do: 'goto', x: 1932, y: 203 }, { do: 'wait', s: 5 },
+      { do: 'goto', x: 1785, y: 460 }, { do: 'goto', x: 1770, y: 900 }, { do: 'goHome' },
+      { do: 'wait', s: 32 }, { do: 'leaveHome' },
+    ],
+  },
+  petra: {
+    approach: { x: 1915, y: 955 },
+    routine: [
+      { do: 'wait', s: 4 }, { do: 'goto', x: 1915, y: 1350 }, { do: 'goto', x: 1950, y: 1525 },
+      { do: 'wait', s: 3 }, { do: 'goto', x: 1915, y: 1350 }, { do: 'goHome' },
+      { do: 'wait', s: 16 }, { do: 'leaveHome' },
+    ],
+  },
+};
 
 // The roads in and out of Millmere (`scenes` = main.js's SCENES).
 export function applyNeighborOverrides(scenes) { linkExits(scenes, 'D2'); }

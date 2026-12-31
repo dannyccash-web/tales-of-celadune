@@ -811,6 +811,17 @@ async function boot() {
       applyGarrickRescueState(world.npcs.find((n) => n.id === 'garrick_hollowmast'));
     }
     world.openShops(); // every shopkeeper behind their counter on arrival (2026-12-17)
+    // 3D test only (the 3D overrides set it): listed villagers start out and
+    // about, spread through town, on every arrival (2026-12-31)
+    if (world.scene.spreadOnArrival) {
+      const sc = world.scene, keep = [sc.spawn, sc.travel].filter(Boolean);
+      for (const e of sc.exits || []) {
+        const side = e.edge === 'left' || e.edge === 'right';
+        const m = side ? (e.yMin + e.yMax) / 2 : (e.xMin + e.xMax) / 2;
+        keep.push(e.edge === 'left' ? { x: 0, y: m } : e.edge === 'right' ? { x: sc.width, y: m } : e.edge === 'top' ? { x: m, y: 0 } : { x: m, y: sc.height });
+      }
+      world.spreadOutdoors(sc.spreadOnArrival, keep);
+    }
     // Vertical "Level" HUD indicator (2026-09-11) — shown only inside a
     // scene that declares its own `level` (so far just C1C, the ship
     // dungeon's Level 1); hidden everywhere else.

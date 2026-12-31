@@ -1373,6 +1373,65 @@ export class World {
     });
   }
 
+  // Villagers out and about on arrival (2026-12-31, Danny: Millmere should
+  // feel like a living town the moment you walk in). For each listed NPC,
+  // pick a spot somewhere along its own outdoor route (its walk from its door
+  // out through its goto stops and back), spread out so nobody is bunched up
+  // and nobody stands at an arrival point (`keepClear`), and drop it there
+  // already walking that leg of its routine. NPCs that are already outside
+  // are moved too, so every arrival looks like a town mid-afternoon.
+  spreadOutdoors(ids, keepClear = []) {
+    const R = COLLIDER / 2 + 6;
+    const npcs = this.npcs.filter((n) => ids.includes(n.id) && n.home && n.routine && !n.defeated && !n.hidden && !n.vendor);
+    const clearAt = (x, y) => !this.scene.obstacles.some((o) => !o.npcOnly && circleRectOverlap(x, y, R, o));
+    const opts = new Map();
+    for (const n of npcs) {
+      const r = n.routine, out = n.home.approach || n.home.door;
+      const li = r.findIndex((st) => st.do === 'leaveHome');
+      if (li < 0) continue;
+      const list = [];
+      let px = out.x, py = out.y;
+      // walk the routine once round from leaveHome, sampling each outdoor leg
+      for (let k = 1; k <= r.length; k++) {
+        const i = (li + k) % r.length, st = r[i];
+        let tx, ty;
+        if (st.do === 'goto') { tx = st.x; ty = st.y; }
+        else if (st.do === 'goHome') { tx = out.x; ty = out.y; }
+        else continue;
+        const len = Math.hypot(tx - px, ty - py), steps = Math.max(1, Math.floor(len / 60));
+        for (let j = 1; j <= steps; j++) {
+          const f = j / (steps + 1), x = px + (tx - px) * f, y = py + (ty - py) * f;
+          if (clearAt(x, y)) list.push({ x, y, step: i, near: Math.hypot(x - out.x, y - out.y) < 140 });
+        }
+        if (st.do === 'goHome') break;
+        px = tx; py = ty;
+      }
+      // not on their own doorstep, unless there's nowhere else
+      const away = list.filter((c) => !c.near);
+      if (list.length) opts.set(n, away.length ? away : list);
+    }
+    const chosen = keepClear.map((p) => ({ x: p.x, y: p.y, w: 1.6 }));
+    const score = (c) => chosen.reduce((m, q) => Math.min(m, Math.hypot(c.x - q.x, c.y - q.y) / (q.w || 1)), 1e9) * (0.7 + 0.6 * Math.random());   // (a different spread each arrival)
+    const todo = [...opts.keys()];
+    while (todo.length) {
+      // place the most hemmed-in NPC first, at its roomiest spot
+      let pick = null;
+      for (const n of todo) {
+        let best = null;
+        for (const c of opts.get(n)) { const sc = score(c); if (!best || sc > best.sc) best = { c, sc }; }
+        if (!pick || best.sc < pick.best.sc) pick = { n, best };
+      }
+      const { n, best: { c } } = pick;
+      todo.splice(todo.indexOf(n), 1);
+      chosen.push({ x: c.x, y: c.y });
+      n.x = c.x; n.y = c.y;
+      n.atHome = false; n.alpha = 1; n.fading = null; n.shopHold = 0;
+      n.routineIndex = c.step;
+      n.timer = 0; n.pause = 0; n.stuckTimer = 0; n.avoidSign = 0; n._ghost = 0;
+      n._gotoBest = n._homeBest = undefined; n._gotoNoProg = n._homeNoProg = 0;
+    }
+  }
+
   updateRoutine(npc, dt) {
     if (npc.shopHold > 0) { npc.shopHold -= dt; return; } // still minding the shop (openShops)
     const step = npc.routine[npc.routineIndex];
