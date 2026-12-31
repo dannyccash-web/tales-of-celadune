@@ -235,11 +235,15 @@ def building(m, box, tiles, kind, width, depth=None, yb=0.0, pre='', t_frac=0.06
     metrics = dict(kind=kind, hx=round(float(hx), 1), hz=round(float(hz), 1), He=round(float(He), 1), Hp=round(float(Hp), 1), k=round(float(k), 4), tv=round(float(tv), 1), yb=round(float(yb), 1))
     return views, out, metrics
 
-def single(name, folder, kind, width, door):
+def single(name, folder, kind, width, door, wmul=1.0, hmul=1.0):
+    """wmul/hmul: wider/lower than the textures' own proportions (the depth
+    stays what the unwidened width gives)."""
     tiles = tiles_of(folder)
     at = Atlas(tiles)
     m = Mesh()
-    views, out, met = building(m, at.box, tiles, kind, width)
+    depth = natural_depth(tiles, kind, width)
+    width = width * wmul
+    views, out, met = building(m, at.box, tiles, kind, width, depth, hmul=hmul)
     info = export(m, lambda kd, p: views[kd](p), at.img, name, out)
     met.update(info, door=round(float(door * width), 1), height=round(info['max'][1], 1))
     return met
@@ -424,9 +428,12 @@ if __name__ == '__main__':
         ('d2_gray_large_03', 'gray_large_03', 'eave', 330, -0.05),
         ('d2_gray_square_01', 'gray_square_01', 'eave', 280, 0.13),
         ('d2_gray_square_02', 'gray_square_02', 'eave', 280, 0.24),
-        ('d2_orange_stone_01', 'orange_stone_01', 'gable', 198, -0.02),
-        ('d2_orange_stone_02', 'orange_stone_02', 'gable', 204, -0.16),
-        ('d2_orange_stone_03', 'orange_stone_03', 'gable', 212, -0.18),
+        # 2026-12-31 (Danny): the orange homes a bit wider (x1.12) and a bit
+        # lower (overall height x0.9; the gable scales with the width, so its
+        # heights are drawn at 0.9 / 1.12), same depth.
+        ('d2_orange_stone_01', 'orange_stone_01', 'gable', 198, -0.02, 1.12, 0.9 / 1.12),
+        ('d2_orange_stone_02', 'orange_stone_02', 'gable', 204, -0.16, 1.12, 0.9 / 1.12),
+        ('d2_orange_stone_03', 'orange_stone_03', 'gable', 212, -0.18, 1.12, 0.9 / 1.12),
         ('d2_wooden_shack', 'wooden_shack', 'gable', 250, 0.13),
     ]
     metrics = {}

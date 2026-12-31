@@ -127,6 +127,7 @@ for n_b, (bid, model, (x0, z0, x1, z1), face, chim) in enumerate(B):
                 hs.append(roof_top(m, xl + ox, zl + oz))
         base, high = min(hs) - 6, max(hs)
         top = max(high + cw * 0.9, roof_top(m, 0, 0) + cw * 0.25)
+        if model.startswith('d2_orange'): top += 30   # taller on the orange houses (2026-12-31, Danny)
         chimneys.append(dict(id=bid + '_chimney', model='d2_chimney', x=round(wxc, 1), z=round(wzc, 1), y=round(base, 1),
                              sx=cw, sz=cw, sy=round(top - base, 1), rot=rot, fadeWith=bid))
 # smoke from every other chimney (2026-12-31, Danny: half of them)
@@ -143,10 +144,28 @@ stones = [dict(id=f'headstone_{i}', model=f'd2_headstone_{1 + i % 3}', x=x, z=z 
 HEDGES = [(1370, 1030, 1440, 1200), (1365, 725, 1435, 900), (1205, 1610, 1265, 1780), (1200, 2030, 1265, 2180),
           (1790, 1355, 1920, 1415), (2145, 1425, 2295, 1465)]
 HEDGES = [tuple(round(sc(v)) for v in h) for h in HEDGES]
-# (the model is long along z: hedges running east-west are turned)
-hedges = [dict(id=f'hedge_{i}', model='d2_hedge', x=(a + c) / 2, z=(b + d) / 2, sy=80, foot=[a, b, c, d],
-               **(dict(sx=c - a, sz=d - b, rot=0) if d - b >= c - a else dict(sx=d - b, sz=c - a, rot=90)))
-          for i, (a, b, c, d) in enumerate(HEDGES)]
+# 2026-12-31 (Danny: not rectangular boxes, and smaller): each painted hedge
+# is now a row of small bush models (assets/models/village/bushes.glb, EZ-Tree
+# bush presets in the farm's leaf clusters, tools/models/village/gen_bushes.mjs),
+# one every ~72 px down its middle with gaps between them. [x, z, variant, scale, mirror]; a bush is
+# ~220 model units wide, so scale ~0.23 = ~50 px. Its collision is a narrower
+# strip down the row (BUSH_HALF each side of the middle).
+BUSH_HALF = 20
+bushes, BUSH_ROWS = [], []
+brng = random.Random(31)
+for (a, b, c, d) in HEDGES:
+    along_z = d - b >= c - a
+    L = (d - b) if along_z else (c - a)
+    n = max(2, round((L - 20) / 72))
+    mx, mz = (a + c) / 2, (b + d) / 2
+    for j in range(n):
+        t = (j + 0.5) / n
+        u = (b if along_z else a) + 10 + t * (L - 20)
+        w = brng.uniform(-5, 5)
+        x, z = (mx + w, u) if along_z else (u, mz + w)
+        bushes.append([round(x, 1), round(z, 1), brng.randrange(3), round(brng.uniform(0.21, 0.26), 3), brng.randrange(2)])
+    BUSH_ROWS.append((a + 8, round(mz) - BUSH_HALF, c - 8, round(mz) + BUSH_HALF) if not along_z
+                     else (round(mx) - BUSH_HALF, b + 8, round(mx) + BUSH_HALF, d - 8))
 
 # The cemetery's iron fence (as painted; the gate on the west side stands open)
 CEM = [(1590, 2768), (1580, 2565), (2078, 2490), (2185, 2836), (1645, 2948), (1622, 2838)]
@@ -353,7 +372,7 @@ edge = set(np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]]))) 
 outside = np.isin(lab, list(edge))
 obj = np.zeros((NW, NW), bool)
 for pts in POLY.values(): obj |= poly_mask(pts)
-for hd in HEDGES: obj[hd[1]:hd[3], hd[0]:hd[2]] = True
+for hd in BUSH_ROWS: obj[hd[1]:hd[3], hd[0]:hd[2]] = True
 for x, y, r in placed:
     rr = int(max(22, 80 * r / 215)); obj[max(0, int(y) - rr):int(y) + rr, max(0, int(x) - rr):int(x) + rr] = True
 for x, y, r in ag_placed:
@@ -382,7 +401,8 @@ for gy in range(G):
 
 # --------------------------------------------------------------- write --
 data = dict(
-    props=props + chimneys + [DOCK] + stones + hedges,
+    props=props + chimneys + [DOCK] + stones,
+    bushes=bushes,
     doors=doors,
     scale=K, size=NW,
     trees=all_trees,

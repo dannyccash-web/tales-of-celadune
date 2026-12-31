@@ -46,7 +46,7 @@ const RAYCAST = new THREE.Raycaster();
 const RAY_DIR = new THREE.Vector3();
 const X_AXIS = new THREE.Vector3(1, 0, 0);
 const LOOK_VERSION = 7; // bump when DEFAULT_LOOK changes; older saved settings are dropped
-const MODELS_VERSION = '2026-12-31e'; // bump when the farm or village GLBs are rebuilt, so browsers fetch the new ones
+const MODELS_VERSION = '2026-12-31f'; // bump when the farm or village GLBs are rebuilt, so browsers fetch the new ones
 
 // Tunable with the F2 panel; approved numbers get copied here.
 export const DEFAULT_LOOK = {
@@ -204,7 +204,7 @@ export class Render3D {
       jobs.push(this.loader.loadAsync(`${dir}${name}.glb?v=${MODELS_VERSION}`).then((g) => this.models.set(name, g.scene))
         .catch((err) => console.warn(`[3d] could not load ${name}.glb`, err)));
     }
-    const treeFiles = new Set(Object.values(LAYOUTS).map((L) => L.treeModels).filter(Boolean));
+    const treeFiles = new Set(Object.values(LAYOUTS).flatMap((L) => [L.treeModels, L.bushModels]).filter(Boolean));
     this.treeSets = new Map();
     for (const f of treeFiles) {
       jobs.push(this.loader.loadAsync(f).then((g) => this.treeSets.set(f, g.scene.children.map((node) => {
@@ -535,10 +535,13 @@ export class Render3D {
     // Trees: models made with EZ-Tree (MIT, Daniel Greenheck), wearing bark
     // and leaf clusters cut from Danny's tree sheets
     // (tools/models/farm/gen_trees.mjs). [x, y, variant, scale, turn°]
-    const treeSet = L.treeModels && this.treeSets.get(L.treeModels);
-    if (treeSet && L.trees?.length) {
+    // Bushes (2026-12-31, D2's rows of bushes) are the same kind of model
+    // (EZ-Tree bush presets) and are drawn the same way.
+    for (const [file, list0] of [[L.treeModels, L.trees], [L.bushModels, L.bushes]]) {
+    const treeSet = file && this.treeSets.get(file);
+    if (treeSet && list0?.length) {
       const byVar = new Map();
-      for (const t of L.trees) { if (!byVar.has(t[2])) byVar.set(t[2], []); byVar.get(t[2]).push(t); }
+      for (const t of list0) { if (!byVar.has(t[2])) byVar.set(t[2], []); byVar.get(t[2]).push(t); }
       for (const [v, list] of byVar) {
         const parts = treeSet[v % treeSet.length];
         // the variant's size (all its parts), for telling when a tree hides the player
@@ -565,6 +568,7 @@ export class Render3D {
         }));
         this.fadeSet(group, ps, mats, trees);
       }
+    }
     }
 
     const smoke = this.buildSmoke(group, (L.props || []).filter((p) => p.smoke));

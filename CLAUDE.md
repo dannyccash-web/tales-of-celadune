@@ -3032,3 +3032,10 @@ Danny's `Celadune_D2_Village_Assets` pack. D2 is the second area drawn in 3D (`?
 - **render3d `addNeighbourGround`:** for a seamless pair the neighbour's ground is laid at scale 1 and offset 0, so the two pictures line up exactly; other neighbours still line up by exit-band middles.
 - **Exit bands = each edge's own walkable run:** D2 right 1750-2052, D3 left 1748-2224 (set in the overrides). Walking off D3's edge on the grass below the road (y > 2054) lands next to a bush on D2's side, so settleArrival slides the player up onto the road.
 - MODELS_VERSION 2026-12-31e. Verified: crossings D3→D2 at y2000 arrive at y2000 and D2→D3 at y1900 arrive at y1900; screenshots from both sides show the road continuing with no step.
+
+## 3D test: wider, lower orange houses, taller chimneys, real bushes (2026-12-31, round 4)
+
+- **Orange houses (D2)** are 12% wider and 10% lower overall, same depth (`build_village.py`: `single(..., wmul, hmul)`; the gable scales with the width, so its heights are drawn at 0.9/1.12). Their chimneys stand 30 px taller (`layout.py`). Doors and NPC routes unchanged; the regenerated layout places a few fill trees differently (155 -> 161).
+- **The rows of bushes in the middle of town are bush models now**, not boxes: `assets/models/village/bushes.glb`, three small bushes made with **EZ-Tree's bush presets** (MIT, same generator as the trees) in the farm's green leaf clusters, leaf cards only (no stems), sitting on the ground (`tools/models/village/gen_bushes.mjs`; run like gen_trees.mjs, `LEVELS=2 MAXC=90 SIZE_MUL=1`). Each painted hedge is a row of them, one every ~72 px with gaps, scale 0.21-0.26 (~50 px wide). Their collision is a strip 40 px wide down each row (was the full painted hedge). The old `d2_hedge` model is no longer placed.
+- **NEW layout fields `bushModels` + `bushes`** (`[x, z, variant, scale, mirror]`), drawn exactly like trees (instanced, fade when they hide the player). MODELS_VERSION 2026-12-31f.
+- Verified: D2 reach (every door ≤ 30 px, all exits clear, BAD 0), 2400 s NPC sim unchanged (worst still Marisol 10.5 s), screenshots of the bush rows and the houses.

@@ -25,6 +25,9 @@ const LAYOUT = {
   crops: { sheet: DATA.plants.sheet, types: DATA.plants.types, fields: [], plants: DATA.plants.plants },
   treeModels: 'assets/models/farm/trees.glb',
   trees: DATA.trees,
+  // the rows of bushes in the middle of town (2026-12-31): small EZ-Tree bushes
+  bushModels: 'assets/models/village/bushes.glb',
+  bushes: DATA.bushes,
   // No sprite sheets for Millmere's people yet (Danny is drawing them): until
   // they arrive each one walks as one of the farm's people.
   // Every Millmere resident has Danny's own sprite sheet now (2026-12-31).
