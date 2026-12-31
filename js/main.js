@@ -7940,7 +7940,12 @@ async function boot() {
     if (orrisLeaving && !ui.isDialogOpen()) { orrisLeaving = false; hideOrris(); requestAutosave(); }
     updateBloodDrain(dt);
     if (!(ferry?.empty && modalLock)) updateFerry(dt); // a fetch pauses with the world; a ride never has a modal open
-    if (r3d) r3d.frame(world, modalLock ? 0 : dt, state.started);
+    if (r3d) {
+      // the armor (and later gloves, boots, helm) the player wears, drawn on
+      // his figure; setGear does nothing unless it changed (2026-12-31)
+      r3d.setGear('player', ['clothing', 'feet', 'hands', 'head'].map((k) => equipment[k]).filter(Boolean));
+      r3d.frame(world, modalLock ? 0 : dt, state.started);
+    }
     world.render();
 
     audio.setWalking((!locked && world.player.moving) || !!ferry?.walking);

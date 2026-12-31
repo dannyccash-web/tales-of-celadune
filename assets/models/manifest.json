@@ -35,7 +35,13 @@
     "source": "Danny's 3x3 sprite sheet of the former soldier turned farmer (toward / away / right: step, step, standing); tools/models/sprites/player_sheet_source.png",
     "processed": "2026-12-29",
     "name": "Player",
-    "stride": 0.5
+    "stride": 0.5,
+    "layers": {
+      "steel_armor": "assets/images/player_layer_steel_armor.png",
+      "leather_armor": "assets/images/player_layer_leather_armor.png",
+      "coldforge_brigandine": "assets/images/player_layer_coldforge_brigandine.png"
+    },
+    "layersVersion": "2026-12-31"
   },
   "mirelle": {
     "type": "sprite",

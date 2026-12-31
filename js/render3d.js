@@ -260,10 +260,43 @@ export class Render3D {
       tex.anisotropy = this.renderer.capabilities.getMaxAnisotropy();
       const img = tex.image;
       const cellAspect = (img.width / def.cols) / img.height;
-      this.templates.set(id, { sprite: true, tex, cellAspect, height: 1, minY: 0, def });
+      // Gear drawn on the figure (2026-12-31, the player's armor): def.layers =
+      // { itemId: picture }, each the same size and layout as the sheet,
+      // transparent except the item. setGear() stacks the worn ones on top.
+      const layers = {};
+      await Promise.all(Object.entries(def.layers || {}).map(([item, src]) =>
+        new THREE.ImageLoader().loadAsync(`${src}?v=${def.layersVersion || ''}`).then((im) => { layers[item] = im; })
+          .catch(() => console.warn(`[3d] could not load gear layer ${src}`))));
+      this.templates.set(id, { sprite: true, tex, cellAspect, height: 1, minY: 0, def, baseImg: img, layers, gearKey: '' });
     } catch (err) {
       console.warn(`[3d] could not load sprite "${id}":`, err);
     }
+  }
+
+  // Draw these items over a sprite character's sheet (ids in stacking order;
+  // ids with no layer are ignored). Every copy of the sheet shares one
+  // picture, so this changes the character everywhere at once.
+  setGear(id, items) {
+    const t = this.templates.get(id);
+    if (!t?.sprite) return;
+    const worn = items.filter((i) => t.layers?.[i]);
+    const key = worn.join(',');
+    if (key === t.gearKey) return;
+    t.gearKey = key;
+    let pic = t.baseImg;
+    if (worn.length) {
+      const c = document.createElement('canvas');
+      c.width = t.baseImg.width; c.height = t.baseImg.height;
+      const g = c.getContext('2d');
+      g.drawImage(t.baseImg, 0, 0);
+      for (const i of worn) g.drawImage(t.layers[i], 0, 0);
+      pic = c;
+    }
+    t.tex.image = pic;
+    t.tex.needsUpdate = true;
+    // each figure on screen has its own copy of the texture (same picture,
+    // own upload counter), so each one has to be told too
+    for (const inst of this.instances.values()) if (inst.id === id && inst.tex) { inst.tex.image = pic; inst.tex.needsUpdate = true; }
   }
 
   makeSpriteInstance(id) {

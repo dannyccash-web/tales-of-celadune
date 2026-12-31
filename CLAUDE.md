@@ -3045,3 +3045,20 @@ Danny's `Celadune_D2_Village_Assets` pack. D2 is the second area drawn in 3D (`?
 - **NEW `World.spreadOutdoors(ids, keepClear)`** (world.js): for each listed NPC it samples points every ~60 px along its own outdoor route (approach → each goto → back home), skipping its own doorstep (< 140 px) when it can, and places everyone greedily so they're as far apart as possible (most hemmed-in NPC first, with a random factor so each arrival differs), also keeping clear of the spawn, travel point and exit mouths. Each one starts already walking that leg (`routineIndex` = that step, `atHome` false). main.js `enterScene` calls it after `openShops()` whenever the scene has **`spreadOnArrival`**, which only the 3D overrides set, so the 2D game is unaffected.
 - **D2 list:** Alden, Amara, Petra, Fergus (faris), Margery (marisol), Ingrith, Jory, Prisca (priya), Malcolm (malik): everyone with no quest tie. Left at their normal routine: Bram (Mirelle's delivery), Sorcha, Kenric, Adaline, Darius, Osric, Elowen (all quest-linked), and Odile/Emeric (shopkeepers still open their shops on arrival).
 - **Bug found and fixed:** round 4's wider orange houses had grown over Alden's and Petra's walks, and both got stuck forever after their first trip. The stuck NPCs kept twitching, so the NPC sim's "longest still" number didn't flag them; only the home-visit count did. **Check home-visit counts, not just stillness.** d2_3d.js `ROUTE_FIX` gives them new routes round their houses (Petra also a new walkout, 1915,955). 2400 s sim: all 18 cycling again (Alden 36, Petra 62 visits; worst still Margery 10.5 s as before), with and without the arrival spread.
+
+## 3D test: armor drawn on the player (2026-12-31, round 6)
+
+- **Danny's armor sheets** (jacket + pants, each in side / front / back view; `tools/models/gear/src/{steel_armor,leather_armor,coldforge_brigandine}_sprites.png`) are fitted onto the player's walk sheet as one transparent **layer per armor**, the same size and layout as `player_walk_sheet.png`: `assets/images/player_layer_<item id>.png`.
+- **How the fitting works** (`tools/models/gear/build_armor_layers.py <sheet> <out>`):
+  - The player's joints in all 9 frames come from **MediaPipe Pose** (`pose.py`, run once → `player_pose.json`); `POSE_FIX` corrects frame 8's near arm.
+  - Measured by eye per frame: boot tops, tunic hems, the side-view torso edges, the sword line and the ponytail.
+  - Each body part takes the matching part of the armor picture along its bone: thighs and shins from the pants, upper arms and forearms from the sleeves, the torso through a 4-corner projective map. Side frames use the side-view sleeve and leg, with the front jacket squeezed onto the body.
+  - The result is cut to the player's own outline, minus his head, hands, boots, sword and ponytail, so the layer sits exactly on him. Any tunic red left near the neck or hem is painted over.
+  - The armor sheets share one layout, so armor points measured on the steel sheet are moved to each sheet by its panels' bounding boxes. **New armor in the same layout just needs running.**
+- **In the game (3D only):**
+  - manifest `player.layers` = `{ itemId: picture }`, plus `layersVersion` for cache-busting.
+  - render3d `loadSprite` loads the layers; **`setGear(id, items)`** stacks the worn ones over the base sheet on a canvas and hands it to the shared texture and to every on-screen copy. Each copy has its own upload counter, so each must be told.
+  - main.js calls `r3d.setGear('player', [clothing, feet, hands, head])` every frame; it does nothing unless the gear changed.
+  - The 2D game is unchanged.
+- **Gloves, boots and headwear will plug in the same way:** they go after the armor in that list. For a new body part (feet / hands / head), `build_armor_layers.py` needs its own part mapping.
+- Verified in headless Chrome: equipping each of the three armors changes the figure at once, unequipping restores it, and walking right or away shows the matching frames.
