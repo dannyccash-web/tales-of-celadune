@@ -409,8 +409,9 @@ async function boot() {
   // 2026-12-28): new terrain, buildings, doors and routes. Swap it into the
   // D3 scene before anything is loaded or built.
   if (new URLSearchParams(location.search).has('3d')) {
+    let farm3d = null;
     try {
-      const farm3d = await import('./data/d3_3d.js');
+      farm3d = await import('./data/d3_3d.js');
       farm3d.applySceneOverrides(sceneD3);
     } catch (err) {
       console.error('[3d] could not load the 3D farm layout:', err);
@@ -418,7 +419,9 @@ async function boot() {
     try {   // Millmere too (js/data/d2_3d.js, 2026-12-30)
       const village3d = await import('./data/d2_3d.js');
       village3d.applySceneOverrides(sceneD2);
-      village3d.applyNeighborOverrides?.(SCENES);   // the bigger map's roads in and out (2026-12-31)
+      // both maps are bigger in 3D: their roads in and out (2026-12-31)
+      farm3d?.applyNeighborOverrides?.(SCENES);
+      village3d.applyNeighborOverrides?.(SCENES);
     } catch (err) {
       console.error('[3d] could not load the 3D Millmere layout:', err);
     }

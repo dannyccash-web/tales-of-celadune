@@ -41,11 +41,12 @@ const FADED = 0.3;                       // how far something hiding the player 
 const FADED_TREE = 0.35;                 // trees (only their front-most leaves show while faded)
 const HIDDEN = new THREE.Matrix4().makeScale(0, 0, 0);
 const SHADOW_NUDGE = new THREE.Vector3();
+const SMOKE_V2 = new THREE.Vector2();
 const RAYCAST = new THREE.Raycaster();
 const RAY_DIR = new THREE.Vector3();
 const X_AXIS = new THREE.Vector3(1, 0, 0);
-const LOOK_VERSION = 6; // bump when DEFAULT_LOOK changes; older saved settings are dropped
-const MODELS_VERSION = '2026-12-31b'; // bump when the farm or village GLBs are rebuilt, so browsers fetch the new ones
+const LOOK_VERSION = 7; // bump when DEFAULT_LOOK changes; older saved settings are dropped
+const MODELS_VERSION = '2026-12-31c'; // bump when the farm or village GLBs are rebuilt, so browsers fetch the new ones
 
 // Tunable with the F2 panel; approved numbers get copied here.
 export const DEFAULT_LOOK = {
@@ -56,7 +57,7 @@ export const DEFAULT_LOOK = {
   sun: 2,          // sunlight strength
   ambient: 2,      // sky/ground light
   shadow: 0.5,     // shadow darkness
-  haze: 0.5,       // distance haze, 0-1
+  haze: 0.9,       // distance haze, 0-1 (0.9: Danny, 2026-12-31)
 };
 
 const SLIDERS = [
@@ -569,7 +570,8 @@ export class Render3D {
       }
     }
 
-    const layout = { group, occluders, fadeSets, crops, W, H, sun: L.sun || { azimuth: -35, elevation: 42 }, sky: L.sky };
+    const smoke = this.buildSmoke(group, (L.props || []).filter((p) => p.smoke));
+    const layout = { group, occluders, fadeSets, crops, smoke, W, H, sun: L.sun || { azimuth: -35, elevation: 42 }, sky: L.sky };
     this.layouts.set(world.scene.id, layout);
     return layout;
   }
@@ -694,11 +696,70 @@ export class Render3D {
       this.setSky(layout.sky);
     }
     this.updateCrops(layout);
+    this.updateSmoke(layout, dt);
     this.updateCharacters(world, dt, layout.group);
     this.updateCamera(world, dt);
     this.updateOccluders(world, dt);
     this.updateLights();
     this.renderer.render(this.scene, this.camera);
+  }
+
+  // Chimney smoke (2026-12-31): soft grey puffs rising from the top of every
+  // prop with `smoke: true` (a chimney), drifting with the wind, growing and
+  // thinning out. One Points object for the whole map; each puff loops.
+  buildSmoke(group, chimneys) {
+    if (!chimneys.length) return null;
+    const PER = 16, LIFE = 7;
+    const n = chimneys.length * PER;
+    const pos = new Float32Array(n * 3), size = new Float32Array(n), alpha = new Float32Array(n);
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    geo.setAttribute('aSize', new THREE.BufferAttribute(size, 1));
+    geo.setAttribute('aAlpha', new THREE.BufferAttribute(alpha, 1));
+    // a soft round puff
+    const c = document.createElement('canvas'); c.width = c.height = 64;
+    const g = c.getContext('2d'), rg = g.createRadialGradient(32, 32, 2, 32, 32, 31);
+    rg.addColorStop(0, 'rgba(255,255,255,1)'); rg.addColorStop(0.5, 'rgba(255,255,255,0.55)'); rg.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = rg; g.fillRect(0, 0, 64, 64);
+    const tex = new THREE.CanvasTexture(c);
+    const mat = new THREE.ShaderMaterial({
+      uniforms: { map: { value: tex }, scale: { value: 1 }, color: { value: new THREE.Color(0xd8d4cf) } },
+      vertexShader: `attribute float aSize; attribute float aAlpha; varying float vA; uniform float scale;
+        void main() { vA = aAlpha; vec4 mv = modelViewMatrix * vec4(position, 1.0);
+          gl_PointSize = aSize * scale / -mv.z; gl_Position = projectionMatrix * mv; }`,
+      fragmentShader: `uniform sampler2D map; uniform vec3 color; varying float vA;
+        void main() { float a = texture2D(map, gl_PointCoord).a * vA; if (a < 0.01) discard; gl_FragColor = vec4(color, a); }`,
+      transparent: true, depthWrite: false,
+    });
+    const pts = new THREE.Points(geo, mat);
+    pts.frustumCulled = false; pts.renderOrder = 5;
+    group.add(pts);
+    const src = chimneys.map((p, j) => ({ x: p.x, y: (p.y ?? 0) + (p.sy ?? 0) + 4, z: p.z, seed: (j * 0.37) % 1 }));
+    return { pts, src, PER, LIFE, t: 0 };
+  }
+
+  updateSmoke(layout, dt) {
+    const S = layout.smoke;
+    if (!S) return;
+    S.t += dt;
+    // point size in px = world size * (drawing-buffer height / 2) / tan(fov / 2) / distance
+    S.pts.material.uniforms.scale.value = this.renderer.getDrawingBufferSize(SMOKE_V2).y / 2 / Math.tan(THREE.MathUtils.degToRad(this.camera.fov) / 2);
+    const pos = S.pts.geometry.attributes.position.array, size = S.pts.geometry.attributes.aSize.array, alpha = S.pts.geometry.attributes.aAlpha.array;
+    let i = 0;
+    for (const c of S.src) {
+      for (let k = 0; k < S.PER; k++, i++) {
+        const u = ((S.t / S.LIFE + k / S.PER + c.seed) % 1);
+        const wob = Math.sin((u * 3 + k * 1.7 + c.seed * 9) * 2.1) * 10 * u;
+        pos[3 * i] = c.x + u * 70 + wob;          // the wind takes it east (and a little south)
+        pos[3 * i + 1] = c.y + u * 260;
+        pos[3 * i + 2] = c.z + u * 25 + wob * 0.5;
+        size[i] = 30 + u * 140;
+        alpha[i] = 0.75 * Math.min(1, u * 5) * (1 - u) * (1 - u);
+      }
+    }
+    S.pts.geometry.attributes.position.needsUpdate = true;
+    S.pts.geometry.attributes.aSize.needsUpdate = true;
+    S.pts.geometry.attributes.aAlpha.needsUpdate = true;
   }
 
   // Instanced things that fade one by one when they hide the player (trees,

@@ -47,7 +47,7 @@ B = [
     ('general', 'd2_gray_large_02', (965, 930, 1232, 1160), 'E', (1190, 1000)),
     ('tavern', 'd2_gray_large_03', (965, 1798, 1245, 2020), 'E', (1203, 1878)),
     ('apothecary', 'd2_gray_square_01', (1381, 1640, 1595, 1840), 'W', None),
-    ('blacksmith', 'd2_gray_square_02', (1383, 2115, 1599, 2330), 'W', None),
+    ('blacksmith', 'd2_gray_square_02', (1383, 2115, 1599, 2330), 'W', True),   # (a chimney for the forge, 2026-12-31)
     ('temple', 'd2_temple', (1226, 2680, 1478, 2948), 'N', None),
     ('osric', 'd2_orange_stone_03', (312, 395, 478, 540), 'E', None),
     ('alden', 'd2_orange_stone_01', (1442, 428, 1575, 645), 'S', (1510, 432)),
@@ -63,6 +63,11 @@ B = [
     ('adaline', 'd2_orange_stone_02', (1880, 2110, 2058, 2345), 'S', (2005, 2163)),
 ]
 ROT = {'S': 0, 'N': 180, 'E': 90, 'W': -90}
+# Turned off square to line up with the road (2026-12-31, Danny); + = counter-clockwise on the map
+TURN = {'darius': 15, 'osric': -15, 'adaline': 10}
+BS = 1.2     # every building 20% bigger than its model (2026-12-31, Danny)
+# a few moved back off the road their bigger corners reached (map px; the game's door moves with them)
+PUSH = {'osric': (-28, -12), 'amara': (0, 28), 'darius': (18, -6)}
 # the game's door (d2.js) for each building, so it can be moved onto the model's door
 GAME_DOOR = {
     'bakery': (1243, 633), 'general': (1220, 1050), 'tavern': (1239, 1900), 'apothecary': (1375, 1741),
@@ -77,37 +82,43 @@ def roof_top(m, xu, zu):
     if m['kind'] == 'gable': return m['Hp'] - m['k'] * abs(xu) + m['tv']
     return m['Hp'] - m['k'] * abs(zu) + m['tv']
 
-props, doors, chimneys, FOOT = [], {}, [], {}
-for bid, model, (x0, z0, x1, z1), face, chim in B:
-    m = MET[model]
-    rot = ROT[face]
+def scaled(m):
+    """A building's metrics at BS x its model's size."""
+    m = dict(m)
+    for k in ('hx', 'hz', 'He', 'Hp', 'tv', 'door', 'yb'): m[k] = m[k] * BS
+    return m
+
+props, doors, chimneys, FOOT, POLY = [], {}, [], {}, {}
+for n_b, (bid, model, (x0, z0, x1, z1), face, chim) in enumerate(B):
+    m = scaled(MET[model])
+    rot = ROT[face] + TURN.get(bid, 0)
     th = math.radians(rot)
     hx, hz = m['hx'], m['hz']
     gx, gz = (sc(v) for v in GAME_DOOR[bid])
     # local (lx, lz) -> world offset
     off = lambda lx, lz: (lx * math.cos(th) + lz * math.sin(th), -lx * math.sin(th) + lz * math.cos(th))
-    # the front wall goes on the painted front wall (scaled); the door on the game's door
+    # the door goes on the painted front wall (scaled), at the game's door along it
     front = {'S': sc(z1), 'N': sc(z0), 'E': sc(x1), 'W': sc(x0)}[face]
+    px, pz = (gx, front) if face in ('S', 'N') else (front, gz)
+    px, pz = px + PUSH.get(bid, (0, 0))[0], pz + PUSH.get(bid, (0, 0))[1]
     dx, dz = off(m['door'], hz)             # the door from the middle, in the world
-    if face in ('S', 'N'):
-        cz = front - (hz if face == 'S' else -hz); cx = gx - dx
-    else:
-        cx = front - (hz if face == 'E' else -hz); cz = gz - dz
-    wx, wz = (2 * hz, 2 * hx) if face in ('E', 'W') else (2 * hx, 2 * hz)
-    foot = [round(cx - wx / 2), round(cz - wz / 2), round(cx + wx / 2), round(cz + wz / 2)]
+    cx, cz = px - dx, pz - dz
+    corners = [(cx + off(a, b)[0], cz + off(a, b)[1]) for a, b in ((-hx, -hz), (hx, -hz), (hx, hz), (-hx, hz))]
+    POLY[bid] = corners
+    xs, zs = [c[0] for c in corners], [c[1] for c in corners]
+    foot = [round(min(xs)), round(min(zs)), round(max(xs)), round(max(zs))]
     FOOT[bid] = foot
-    props.append(dict(id=bid, model=model, x=round(cx, 1), z=round(cz, 1), rot=rot, scale=1, foot=foot))
-    doors[bid] = dict(model=[round(cx + dx), round(cz + dz)], game=[round(gx), round(gz)], face=face)
+    props.append(dict(id=bid, model=model, x=round(cx, 1), z=round(cz, 1), rot=rot, scale=BS, foot=foot))
+    # the game's door: in front of the model's door, as far out as d2.js had it
+    nx, nz = off(0, 1)
+    gap = max(24, abs((gz - front) if face in ('S', 'N') else (gx - front)))
+    doors[bid] = dict(model=[round(px), round(pz)], game=[round(gx), round(gz)], to=[round(px + nx * gap), round(pz + nz * gap)], face=face)
     if chim:
-        # a chimney standing up through the roof, at the same spot of the
-        # building as the painted one
-        u, v = (chim[0] - x0) / (x1 - x0), (chim[1] - z0) / (z1 - z0)
-        wxc, wzc = foot[0] + u * (foot[2] - foot[0]), foot[1] + v * (foot[3] - foot[1])
-        ddx, ddz = wxc - cx, wzc - cz
-        xl = ddx * math.cos(th) - ddz * math.sin(th)
-        zl = ddx * math.sin(th) + ddz * math.cos(th)
-        # keep it on the roof, clear of the eaves
-        xl = max(-hx * 0.8, min(hx * 0.8, xl)); zl = max(-hz * 0.8, min(hz * 0.8, zl))
+        # On the roof's side away from the door (2026-12-31, Danny): on the
+        # ridge by the rear gable (orange houses: the ridge runs front-back),
+        # or on the rear slope (gray houses: the ridge runs side to side).
+        if m['kind'] == 'gable': xl, zl = 0.0, -0.74 * hz
+        else: xl, zl = (0.45 if n_b % 2 else -0.45) * hx, -0.5 * hz
         wxc, wzc = cx + off(xl, zl)[0], cz + off(xl, zl)[1]
         cw = 46 if model.startswith('d2_gray') else 34
         hs = []
@@ -118,6 +129,9 @@ for bid, model, (x0, z0, x1, z1), face, chim in B:
         top = max(high + cw * 0.9, roof_top(m, 0, 0) + cw * 0.25)
         chimneys.append(dict(id=bid + '_chimney', model='d2_chimney', x=round(wxc, 1), z=round(wzc, 1), y=round(base, 1),
                              sx=cw, sz=cw, sy=round(top - base, 1), rot=rot, fadeWith=bid))
+# smoke from every other chimney (2026-12-31, Danny: half of them)
+for i, c in enumerate(chimneys):
+    if i % 2 == 0: c['smoke'] = True
 
 # ------------------------------------------------------------ other props --
 DOCK = dict(id='dock', model='d2_dock', x=sc(597), z=sc(2515), rot=-29, scale=K, noFade=True)
@@ -159,7 +173,7 @@ def poly_mask(pts, size=NW):
     return np.array(im) > 0
 
 bmask = np.zeros((NW, NW), bool)
-for x0, z0, x1, z1 in FOOT.values(): bmask[max(0, z0):z1, max(0, x0):x1] = True
+for pts in POLY.values(): bmask |= poly_mask(pts)
 cem_mask = poly_mask(CEM)
 GA, GB, GC, GD = (q * K for q in (GA, GB, GC, GD))
 garden_mask = poly_mask([GA, GB, GC, GD])
@@ -336,7 +350,7 @@ lab, _ = ndimage.label(~path)
 edge = set(np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]]))) - {0}
 outside = np.isin(lab, list(edge))
 obj = np.zeros((NW, NW), bool)
-for x0, z0, x1, z1 in FOOT.values(): obj[max(0, z0):z1, max(0, x0):x1] = True
+for pts in POLY.values(): obj |= poly_mask(pts)
 for hd in HEDGES: obj[hd[1]:hd[3], hd[0]:hd[2]] = True
 for x, y, r in placed:
     rr = int(max(22, 80 * r / 215)); obj[max(0, int(y) - rr):int(y) + rr, max(0, int(x) - rr):int(x) + rr] = True
