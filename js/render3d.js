@@ -259,13 +259,27 @@ export class Render3D {
       tex.colorSpace = THREE.SRGBColorSpace;
       tex.anisotropy = this.renderer.capabilities.getMaxAnisotropy();
       const img = tex.image;
-      const cellAspect = (img.width / def.cols) / img.height;
+      // def.padTop (2026-12-31): empty pixels added above every cell, so held
+      // things (polearms, the scythe) can rise above the head. Gear layers are
+      // drawn padded already (or get padded as they're stacked).
+      const pad = def.padTop || 0;
+      let base = img;
+      if (pad) {
+        base = document.createElement('canvas');
+        base.width = img.width; base.height = img.height + pad;
+        base.getContext('2d').drawImage(img, 0, pad);
+        tex.image = base; tex.needsUpdate = true;
+      }
+      const shrink = img.height / base.height;    // the share of a padded cell the old cell fills
+      const cellAspect = (base.width / def.cols) / base.height;
       // Gear drawn on the figure (2026-12-31, the player's armor): def.layers =
       // { itemId: picture }, each the same size and layout as the sheet,
       // transparent except the item. setGear() stacks the worn ones on top.
       // Each picture is fetched the first time that item is worn.
-      this.templates.set(id, { sprite: true, tex, cellAspect, height: 1, minY: 0, def, baseImg: img,
-        layerSrc: def.layers || {}, layers: {}, pending: {}, want: [], gearKey: '' });
+      this.templates.set(id, { sprite: true, tex, cellAspect, height: 1, minY: 0, def, baseImg: base,
+        pad, content: (def.content ?? 1) * shrink, foot: 0.012 * shrink,
+        layerSrc: def.layers || {}, layers: {}, pending: {}, want: [], wantOpts: {}, gearKey: '',
+        glowImg: null, flame: null });
     } catch (err) {
       console.warn(`[3d] could not load sprite "${id}":`, err);
     }
@@ -274,12 +288,15 @@ export class Render3D {
   // Draw these items over a sprite character's sheet (ids in stacking order;
   // ids with no layer are ignored). Every copy of the sheet shares one
   // picture, so this changes the character everywhere at once.
-  setGear(id, items) {
+  // opts.glow = { itemId: css colour }: that item glows (an enchanted weapon,
+  // 2026-12-31), pulsing like it does in the inventory.
+  setGear(id, items, opts = {}) {
     const t = this.templates.get(id);
     if (!t?.sprite) return;
-    t.want = items;
+    t.want = items; t.wantOpts = opts;
     const worn = items.filter((i) => t.layerSrc[i]);
-    const key = worn.join(',');
+    const glows = worn.filter((i) => opts.glow?.[i]).map((i) => [i, opts.glow[i]]);
+    const key = worn.join(',') + '|' + glows.map((g) => g.join(':')).join(',');
     if (key === t.gearKey) return;
     // fetch any layer not loaded yet; the figure changes once they're in
     const missing = worn.filter((i) => !t.layers[i]);
@@ -289,25 +306,58 @@ export class Render3D {
         t.pending[i] = new THREE.ImageLoader().loadAsync(`${t.layerSrc[i]}?v=${t.def.layersVersion || ''}`)
           .then((im) => { t.layers[i] = im; })
           .catch(() => { console.warn(`[3d] could not load gear layer ${t.layerSrc[i]}`); delete t.layerSrc[i]; })
-          .finally(() => { delete t.pending[i]; this.setGear(id, t.want); });
+          .finally(() => { delete t.pending[i]; this.setGear(id, t.want, t.wantOpts); });
       }
       return;
     }
     t.gearKey = key;
+    const W = t.baseImg.width, Hh = t.baseImg.height;
+    // a layer drawn at the old (unpadded) size goes below the padding
+    const yOf = (im) => (im.height === Hh ? 0 : t.pad);
     let pic = t.baseImg;
     if (worn.length) {
       const c = document.createElement('canvas');
-      c.width = t.baseImg.width; c.height = t.baseImg.height;
+      c.width = W; c.height = Hh;
       const g = c.getContext('2d');
       g.drawImage(t.baseImg, 0, 0);
-      for (const i of worn) g.drawImage(t.layers[i], 0, 0);
+      for (const i of worn) g.drawImage(t.layers[i], 0, yOf(t.layers[i]));
       pic = c;
     }
+    // the glow: the item's outline blurred in its colour, minus the item
+    t.glowImg = null;
+    if (glows.length) {
+      const c = document.createElement('canvas');
+      c.width = W; c.height = Hh;
+      const g = c.getContext('2d');
+      for (const [i, colour] of glows) {
+        const im = t.layers[i];
+        g.save();
+        g.shadowColor = colour; g.shadowBlur = 18; g.shadowOffsetX = W;
+        g.drawImage(im, -W, yOf(im));
+        g.shadowBlur = 7;
+        g.drawImage(im, -W, yOf(im));
+        g.restore();
+        g.globalCompositeOperation = 'destination-out';
+        g.drawImage(im, 0, yOf(im));
+        g.globalCompositeOperation = 'source-over';
+      }
+      t.glowImg = c;
+    }
+    // a held light (the torch): where its flame goes in each cell
+    t.flame = null;
+    for (const i of worn) if (t.def.anchors?.[i]) t.flame = t.def.anchors[i];
     t.tex.image = pic;
     t.tex.needsUpdate = true;
     // each figure on screen has its own copy of the texture (same picture,
     // own upload counter), so each one has to be told too
-    for (const inst of this.instances.values()) if (inst.id === id && inst.tex) { inst.tex.image = pic; inst.tex.needsUpdate = true; }
+    for (const inst of this.instances.values()) {
+      if (inst.id !== id || !inst.tex) continue;
+      inst.tex.image = pic; inst.tex.needsUpdate = true;
+      if (inst.glow) {
+        inst.glow.visible = !!t.glowImg;
+        if (t.glowImg) { inst.glowTex.image = t.glowImg; inst.glowTex.needsUpdate = true; }
+      }
+    }
   }
 
   makeSpriteInstance(id) {
@@ -320,18 +370,37 @@ export class Render3D {
     // top of a figure standing at a wall into the wall, and its upper half
     // vanished. uUpright = the sprite's matrix without the lean.
     const uUpright = { value: new THREE.Matrix4() };
-    mat.onBeforeCompile = (sh) => {
-      sh.uniforms.uUpright = uUpright;
-      sh.vertexShader = 'uniform mat4 uUpright;\nvarying vec2 vUpZW;\n' + sh.vertexShader.replace('#include <project_vertex>',
-        '#include <project_vertex>\n  vec4 upClip = projectionMatrix * viewMatrix * uUpright * vec4(transformed, 1.0);\n  vUpZW = upClip.zw;');
-      sh.fragmentShader = 'varying vec2 vUpZW;\n' + sh.fragmentShader.replace('#include <dithering_fragment>',
-        '#include <dithering_fragment>\n  gl_FragDepth = clamp(vUpZW.x / vUpZW.y * 0.5 + 0.5, 0.0, 1.0);');
+    const uprightDepth = (m, key) => {
+      m.onBeforeCompile = (sh) => {
+        sh.uniforms.uUpright = uUpright;
+        sh.vertexShader = 'uniform mat4 uUpright;\nvarying vec2 vUpZW;\n' + sh.vertexShader.replace('#include <project_vertex>',
+          '#include <project_vertex>\n  vec4 upClip = projectionMatrix * viewMatrix * uUpright * vec4(transformed, 1.0);\n  vUpZW = upClip.zw;');
+        sh.fragmentShader = 'varying vec2 vUpZW;\n' + sh.fragmentShader.replace('#include <dithering_fragment>',
+          '#include <dithering_fragment>\n  gl_FragDepth = clamp(vUpZW.x / vUpZW.y * 0.5 + 0.5, 0.0, 1.0);');
+      };
+      m.customProgramCacheKey = () => key;
     };
-    mat.customProgramCacheKey = () => 'uprightDepth';
+    uprightDepth(mat, 'uprightDepth');
     const geo = new THREE.PlaneGeometry(t.cellAspect, 1);
-    geo.translate(0, 0.5 - 0.012, 0);  // feet at the origin (the sheets leave ~1% empty below the feet; that sinks under the ground)
+    geo.translate(0, 0.5 - (t.foot ?? 0.012), 0);  // feet at the origin (the sheets leave ~1% empty below the feet; that sinks under the ground)
     const mesh = new THREE.Mesh(geo, mat);
     mesh.frustumCulled = false;
+    // An enchanted weapon's glow (2026-12-31): its halo on a copy of the card,
+    // added on top, pulsing. Same depth as the figure.
+    // (its own Texture, not a clone: clones share one picture)
+    const glowTex = new THREE.Texture(t.glowImg || t.baseImg);
+    glowTex.colorSpace = t.tex.colorSpace;
+    glowTex.anisotropy = t.tex.anisotropy;
+    glowTex.needsUpdate = true;
+    const glowMat = new THREE.MeshBasicMaterial({ map: glowTex, transparent: true, depthWrite: false,
+      blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+    uprightDepth(glowMat, 'uprightDepthGlow');
+    const glow = new THREE.Mesh(geo, glowMat);
+    glow.frustumCulled = false; glow.renderOrder = 2; glow.visible = !!t.glowImg;
+    mesh.add(glow);
+    // a held torch's flame
+    const flame = this.makeFlame();
+    mesh.add(flame.pts);
     // The shadow comes from an invisible copy nudged toward the sun (and a
     // touch into the ground), so it starts right under the feet instead of a
     // little away from them (shadow-map bias). Cut to the figure's outline.
@@ -343,7 +412,7 @@ export class Render3D {
     const holder = new THREE.Group();
     holder.add(mesh);
     return { id, sprite: true, holder, mesh, shadow, uUpright, tex, mats: [mat], dir: 'front', flip: false, frameT: 0, frame: -1,
-      lastX: null, lastY: null, speed: 0, alpha: 1 };
+      lastX: null, lastY: null, speed: 0, alpha: 1, glow, glowTex, flame };
   }
 
   setSpriteFrame(inst, t, cell, flip) {
@@ -352,12 +421,84 @@ export class Render3D {
     const n = t.def.cols;
     inst.tex.repeat.set((flip ? -1 : 1) / n, 1);
     inst.tex.offset.set((cell + (flip ? 1 : 0)) / n, 0);
+    if (inst.glowTex) { inst.glowTex.repeat.copy(inst.tex.repeat); inst.glowTex.offset.copy(inst.tex.offset); }
+  }
+
+  // A small flame (2026-12-31, the torch): warm puffs rising from one point
+  // of a sprite card, added on top, plus a soft glow round it.
+  makeFlame() {
+    const N = 26;
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array((N + 1) * 3), 3));
+    geo.setAttribute('aSize', new THREE.BufferAttribute(new Float32Array(N + 1), 1));
+    geo.setAttribute('aAlpha', new THREE.BufferAttribute(new Float32Array(N + 1), 1));
+    geo.setAttribute('aColor', new THREE.BufferAttribute(new Float32Array((N + 1) * 3), 3));
+    if (!this.flameTex) {
+      const c = document.createElement('canvas'); c.width = c.height = 64;
+      const g = c.getContext('2d'), rg = g.createRadialGradient(32, 32, 1, 32, 32, 31);
+      rg.addColorStop(0, 'rgba(255,255,255,1)'); rg.addColorStop(0.35, 'rgba(255,255,255,0.7)'); rg.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = rg; g.fillRect(0, 0, 64, 64);
+      this.flameTex = new THREE.CanvasTexture(c);
+    }
+    const mat = new THREE.ShaderMaterial({
+      uniforms: { map: { value: this.flameTex }, scale: { value: 1 }, unit: { value: 1 } },
+      vertexShader: `attribute float aSize; attribute float aAlpha; attribute vec3 aColor; varying float vA; varying vec3 vC;
+        uniform float scale; uniform float unit;
+        void main() { vA = aAlpha; vC = aColor; vec4 mv = modelViewMatrix * vec4(position, 1.0);
+          gl_PointSize = aSize * unit * scale / -mv.z; gl_Position = projectionMatrix * mv; }`,
+      fragmentShader: `uniform sampler2D map; varying float vA; varying vec3 vC;
+        void main() { float a = texture2D(map, gl_PointCoord).a * vA; if (a < 0.01) discard; gl_FragColor = vec4(vC * a, a); }`,
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    });
+    const pts = new THREE.Points(geo, mat);
+    pts.frustumCulled = false; pts.renderOrder = 3; pts.visible = false;
+    const seeds = Array.from({ length: N }, (_, k) => ({ s: (k * 0.618) % 1, w: ((k * 0.377) % 1) - 0.5 }));
+    return { pts, N, seeds, t: 0 };
+  }
+
+  updateFlame(inst, t, cell, flip, h, dt) {
+    const F = inst.flame;
+    const at = t.flame?.[cell];
+    F.pts.visible = !!at;
+    if (!at) return;
+    F.t += dt;
+    const cellW = t.baseImg.width / t.def.cols, cellH = t.baseImg.height;
+    const bx = (at[0] / cellW - 0.5) * t.cellAspect * (flip ? -1 : 1);
+    const by = 1 - at[1] / cellH - t.foot;
+    const u = F.pts.material.uniforms;
+    u.scale.value = this.renderer.getDrawingBufferSize(SMOKE_V2).y / 2 / Math.tan(THREE.MathUtils.degToRad(this.camera.fov) / 2);
+    u.unit.value = h;
+    const geo = F.pts.geometry;
+    const pos = geo.attributes.position.array, size = geo.attributes.aSize.array,
+      alpha = geo.attributes.aAlpha.array, col = geo.attributes.aColor.array;
+    const fade = inst.alpha ?? 1;
+    for (let k = 0; k < F.N; k++) {
+      const sd = F.seeds[k];
+      const p = (F.t * 1.7 + sd.s) % 1;        // 0 = just born at the head, 1 = gone
+      const sway = Math.sin(F.t * 7 + k * 2.3) * 0.006 * p;
+      pos[3 * k] = bx + sd.w * 0.022 * (1 - p * 0.6) + sway;
+      pos[3 * k + 1] = by + p * 0.1;
+      pos[3 * k + 2] = 1.5 + k * 0.01;
+      size[k] = 0.018 + 0.04 * (1 - p);
+      alpha[k] = fade * Math.min(1, p * 7) * Math.pow(1 - p, 1.3) * 0.9;
+      // white-yellow at the base, orange, then red as it rises
+      const r = 1, gc = p < 0.3 ? 0.9 - p : 0.6 - (p - 0.3) * 0.7, b = p < 0.2 ? 0.55 - p * 2 : 0.08;
+      col[3 * k] = r; col[3 * k + 1] = Math.max(0.12, gc); col[3 * k + 2] = Math.max(0.02, b);
+    }
+    // the glow round it, flickering
+    const k = F.N;
+    pos[3 * k] = bx; pos[3 * k + 1] = by + 0.03; pos[3 * k + 2] = 1.4;
+    size[k] = 0.22;
+    alpha[k] = fade * (0.32 + 0.06 * Math.sin(F.t * 13) + 0.04 * Math.sin(F.t * 29));
+    col[3 * k] = 1; col[3 * k + 1] = 0.55; col[3 * k + 2] = 0.18;
+    geo.attributes.position.needsUpdate = true; geo.attributes.aSize.needsUpdate = true;
+    geo.attributes.aAlpha.needsUpdate = true; geo.attributes.aColor.needsUpdate = true;
   }
 
   updateSprite(ent, inst, t, dt) {
     const look = this.look;
     const def = t.def;
-    const h = (look.height * (def.heightMul ?? 1)) / (def.content ?? 1);
+    const h = (look.height * (def.heightMul ?? 1)) / (t.content ?? def.content ?? 1);
     inst.holder.position.set(ent.x, 0, ent.y);
     inst.mesh.scale.set(h, h, 1);
     // Upright, but leaning back to face the camera like an HD-2D sprite:
@@ -403,6 +544,12 @@ export class Render3D {
     }
     this.setSpriteFrame(inst, t, cell, dir === 'left');
     this.setAlpha(inst, ent.alpha ?? 1);
+    if (inst.glow?.visible) {
+      // the inventory's enchantment pulse: 2.8 s a breath
+      inst.glowT = (inst.glowT || 0) + dt;
+      inst.glow.material.opacity = (0.55 + 0.45 * (0.5 + 0.5 * Math.sin((inst.glowT * 2 * Math.PI) / 2.8))) * inst.alpha;
+    }
+    if (inst.flame) this.updateFlame(inst, t, cell, dir === 'left', h, dt);
   }
 
   // ---------------------------------------------------------------- layout --

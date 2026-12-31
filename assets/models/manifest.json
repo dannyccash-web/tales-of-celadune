@@ -59,9 +59,55 @@
       "infernal_glaive": "assets/images/player_layer_infernal_glaive.png",
       "trident": "assets/images/player_layer_trident.png",
       "sythra_spear": "assets/images/player_layer_sythra_spear.png",
-      "scythe_of_kazharoth": "assets/images/player_layer_scythe_of_kazharoth.png"
+      "scythe_of_kazharoth": "assets/images/player_layer_scythe_of_kazharoth.png",
+      "torch": "assets/images/player_layer_torch.png",
+      "small_shield": "assets/images/player_layer_small_shield.png",
+      "large_shield": "assets/images/player_layer_large_shield.png",
+      "staff": "assets/images/player_layer_staff.png",
+      "fishing_rod": "assets/images/player_layer_fishing_rod.png"
     },
-    "layersVersion": "2026-12-31c"
+    "layersVersion": "2026-12-31d",
+    "padTop": 140,
+    "anchors": {
+      "torch": [
+        [
+          255.4,
+          306.0
+        ],
+        [
+          218.9,
+          287.4
+        ],
+        [
+          246.4,
+          314.5
+        ],
+        [
+          41.2,
+          303.7
+        ],
+        [
+          76.4,
+          224.1
+        ],
+        [
+          54.1,
+          309.4
+        ],
+        [
+          201.4,
+          282.6
+        ],
+        [
+          40.6,
+          310.2
+        ],
+        [
+          242.5,
+          335.6
+        ]
+      ]
+    }
   },
   "mirelle": {
     "type": "sprite",

@@ -3083,3 +3083,15 @@ Danny's `Celadune_D2_Village_Assets` pack. D2 is the second area drawn in 3D (`?
 - `A.save_layer` (build_armor_layers.py) stores nothing under see-through pixels; the armor and boot layers were re-saved through it (same picture).
 - Order on the figure: armor, boots, gloves, headwear, main hand. Not covered yet: Morvessa's Diadem (no sheet), off-hand (shields, torch), the cursed staff.
 - Verified: every layer composited on all 9 frames by eye; in headless Chrome, outfits mixing every piece and six weapons (incl. an enchanted longsword), nothing fetched before it's worn, no errors.
+
+## 3D test: off-hand gear, the fishing rod, torch flame, enchant glow, room above the head (2026-12-31, round 9)
+
+- **Off hand** (all in `tools/models/gear/build_weapon_layers.py`, which now builds every held thing; `hand='off'` in `ITEMS`): the **small and large shields** from Danny's sheets (front face on his left forearm from the front; from behind the inside with his arm drawn across it; the edge side-on), the **torch** and **Ysra's Cursed Staff** from their inventory pictures. Side-on the off hand is behind his body, so an off-hand thing shows only where his body doesn't hide it (the torch and staff try every lean and keep the one that shows most).
+- **Fishing rod** (Danny's sheet) in his main hand **only while he fishes** (main.js swaps `mainhand` for `fishing_rod` while `fishing`). Upright, the handle in his fist, leaning forward side-on.
+- **Torch flame:** the painted flame is cut off the torch layer; the game draws a live one (render3d `makeFlame`/`updateFlame`: warm additive puffs rising from the torch head, plus a flickering glow). Its spot per frame is manifest `player.anchors.torch` (printed by the builder; `null` = hidden that frame).
+- **Enchanted weapons glow when held**, pulsing like in the inventory (2.8 s): `setGear(id, items, { glow: {itemId: colour} })` builds a halo picture (the layer's outline blurred in the enchantment's colour, minus the weapon), drawn additively on a copy of the sprite card (`inst.glow`, its own Texture, not a clone: clones share one picture and the figure vanished). Same depth as the figure.
+- **Room above the head:** manifest `player.padTop: 140`. render3d pads the sheet (empty rows above every cell) and keeps the figure the same size (`t.content`, `t.foot` scaled). Held-item layers are built 648 tall; older 508-tall layers (armor, boots, gloves, headwear) are drawn below the padding automatically. **The scythe now rides high** (`top=-62`) so its blade stays above his head.
+- Every held layer also checks that nothing sits in front of his face (the face penalty in the mirror/lean choice).
+- Stacking order: armor, boots, gloves, headwear, off hand, main hand.
+- Not drawn: Morvessa's Diadem and the Crown of Kazharoth (Danny: neither should be worn).
+- Verified: every layer composited on all 9 frames by eye; in headless Chrome the padded figure is the same size as before, the torch flame burns at the torch head, enchanted blades glow and pulse, shields/staff/rod/scythe show, no errors.

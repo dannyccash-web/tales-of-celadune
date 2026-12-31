@@ -48,7 +48,8 @@ def hand_mask(skin, W, E, I, gx, gy):
     if not n:
         return m
     # the piece nearest the wrist and the knuckles
-    d = [min(np.hypot(*(np.argwhere(lab == i).mean(0)[::-1] - W)), np.hypot(*(np.argwhere(lab == i).mean(0)[::-1] - I))) for i in range(1, n + 1)]
+    cen = [np.array([gx[lab == i].mean(), gy[lab == i].mean()]) for i in range(1, n + 1)]
+    d = [min(np.hypot(*(c - W)), np.hypot(*(c - I))) for c in cen]
     sz = ndimage.sum(m, lab, range(1, n + 1))
     keep = [i + 1 for i in range(n) if sz[i] > 25 and d[i] < 28]
     return np.isin(lab, keep) if keep else m

@@ -7944,8 +7944,15 @@ async function boot() {
       // what the player wears and holds, drawn on his figure; setGear does
       // nothing unless it changed (2026-12-31). An enchanted weapon looks
       // like the plain one it was made from.
-      r3d.setGear('player', ['clothing', 'feet', 'hands', 'head', 'mainhand']
-        .map((k) => equipment[k] && (ITEMS[equipment[k]]?.baseId || equipment[k])).filter(Boolean));
+      // Off hand before main hand (side-on the off hand is behind him); the
+      // fishing rod takes his main hand while he fishes.
+      {
+        const held = (k) => (k === 'mainhand' && fishing ? 'fishing_rod' : equipment[k]);
+        const ids = ['clothing', 'feet', 'hands', 'head', 'offhand', 'mainhand'].map(held).filter(Boolean);
+        const glow = {};
+        for (const id of ids) if (ITEMS[id]?.glow) glow[ITEMS[id].baseId || id] = ITEMS[id].glow;
+        r3d.setGear('player', ids.map((id) => ITEMS[id]?.baseId || id), { glow });
+      }
       r3d.frame(world, modalLock ? 0 : dt, state.started);
     }
     world.render();
