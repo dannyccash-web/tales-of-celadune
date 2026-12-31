@@ -7595,6 +7595,7 @@ async function boot() {
       r3d = new Render3D(document.getElementById('stage'), document.getElementById('scene-backdrop'));
       await r3d.init();
       window.r3d = r3d;
+      r3d.scenes = SCENES;   // for the neighbouring areas' ground at the map's edges (2026-12-31)
     } catch (err) {
       console.error('[3d] could not start, using 2D sprites:', err);
       r3d = null;

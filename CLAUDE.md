@@ -3016,3 +3016,11 @@ Danny's `Celadune_D2_Village_Assets` pack. D2 is the second area drawn in 3D (`?
 - **NEW 3D chimney smoke** (render3d.js `buildSmoke`/`updateSmoke`): any prop with `smoke: true` puffs from its top (`y + sy`): 16 soft points per chimney looping over 7 s, rising 260, drifting east, growing 30 -> 170, alpha 0.75 peak. Every other D2 chimney smokes (7 of 14).
 - **Player 10% smaller** (manifest `player.heightMul` 1.15 -> 1.035). **Distance haze default 0.9** (LOOK_VERSION 7, so saved camera settings reset once).
 - Verified: D2 and D3 2400 s NPC sims (every resident cycles, nobody stuck longer than before), reachability (doors <=33 px D2 / <=5 px D3, exits, routes; Gaffer's sealed pen as always), browser walks D3<->D2, D3<->D4, C2/D1<->D2, Tuckwell's door, smoke and chimneys on screen.
+
+## 3D test: 4000px terrains, neighbouring ground at the edges (2026-12-31, round 3)
+
+- **New `D2_Terrain3D.jpg` / `D3_Terrain3D.jpg`** (Danny's 4000x4000 versions, same content as before). The repo copies are recompressed q90 4:4:4 (~10MB each; Danny's originals are ~23MB and stay as they are in his folder). The ground UVs use the picture's own size, so nothing else needed changing. `layout.py` no longer writes D2_Terrain3D.jpg if it exists; `trees_d3.py` reads a terrain of any size (trees were NOT regenerated).
+- **The next area's ground lies beyond each edge** (render3d.js `addNeighbourGround`, called from `buildLayout`): for every exit, the neighbour's background (its 3D terrain if it has one, else its 2D painting) is drawn as a flat plane against that edge, placed so the two ends of the road meet (the exit bands' middles line up) and scaled so the two bands are the same width (clamped 0.6-1.7). Ground only, none of the neighbour's buildings or trees. Shared `pictureTexture()` cache so a picture is uploaded once. main.js sets `r3d.scenes = SCENES`.
+- **The camera no longer stops short of a side that has a neighbour**, so it follows the player right up to that edge and shows the next area; sides with no exit are clamped as before (`layout.open`).
+- `MODELS_VERSION` 2026-12-31d. 3D test only (`?3d`).
+- Verified in headless Chrome: D3 west edge shows D2's road continuing, D3 east shows D4, D2's north/west/east show C2/D1/D3; D3<->D2 and D3<->D4 crossings and Tuckwell's door unchanged.

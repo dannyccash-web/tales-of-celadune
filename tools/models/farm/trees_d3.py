@@ -39,7 +39,7 @@ box(673 - 90, 1856 - 90, 673 + 90, 1856 + 90); box(2499 - 140, 2779 - 140, 2499 
 t = np.array(Image.open(ROOT + 'assets/images/D3_Terrain3D.jpg').convert('RGB')).astype(int)
 R, G, B = t[..., 0], t[..., 1], t[..., 2]
 road0 = ndimage.median_filter(((R > 150) & (R >= G) & (G > B + 10)).astype(np.uint8), 9) > 0
-idx = (np.arange(NW) / K).astype(int).clip(0, 2999)
+idx = (np.arange(NW) * road0.shape[0] / NW).astype(int).clip(0, road0.shape[0] - 1)   # (the picture can be any size)
 road = road0[idx][:, idx]
 solid |= ndimage.distance_transform_edt(~road) <= 45
 # exit bands stay open

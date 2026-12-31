@@ -297,7 +297,9 @@ coef = (a[0], a[1], -(a[0] * PA[0] + a[1] * PA[1]), b[0], b[1], 840 - (b[0] * PA
 warped = soil.transform((N, N), Image.AFFINE, coef, resample=Image.BICUBIC)
 mask = Image.fromarray((poly_mask([PA, PB, GC / K, PD], N) * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(4))
 ground = terr.copy(); ground.paste(warped, (0, 0), mask)
-ground.save(ROOT + 'assets/images/D2_Terrain3D.jpg', quality=92, subsampling=0)
+# (2026-12-31: Danny made his own 4000 px D2_Terrain3D.jpg from this; don't overwrite it)
+if not os.path.exists(ROOT + 'assets/images/D2_Terrain3D.jpg'):
+    ground.save(ROOT + 'assets/images/D2_Terrain3D.jpg', quality=92, subsampling=0)
 
 # crops in the garden: 6 rows along its length
 garden_plants = []

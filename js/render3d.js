@@ -46,7 +46,7 @@ const RAYCAST = new THREE.Raycaster();
 const RAY_DIR = new THREE.Vector3();
 const X_AXIS = new THREE.Vector3(1, 0, 0);
 const LOOK_VERSION = 7; // bump when DEFAULT_LOOK changes; older saved settings are dropped
-const MODELS_VERSION = '2026-12-31c'; // bump when the farm or village GLBs are rebuilt, so browsers fetch the new ones
+const MODELS_VERSION = '2026-12-31d'; // bump when the farm or village GLBs are rebuilt, so browsers fetch the new ones
 
 // Tunable with the F2 panel; approved numbers get copied here.
 export const DEFAULT_LOOK = {
@@ -370,11 +370,7 @@ export class Render3D {
     const IW = img.width, IH = img.height;
     const group = new THREE.Group();
 
-    const tex = new THREE.Texture(img);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    tex.anisotropy = this.renderer.capabilities.getMaxAnisotropy();
-    tex.minFilter = THREE.LinearMipmapLinearFilter;
-    tex.needsUpdate = true;
+    const tex = this.pictureTexture(img);
     // Image pixel -> UV (the texture is flipped, so image row 0 is v = 1).
     const UV = (px, py) => [px / IW, 1 - py / IH];
 
@@ -392,6 +388,7 @@ export class Render3D {
     { const p = ground.attributes.position, uv = ground.attributes.uv;
       for (let i = 0; i < p.count; i++) uv.setXY(i, ...UV((p.getX(i) / W) * IW, (p.getZ(i) / H) * IH)); }
     group.add(new THREE.Mesh(ground, new THREE.MeshBasicMaterial({ map: groundTex })));
+    const open = this.addNeighbourGround(world, group);
     // Beyond the map edge: dark forest floor fading into the haze
     // (2026-12-30, Danny: 25% smaller, 4.5x the map instead of 6x, and darker).
     const skirt = new THREE.Mesh(new THREE.PlaneGeometry(W * 4.5, H * 4.5).rotateX(-Math.PI / 2).translate(W / 2, -2, H / 2),
@@ -571,9 +568,62 @@ export class Render3D {
     }
 
     const smoke = this.buildSmoke(group, (L.props || []).filter((p) => p.smoke));
-    const layout = { group, occluders, fadeSets, crops, smoke, W, H, sun: L.sun || { azimuth: -35, elevation: 42 }, sky: L.sky };
+    const layout = { group, occluders, fadeSets, crops, smoke, open, W, H, sun: L.sun || { azimuth: -35, elevation: 42 }, sky: L.sky };
     this.layouts.set(world.scene.id, layout);
     return layout;
+  }
+
+  // A map picture as a texture, made once per picture (an area's own ground
+  // and its neighbours' share them).
+  pictureTexture(img) {
+    this.texCache ??= new Map();
+    let t = this.texCache.get(img);
+    if (!t) {
+      t = new THREE.Texture(img);
+      t.colorSpace = THREE.SRGBColorSpace;
+      t.anisotropy = this.renderer.capabilities.getMaxAnisotropy();
+      t.minFilter = THREE.LinearMipmapLinearFilter;
+      t.needsUpdate = true;
+      this.texCache.set(img, t);
+    }
+    return t;
+  }
+
+  // The areas next door (2026-12-31, Danny): beyond each road out, the
+  // neighbour's ground lies against this one's edge, so walking to the edge
+  // doesn't look like walking off into nowhere. Its picture is its 3D terrain
+  // if it has one (its scene's background), else its 2D painting. It is
+  // placed so the two ends of the road meet (the exit bands' middles line
+  // up), at the size that makes the two bands the same width. Ground only:
+  // the neighbour's buildings and trees aren't drawn. main.js sets
+  // this.scenes (= SCENES).
+  addNeighbourGround(world, group) {
+    const me = world.scene, W = me.width, H = me.height;
+    const open = {};   // the sides with a neighbour, where the camera may look past the edge
+    let i = 0;
+    for (const e of me.exits || []) {
+      const nb = this.scenes?.[e.to];
+      const back = nb?.exits?.find((q) => q.to === me.id);
+      const img = nb && world.images[nb.background];
+      if (!back || !img) continue;
+      const side = e.edge === 'left' || e.edge === 'right';
+      const [a0, a1] = side ? [e.yMin, e.yMax] : [e.xMin, e.xMax];
+      const [b0, b1] = side ? [back.yMin, back.yMax] : [back.xMin, back.xMax];
+      const s = THREE.MathUtils.clamp((a1 - a0) / (b1 - b0), 0.6, 1.7);
+      const off = (a0 + a1) / 2 - ((b0 + b1) / 2) * s;   // where the neighbour's 0 falls on this side's axis
+      const nw = nb.width * s, nh = nb.height * s;
+      let x0, z0;
+      if (e.edge === 'left') { x0 = -nw; z0 = off; }
+      else if (e.edge === 'right') { x0 = W; z0 = off; }
+      else if (e.edge === 'top') { x0 = off; z0 = -nh; }
+      else { x0 = off; z0 = H; }
+      const geo = new THREE.PlaneGeometry(nw, nh).rotateX(-Math.PI / 2).translate(x0 + nw / 2, -0.5 - 0.3 * i++, z0 + nh / 2);
+      const p = geo.attributes.position, uv = geo.attributes.uv;
+      for (let k = 0; k < p.count; k++) uv.setXY(k, (p.getX(k) - x0) / nw, 1 - (p.getZ(k) - z0) / nh);
+      group.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: this.pictureTexture(img) })));
+      open[e.edge] = true;
+    }
+    return open;
   }
 
   // ------------------------------------------------------------ characters --
@@ -828,10 +878,13 @@ export class Render3D {
     // At a low camera angle the view reaches the horizon, so the top margin
     // is capped (the haze and the trees hide the map's far edge anyway).
     const top = Math.min(far * 0.75, D * 0.5);
+    // (a side with a neighbouring area's ground beyond it isn't held back:
+    // the camera follows the player right up to the edge, 2026-12-31)
+    const o = lay.open || {};
     const want = new THREE.Vector3(
-      THREE.MathUtils.clamp(p.x, Math.min(side, lay.W / 2), Math.max(lay.W - side, lay.W / 2)),
+      THREE.MathUtils.clamp(p.x, o.left ? -Infinity : Math.min(side, lay.W / 2), o.right ? Infinity : Math.max(lay.W - side, lay.W / 2)),
       0,
-      THREE.MathUtils.clamp(p.y, Math.min(top, lay.H / 2), Math.max(lay.H - near * 0.9, lay.H / 2)),
+      THREE.MathUtils.clamp(p.y, o.top ? -Infinity : Math.min(top, lay.H / 2), o.bottom ? Infinity : Math.max(lay.H - near * 0.9, lay.H / 2)),
     );
     if (!this.target) this.target = want.clone();
     else this.target.lerp(want, 1 - Math.exp(-dt * 7));
