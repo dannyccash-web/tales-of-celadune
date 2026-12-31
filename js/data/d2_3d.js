@@ -45,10 +45,16 @@ const LABELS = {
 export function applySceneOverrides(scene) {
   scaleScene(scene, DATA.scale, DATA.size);
   scene.background = 'assets/images/D2_Terrain3D.jpg';
+  scene.terrain3d = true;   // painted to meet the other 3D terrains edge to edge (see linkExits)
   scene.obstacles = DATA.obstacles.map(([x, y, w, h]) => ({ x, y, w, h }));
   // the bigger 3D figures move faster, like on the farm
   scene.playerSpeedScale = 1.15;
   scene.npcSpeedScale = 1.75;
+  // The road east to the farm meets D3's road pixel for pixel (both terrains
+  // are painted to join), so the band is this edge's own walkable run and the
+  // crossing keeps y exactly (2026-12-30).
+  const east = scene.exits?.find((e) => e.to === 'D3');
+  if (east) { east.yMin = 1750; east.yMax = 2052; }
   // Each building's door (layout.py) is where the game's door now goes
   // (`to`, just in front of the model's door): the door, its walkout and its
   // label move by the same amount (2026-12-31: some houses are turned to

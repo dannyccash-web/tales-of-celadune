@@ -3024,3 +3024,11 @@ Danny's `Celadune_D2_Village_Assets` pack. D2 is the second area drawn in 3D (`?
 - **The camera no longer stops short of a side that has a neighbour**, so it follows the player right up to that edge and shows the next area; sides with no exit are clamped as before (`layout.open`).
 - `MODELS_VERSION` 2026-12-31d. 3D test only (`?3d`).
 - Verified in headless Chrome: D3 west edge shows D2's road continuing, D3 east shows D4, D2's north/west/east show C2/D1/D3; D3<->D2 and D3<->D4 crossings and Tuckwell's door unchanged.
+
+## 3D test: D2/D3 terrains joined edge to edge (2026-12-30)
+
+- **New `D2_Terrain3D.jpg` / `D3_Terrain3D.jpg`** (Danny's, 4000px; D3's west strip retouched to meet D2). Repo copies q90 4:4:4 (~10MB). Both cover the same 3900x3900 world, and their roads meet pixel for pixel at the shared edge (checked: best vertical offset 0, road at world y ~1951-2057 on both sides).
+- **NEW `scene.terrain3d` + `seamless()` in scale3d.js:** set by d2_3d/d3_3d `applySceneOverrides`. Two such areas with the same length along the shared edge get NO `toBand` between them (`linkExits` deletes it), so crossing keeps the player's coordinate exactly; before, the proportional band mapping moved the player ~120px at the seam. Areas next to a 2D painting (C2, D1, D4) keep `toBand`.
+- **render3d `addNeighbourGround`:** for a seamless pair the neighbour's ground is laid at scale 1 and offset 0, so the two pictures line up exactly; other neighbours still line up by exit-band middles.
+- **Exit bands = each edge's own walkable run:** D2 right 1750-2052, D3 left 1748-2224 (set in the overrides). Walking off D3's edge on the grass below the road (y > 2054) lands next to a bush on D2's side, so settleArrival slides the player up onto the road.
+- MODELS_VERSION 2026-12-31e. Verified: crossings D3→D2 at y2000 arrive at y2000 and D2→D3 at y1900 arrive at y1900; screenshots from both sides show the road continuing with no step.

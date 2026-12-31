@@ -183,6 +183,7 @@ function obstacles(L) {
 
 // main.js calls this before any World is made, only with ?3d.
 export function applySceneOverrides(scene) {
+  scene.terrain3d = true;   // painted to meet the other 3D terrains edge to edge (see linkExits)
   // Tuckwell's spot by his house's west wall moves 40 px west (painting px,
   // before the map grows).
   const tw = scene.npcs?.find((n) => n.id === 'tuckwell');
@@ -193,6 +194,10 @@ export function applySceneOverrides(scene) {
   const well = scene.interactables?.find((i) => i.well);
   if (well) well.x += 518 - 558;   // the well was moved 40 px west of the painted one (2026-12-29)
   scaleScene(scene, K, SIZE);
+  // The road west to Millmere meets D2's road pixel for pixel; the band is
+  // this edge's own walkable run and the crossing keeps y exactly (2026-12-30).
+  const west = scene.exits?.find((e) => e.to === 'D2');
+  if (west) { west.yMin = 1748; west.yMax = 2224; }
   scene.background = 'assets/images/D3_Terrain3D.jpg';
   scene.obstacles = obstacles(LAYOUT);
   // Characters move faster here (2026-12-29, Danny): the 3D figures are much

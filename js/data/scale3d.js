@@ -27,12 +27,24 @@ export function scaleScene(scene, k, size) {
 
 // Exits between scaled and unscaled maps: each crossing is spread
 // proportionally over the other side's band (`toBand`, main.js switchScene).
+// Two areas that both have a 3D terrain (`terrain3d`) and the same length
+// along the shared edge are painted to meet edge to edge: their roads line
+// up pixel for pixel (2026-12-30, Danny). Crossing between them keeps the
+// player's coordinate exactly (no toBand, so no jump at the seam), and the
+// renderer lays the neighbour's ground against the edge with no offset.
+export function seamless(a, b, edge) {
+  if (!a?.terrain3d || !b?.terrain3d) return false;
+  return edge === 'left' || edge === 'right' ? a.height === b.height : a.width === b.width;
+}
+
 export function linkExits(scenes, id) {
   const s = scenes[id];
   const across = (e) => (e.edge === 'left' || e.edge === 'right' ? [e.yMin, e.yMax] : [e.xMin, e.xMax]);
   for (const e of s.exits || []) {
-    const back = scenes[e.to]?.exits?.find((q) => q.to === id);
+    const nb = scenes[e.to];
+    const back = nb?.exits?.find((q) => q.to === id);
     if (!back) continue;
+    if (seamless(s, nb, e.edge)) { delete e.toBand; delete back.toBand; continue; }
     e.toBand = across(back);
     back.toBand = across(e);
   }

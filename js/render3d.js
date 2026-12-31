@@ -46,7 +46,7 @@ const RAYCAST = new THREE.Raycaster();
 const RAY_DIR = new THREE.Vector3();
 const X_AXIS = new THREE.Vector3(1, 0, 0);
 const LOOK_VERSION = 7; // bump when DEFAULT_LOOK changes; older saved settings are dropped
-const MODELS_VERSION = '2026-12-31d'; // bump when the farm or village GLBs are rebuilt, so browsers fetch the new ones
+const MODELS_VERSION = '2026-12-31e'; // bump when the farm or village GLBs are rebuilt, so browsers fetch the new ones
 
 // Tunable with the F2 panel; approved numbers get copied here.
 export const DEFAULT_LOOK = {
@@ -609,8 +609,13 @@ export class Render3D {
       const side = e.edge === 'left' || e.edge === 'right';
       const [a0, a1] = side ? [e.yMin, e.yMax] : [e.xMin, e.xMax];
       const [b0, b1] = side ? [back.yMin, back.yMax] : [back.xMin, back.xMax];
-      const s = THREE.MathUtils.clamp((a1 - a0) / (b1 - b0), 0.6, 1.7);
-      const off = (a0 + a1) / 2 - ((b0 + b1) / 2) * s;   // where the neighbour's 0 falls on this side's axis
+      // Two 3D terrains painted to meet (no toBand between them, see
+      // scale3d.js seamless): same size, no offset, so the roads join exactly.
+      // Otherwise (a 2D painting next door): line up the exit bands' middles
+      // at the size that makes the two bands the same width.
+      const exact = me.terrain3d && nb.terrain3d && !e.toBand;
+      const s = exact ? 1 : THREE.MathUtils.clamp((a1 - a0) / (b1 - b0), 0.6, 1.7);
+      const off = exact ? 0 : (a0 + a1) / 2 - ((b0 + b1) / 2) * s;   // where the neighbour's 0 falls on this side's axis
       const nw = nb.width * s, nh = nb.height * s;
       let x0, z0;
       if (e.edge === 'left') { x0 = -nw; z0 = off; }
