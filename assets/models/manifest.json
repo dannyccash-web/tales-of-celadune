@@ -39,9 +39,12 @@
     "layers": {
       "steel_armor": "assets/images/player_layer_steel_armor.png",
       "leather_armor": "assets/images/player_layer_leather_armor.png",
-      "coldforge_brigandine": "assets/images/player_layer_coldforge_brigandine.png"
+      "coldforge_brigandine": "assets/images/player_layer_coldforge_brigandine.png",
+      "steel_boots": "assets/images/player_layer_steel_boots.png",
+      "leather_boots": "assets/images/player_layer_leather_boots.png",
+      "coldforge_boots": "assets/images/player_layer_coldforge_boots.png"
     },
-    "layersVersion": "2026-12-31"
+    "layersVersion": "2026-12-31b"
   },
   "mirelle": {
     "type": "sprite",

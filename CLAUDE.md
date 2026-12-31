@@ -3062,3 +3062,13 @@ Danny's `Celadune_D2_Village_Assets` pack. D2 is the second area drawn in 3D (`?
   - The 2D game is unchanged.
 - **Gloves, boots and headwear will plug in the same way:** they go after the armor in that list. For a new body part (feet / hands / head), `build_armor_layers.py` needs its own part mapping.
 - Verified in headless Chrome: equipping each of the three armors changes the figure at once, unequipping restores it, and walking right or away shows the matching frames.
+
+## 3D test: boots drawn on the player (2026-12-31, round 7)
+
+- **Danny's boot sheets** (a pair from the front, a pair from the back, one boot from the side with the toe to the right; `tools/models/gear/src/{steel,leather,coldforge}_boots_sprites.png`) → `assets/images/player_layer_{steel,leather,coldforge}_boots.png`, made by **`tools/models/gear/build_boot_layers.py <sheet> <out>`** (uses build_armor_layers.py's joints and boot tops).
+  - The five boots on a sheet are found as its five biggest shapes, left to right.
+  - Each of the player's boots (below his boot top, split by the nearer shin) takes the matching boot through an affine map: top of the shaft, sole, and in the side frames heel, toe and shaft width (least squares), so a foot pushing off or landing tilts the boot with it.
+  - Boots keep their own height for their width or foot length: at least 12-16 px over his trouser cuff, at most up to 10 px below his knee, so the knee-high Coldforge boots climb his shin.
+  - Inside his old boot everything is painted; outside it only the new boot's own outline (sampled from that boot alone, not its neighbours on the sheet). Standing side-on (frame 8) both feet are one shape.
+- manifest `player.layers` gains the three boots (`layersVersion` 2026-12-31b). main.js already stacks `feet` after `clothing`, so boots draw over the armor's legs.
+- Verified: all three boots on all 9 frames, with and without each armor, and equipping both in the 3D test in headless Chrome.
