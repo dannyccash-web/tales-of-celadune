@@ -14,6 +14,7 @@ def splits(occ):
         if v and s is None: s=i
         if not v and s is not None: runs.append((s,i)); s=None
     if s is not None: runs.append((s,len(occ)))
+    runs=[r for r in runs if r[1]-r[0]>=12]   # drop stray specks between rows (Elowen's sheet, 2026-12-31)
     assert len(runs)==3, runs
     return [0,(runs[0][1]+runs[1][0])//2,(runs[1][1]+runs[2][0])//2,len(occ)]
 cs=splits((a>24).any(0)); rs=splits((a>24).any(1))

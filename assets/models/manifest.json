@@ -543,5 +543,356 @@
     "source": "Danny's 3x3 sprite sheet (sorcha_emberfell_sprites.png, Millmere part 1; toward / away / right: step, step, standing); tools/models/sprites/sorcha_sheet_source.png",
     "processed": "2026-12-30",
     "name": "Sorcha Emberfell"
+  },
+  "alden": {
+    "type": "sprite",
+    "src": "assets/images/alden_walk_sheet.png",
+    "cols": 9,
+    "content": 0.964,
+    "frames": {
+      "front": [
+        0,
+        2,
+        1,
+        2
+      ],
+      "back": [
+        3,
+        5,
+        4,
+        5
+      ],
+      "right": [
+        6,
+        8,
+        7,
+        8
+      ]
+    },
+    "stand": {
+      "front": 2,
+      "back": 5,
+      "right": 8
+    },
+    "heightMul": 1.0,
+    "lean": 0.55,
+    "stepRate": 4,
+    "walkSpeed": 45,
+    "status": "sprite",
+    "source": "Danny's 3x3 sprite sheet (alden_hale_sprites.png, Millmere set; toward / away / right: step, step, standing); tools/models/sprites/alden_sheet_source.png",
+    "processed": "2026-12-31",
+    "name": "Alden Hale"
+  },
+  "elowen": {
+    "type": "sprite",
+    "src": "assets/images/elowen_walk_sheet.png",
+    "cols": 9,
+    "content": 0.966,
+    "frames": {
+      "front": [
+        0,
+        2,
+        1,
+        2
+      ],
+      "back": [
+        3,
+        5,
+        4,
+        5
+      ],
+      "right": [
+        6,
+        8,
+        7,
+        8
+      ]
+    },
+    "stand": {
+      "front": 2,
+      "back": 5,
+      "right": 8
+    },
+    "heightMul": 0.95,
+    "lean": 0.55,
+    "stepRate": 4,
+    "walkSpeed": 45,
+    "status": "sprite",
+    "source": "Danny's 3x3 sprite sheet (elowen_dawnmere_sprites.png, Millmere set; toward / away / right: step, step, standing); tools/models/sprites/elowen_sheet_source.png",
+    "processed": "2026-12-31",
+    "name": "Elowen Dawnmere"
+  },
+  "emeric": {
+    "type": "sprite",
+    "src": "assets/images/emeric_walk_sheet.png",
+    "cols": 9,
+    "content": 0.966,
+    "frames": {
+      "front": [
+        0,
+        2,
+        1,
+        2
+      ],
+      "back": [
+        3,
+        5,
+        4,
+        5
+      ],
+      "right": [
+        6,
+        8,
+        7,
+        8
+      ]
+    },
+    "stand": {
+      "front": 2,
+      "back": 5,
+      "right": 8
+    },
+    "heightMul": 1.0,
+    "lean": 0.55,
+    "stepRate": 4,
+    "walkSpeed": 45,
+    "status": "sprite",
+    "source": "Danny's 3x3 sprite sheet (emeric_vale_sprites.png, Millmere set; toward / away / right: step, step, standing); tools/models/sprites/emeric_sheet_source.png",
+    "processed": "2026-12-31",
+    "name": "Emeric Vale"
+  },
+  "faris": {
+    "type": "sprite",
+    "src": "assets/images/faris_walk_sheet.png",
+    "cols": 9,
+    "content": 0.942,
+    "frames": {
+      "front": [
+        0,
+        2,
+        1,
+        2
+      ],
+      "back": [
+        3,
+        5,
+        4,
+        5
+      ],
+      "right": [
+        6,
+        8,
+        7,
+        8
+      ]
+    },
+    "stand": {
+      "front": 2,
+      "back": 5,
+      "right": 8
+    },
+    "heightMul": 1.0,
+    "lean": 0.55,
+    "stepRate": 4,
+    "walkSpeed": 45,
+    "status": "sprite",
+    "source": "Danny's 3x3 sprite sheet (fergus_kell_sprites.png, Millmere set; toward / away / right: step, step, standing); tools/models/sprites/faris_sheet_source.png",
+    "processed": "2026-12-31",
+    "name": "Fergus Kell"
+  },
+  "ingrith": {
+    "type": "sprite",
+    "src": "assets/images/ingrith_walk_sheet.png",
+    "cols": 9,
+    "content": 0.966,
+    "frames": {
+      "front": [
+        0,
+        2,
+        1,
+        2
+      ],
+      "back": [
+        3,
+        5,
+        4,
+        5
+      ],
+      "right": [
+        6,
+        8,
+        7,
+        8
+      ]
+    },
+    "stand": {
+      "front": 2,
+      "back": 5,
+      "right": 8
+    },
+    "heightMul": 0.95,
+    "lean": 0.55,
+    "stepRate": 4,
+    "walkSpeed": 45,
+    "status": "sprite",
+    "source": "Danny's 3x3 sprite sheet (ingrith_snowmantle_sprites.png, Millmere set; toward / away / right: step, step, standing); tools/models/sprites/ingrith_sheet_source.png",
+    "processed": "2026-12-31",
+    "name": "Ingrith Snowmantle"
+  },
+  "jory": {
+    "type": "sprite",
+    "src": "assets/images/jory_walk_sheet.png",
+    "cols": 9,
+    "content": 0.953,
+    "frames": {
+      "front": [
+        0,
+        2,
+        1,
+        2
+      ],
+      "back": [
+        3,
+        5,
+        4,
+        5
+      ],
+      "right": [
+        6,
+        8,
+        7,
+        8
+      ]
+    },
+    "stand": {
+      "front": 2,
+      "back": 5,
+      "right": 8
+    },
+    "heightMul": 0.85,
+    "lean": 0.55,
+    "stepRate": 4,
+    "walkSpeed": 45,
+    "status": "sprite",
+    "source": "Danny's 3x3 sprite sheet (jory_whitlock_sprites.png, Millmere set; toward / away / right: step, step, standing); tools/models/sprites/jory_sheet_source.png",
+    "processed": "2026-12-31",
+    "name": "Jory Whitlock"
+  },
+  "kwame": {
+    "type": "sprite",
+    "src": "assets/images/kwame_walk_sheet.png",
+    "cols": 9,
+    "content": 0.945,
+    "frames": {
+      "front": [
+        0,
+        2,
+        1,
+        2
+      ],
+      "back": [
+        3,
+        5,
+        4,
+        5
+      ],
+      "right": [
+        6,
+        8,
+        7,
+        8
+      ]
+    },
+    "stand": {
+      "front": 2,
+      "back": 5,
+      "right": 8
+    },
+    "heightMul": 1.05,
+    "lean": 0.55,
+    "stepRate": 4,
+    "walkSpeed": 45,
+    "status": "sprite",
+    "source": "Danny's 3x3 sprite sheet (kenric_hearthstone_sprites.png, Millmere set; toward / away / right: step, step, standing); tools/models/sprites/kwame_sheet_source.png",
+    "processed": "2026-12-31",
+    "name": "Kenric Hearthstone"
+  },
+  "malik": {
+    "type": "sprite",
+    "src": "assets/images/malik_walk_sheet.png",
+    "cols": 9,
+    "content": 0.947,
+    "frames": {
+      "front": [
+        0,
+        2,
+        1,
+        2
+      ],
+      "back": [
+        3,
+        5,
+        4,
+        5
+      ],
+      "right": [
+        6,
+        8,
+        7,
+        8
+      ]
+    },
+    "stand": {
+      "front": 2,
+      "back": 5,
+      "right": 8
+    },
+    "heightMul": 1.0,
+    "lean": 0.55,
+    "stepRate": 4,
+    "walkSpeed": 45,
+    "status": "sprite",
+    "source": "Danny's 3x3 sprite sheet (malcolm_duskweather_sprites.png, Millmere set; toward / away / right: step, step, standing); tools/models/sprites/malik_sheet_source.png",
+    "processed": "2026-12-31",
+    "name": "Malcolm Duskweather"
+  },
+  "marisol": {
+    "type": "sprite",
+    "src": "assets/images/marisol_walk_sheet.png",
+    "cols": 9,
+    "content": 0.964,
+    "frames": {
+      "front": [
+        0,
+        2,
+        1,
+        2
+      ],
+      "back": [
+        3,
+        5,
+        4,
+        5
+      ],
+      "right": [
+        6,
+        8,
+        7,
+        8
+      ]
+    },
+    "stand": {
+      "front": 2,
+      "back": 5,
+      "right": 8
+    },
+    "heightMul": 0.95,
+    "lean": 0.55,
+    "stepRate": 4,
+    "walkSpeed": 45,
+    "status": "sprite",
+    "source": "Danny's 3x3 sprite sheet (margery_reyne_sprites.png, Millmere set; toward / away / right: step, step, standing); tools/models/sprites/marisol_sheet_source.png",
+    "processed": "2026-12-31",
+    "name": "Margery Reyne"
   }
 }

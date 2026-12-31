@@ -2985,3 +2985,9 @@ Danny's `Celadune_D2_Village_Assets` pack. D2 is the second area drawn in 3D (`?
 - heightMul: Bram and Darius 1.05, Osric and Sorcha 1.0, the five women 0.95.
 - `js/data/d2_3d.js` `standIns` now only lists the nine still waiting for sheets: emeric, kwame, alden, faris, jory, malik (Tuckwell's) and elowen, ingrith (Mirelle's), marisol (Brenna's). Drop each id from `standIns` when its sheet arrives.
 - **Test gotcha:** pinning an at-home NPC into view for a screenshot needs `atHome = false` AND `alpha = 1` after each `world.update` (at-home NPCs have alpha 0).
+
+## 3D test: every Millmere resident has a sprite sheet (2026-12-31)
+
+- Danny's full Millmere set (18 sheets; the nine from part 1 came again unchanged). New: **alden, elowen, emeric, faris (Fergus Kell), ingrith, jory, kwame (Kenric Hearthstone), malik (Malcolm Duskweather), marisol (Margery Reyne)**, cut with `cut_sheet.py` into `assets/images/<id>_walk_sheet.png`, sources in `tools/models/sprites/<id>_sheet_source.png`, added to the manifest like part 1. heightMul: Kenric 1.05; Alden, Emeric, Fergus, Malcolm 1.0; Elowen, Ingrith, Margery 0.95; **Jory 0.85** (drawn as a boy).
+- `d2_3d.js` `standIns` is now empty: nobody in Millmere borrows a farm sprite.
+- `cut_sheet.py` now ignores runs under 12px when finding the 3 rows/columns (Elowen's sheet had a 1px speck between rows that broke the split).

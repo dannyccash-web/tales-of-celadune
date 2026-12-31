@@ -45,7 +45,7 @@ const RAYCAST = new THREE.Raycaster();
 const RAY_DIR = new THREE.Vector3();
 const X_AXIS = new THREE.Vector3(1, 0, 0);
 const LOOK_VERSION = 6; // bump when DEFAULT_LOOK changes; older saved settings are dropped
-const MODELS_VERSION = '2026-12-30c'; // bump when the farm or village GLBs are rebuilt, so browsers fetch the new ones
+const MODELS_VERSION = '2026-12-31a'; // bump when the farm or village GLBs are rebuilt, so browsers fetch the new ones
 
 // Tunable with the F2 panel; approved numbers get copied here.
 export const DEFAULT_LOOK = {

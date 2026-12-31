@@ -26,14 +26,8 @@ const LAYOUT = {
   trees: DATA.trees,
   // No sprite sheets for Millmere's people yet (Danny is drawing them): until
   // they arrive each one walks as one of the farm's people.
-  standIns: {
-    // Danny's own sheets so far (2026-12-30): adaline, amara, bram, darius,
-    // nadira (Odile), osric, petra, priya (Prisca), sorcha. The rest borrow
-    // a farm sprite until theirs arrive.
-    emeric: 'tuckwell', kwame: 'tuckwell', alden: 'tuckwell', faris: 'tuckwell',
-    jory: 'tuckwell', malik: 'tuckwell',
-    elowen: 'mirelle', marisol: 'brenna', ingrith: 'mirelle',
-  },
+  // Every Millmere resident has Danny's own sprite sheet now (2026-12-31).
+  standIns: {},
 };
 
 // the d2.js building label / door for each model (by its painted spot)
