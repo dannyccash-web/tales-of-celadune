@@ -123,10 +123,21 @@ def tiles_of(folder):
 
 # --------------------------------------------------------------- buildings --
 
-def building(m, box, tiles, kind, width, depth, yb=0.0, pre='', t_frac=0.06, hmul=1.0):
-    """Add one building to mesh m. width = along x (the front), depth = along z.
+def natural_depth(tiles, kind, width):
+    """The depth (along z) that keeps the side walls in the textures' own
+    proportions for a building `width` wide (2026-12-31, Danny: no stretching)."""
+    if kind == 'gable':
+        Wp, _, He_t = shape(tiles['front']); He = He_t * width / Wp
+        sW, sH, _ = shape(tiles['left_side']); return sW * He / sH
+    Wf, Hf, _ = shape(tiles['front']); He = Hf * width / Wf
+    sW, _, sHe = shape(tiles['left_side']); return sW * He / sHe
+
+def building(m, box, tiles, kind, width, depth=None, yb=0.0, pre='', t_frac=0.06, hmul=1.0):
+    """Add one building to mesh m. width = along x (the front), depth = along z
+    (None = the depth that keeps the textures' proportions).
     Returns (uv function, metrics). Kinds and texture names are prefixed with
     `pre` so two buildings (the temple's tiers) can share one atlas."""
+    if depth is None: depth = natural_depth(tiles, kind, width)
     hx, hz = width / 2, depth / 2
     if kind == 'gable':
         Wp, Hp_t, He_t = shape(tiles['front'])
@@ -224,24 +235,34 @@ def building(m, box, tiles, kind, width, depth, yb=0.0, pre='', t_frac=0.06, hmu
     metrics = dict(kind=kind, hx=round(float(hx), 1), hz=round(float(hz), 1), He=round(float(He), 1), Hp=round(float(Hp), 1), k=round(float(k), 4), tv=round(float(tv), 1), yb=round(float(yb), 1))
     return views, out, metrics
 
-def single(name, folder, kind, width, depth, door):
+def single(name, folder, kind, width, door):
     tiles = tiles_of(folder)
     at = Atlas(tiles)
     m = Mesh()
-    views, out, met = building(m, at.box, tiles, kind, width, depth)
+    views, out, met = building(m, at.box, tiles, kind, width)
     info = export(m, lambda kd, p: views[kd](p), at.img, name, out)
     met.update(info, door=round(float(door * width), 1), height=round(info['max'][1], 1))
     return met
 
-def temple(name):
+def temple(name, W=300):
+    """The two-tier temple at the textures' own proportions (2026-12-31): the
+    upper tier is not stretched any more; it stands higher instead, its walls
+    starting inside the lower roof where its ends meet it, wide enough that
+    its eaves clear the lower ridge."""
     lo, up = tiles_of('temple_lower'), tiles_of('temple_upper')
     tiles = {**{'lo_' + k: v for k, v in lo.items()}, **{'up_' + k: v for k, v in up.items()}}
     at = Atlas(tiles)
     m = Mesh()
-    W, D = 250, 260
-    v1, o1, met = building(m, at.box, lo, 'eave', W, D, pre='lo_')
-    # the upper tier: narrower, standing on the lower walls, its gable over the door
-    v2, o2, m2 = building(m, at.box, up, 'gable', W * 0.46, D * 0.72, yb=met['He'] * 0.85, pre='up_', hmul=1.7)
+    v1, o1, met = building(m, at.box, lo, 'eave', W, pre='lo_')
+    Wf, Hf, _ = shape(up['front']); Wp_, Hp_t, He_t = shape(up['front'])
+    wu = 0.48 * W
+    while True:
+        du = natural_depth(up, 'gable', wu)
+        Heu = He_t * wu / Wp_
+        yb = met['Hp'] - met['k'] * du / 2 - 4          # the lower roof where the upper tier's ends meet it
+        if yb + Heu > met['Hp'] + 0.18 * Heu: break    # its eaves stand clear of the lower ridge
+        wu += 4
+    v2, o2, m2 = building(m, at.box, up, 'gable', wu, yb=yb, pre='up_')
     views = {**v1, **v2}
     out = lambda c, kd: (o2 if kd.startswith('up_') or kd == 'dark' and c[1] > met['Hp'] + 5 else o1)(c, kd)
     info = export(m, lambda kd, p: views[kd](p), at.img, name, out)
@@ -392,22 +413,27 @@ if __name__ == '__main__':
     # (name, folder, kind, width, depth, where the door is: share of the width from the middle)
     # Built at the size of a typical painted house of that kind; the layout
     # stretches each one to its painted footprint.
+    # 2026-12-31 (Danny): built at their final size, in the textures' own
+    # proportions (depth from the side walls), and placed unstretched. The
+    # orange homes are about the size of Tuckwell's and Brenna's cottages on
+    # the farm (230 wide, ~236 deep, ~295 tall: widths fitted to that); the
+    # shops and the temple are bigger.
     HOUSES = [
-        ('d2_gray_large_01', 'gray_large_01', 'eave', 270, 225, 0.0),
-        ('d2_gray_large_02', 'gray_large_02', 'eave', 270, 235, -0.21),
-        ('d2_gray_large_03', 'gray_large_03', 'eave', 280, 225, -0.05),
-        ('d2_gray_square_01', 'gray_square_01', 'eave', 215, 205, 0.13),
-        ('d2_gray_square_02', 'gray_square_02', 'eave', 218, 215, 0.24),
-        ('d2_orange_stone_01', 'orange_stone_01', 'gable', 135, 225, -0.02),
-        ('d2_orange_stone_02', 'orange_stone_02', 'gable', 135, 225, -0.16),
-        ('d2_orange_stone_03', 'orange_stone_03', 'gable', 135, 225, -0.18),
-        ('d2_wooden_shack', 'wooden_shack', 'gable', 160, 230, 0.13),
+        ('d2_gray_large_01', 'gray_large_01', 'eave', 330, 0.0),
+        ('d2_gray_large_02', 'gray_large_02', 'eave', 300, -0.21),
+        ('d2_gray_large_03', 'gray_large_03', 'eave', 330, -0.05),
+        ('d2_gray_square_01', 'gray_square_01', 'eave', 280, 0.13),
+        ('d2_gray_square_02', 'gray_square_02', 'eave', 280, 0.24),
+        ('d2_orange_stone_01', 'orange_stone_01', 'gable', 198, -0.02),
+        ('d2_orange_stone_02', 'orange_stone_02', 'gable', 204, -0.16),
+        ('d2_orange_stone_03', 'orange_stone_03', 'gable', 212, -0.18),
+        ('d2_wooden_shack', 'wooden_shack', 'gable', 250, 0.13),
     ]
     metrics = {}
     for args in HOUSES:
         metrics[args[0]] = single(*args)
         print(args[0], metrics[args[0]])
-    metrics['d2_temple'] = temple('d2_temple'); print('temple', metrics['d2_temple'])
+    metrics['d2_temple'] = temple('d2_temple', 300); print('temple', metrics['d2_temple'])
     metrics['d2_chimney'] = chimney(); print('chimney', metrics['d2_chimney'])
     metrics['d2_dock'] = dock(); print('dock', metrics['d2_dock'])
     for i in (1, 2, 3):

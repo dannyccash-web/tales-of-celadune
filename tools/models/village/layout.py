@@ -13,6 +13,13 @@
 #   d2_points.json     every NPC start/walkout/goto/patrol point, interactable,
 #                      the spawn and the fast-travel point (nothing solid goes near them)
 # Units are map px (x east, y/z south).
+#
+# 2026-12-31 (Danny): the 3D Millmere is 30% bigger than the painting (K
+# below): the terrain is stretched to 3900 x 3900, every painted position is
+# multiplied by K, and js/data/d2_3d.js scales d2.js's doors, routes and exits
+# to match. The buildings are NOT stretched any more: each is built at its own
+# size in its textures' proportions (build_village.py) and placed with its
+# front wall on the painted front wall and its door on the game's door.
 import os, sys, json, math, random
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
@@ -23,8 +30,11 @@ ROOT = HERE + '../../../'
 SRC = sys.argv[1] if len(sys.argv) > 1 else HERE + 'src/'
 if not SRC.endswith('/'): SRC += '/'
 MET = json.load(open(HERE + 'metrics.json'))
-N = 3000
+N = 3000                 # the painting / terrain picture
+K = 1.3                  # the 3D map is this much bigger
+NW = round(N * K)        # 3900: the 3D map's size
 rng = random.Random(7)
+def sc(v): return v * K
 
 # --------------------------------------------------------------- buildings --
 # Each: painted footprint [x0, z0, x1, z1] of the walls, the model, which way
@@ -67,48 +77,58 @@ def roof_top(m, xu, zu):
     if m['kind'] == 'gable': return m['Hp'] - m['k'] * abs(xu) + m['tv']
     return m['Hp'] - m['k'] * abs(zu) + m['tv']
 
-props, doors, chimneys = [], {}, []
+props, doors, chimneys, FOOT = [], {}, [], {}
 for bid, model, (x0, z0, x1, z1), face, chim in B:
     m = MET[model]
     rot = ROT[face]
-    cx, cz = (x0 + x1) / 2, (z0 + z1) / 2
-    W, D = x1 - x0, z1 - z0
-    lw, ld = (W, D) if rot in (0, 180) else (D, W)          # local width (front) and depth
-    sx, sz = lw / (2 * m['hx']), ld / (2 * m['hz'])
-    sy = (sx + sz) / 2
     th = math.radians(rot)
-    # the model's door (local (door, hz)) in the world
-    dlx, dlz = m['door'] * sx, m['hz'] * sz
-    dx = cx + dlx * math.cos(th) + dlz * math.sin(th)
-    dz = cz - dlx * math.sin(th) + dlz * math.cos(th)
-    p = dict(id=bid, model=model, x=round(cx, 1), z=round(cz, 1), rot=rot, sx=round(sx, 4), sy=round(sy, 4), sz=round(sz, 4),
-             foot=[x0, z0, x1, z1])
-    props.append(p)
-    doors[bid] = dict(model=[round(dx), round(dz)], game=GAME_DOOR[bid], face=face)
+    hx, hz = m['hx'], m['hz']
+    gx, gz = (sc(v) for v in GAME_DOOR[bid])
+    # local (lx, lz) -> world offset
+    off = lambda lx, lz: (lx * math.cos(th) + lz * math.sin(th), -lx * math.sin(th) + lz * math.cos(th))
+    # the front wall goes on the painted front wall (scaled); the door on the game's door
+    front = {'S': sc(z1), 'N': sc(z0), 'E': sc(x1), 'W': sc(x0)}[face]
+    dx, dz = off(m['door'], hz)             # the door from the middle, in the world
+    if face in ('S', 'N'):
+        cz = front - (hz if face == 'S' else -hz); cx = gx - dx
+    else:
+        cx = front - (hz if face == 'E' else -hz); cz = gz - dz
+    wx, wz = (2 * hz, 2 * hx) if face in ('E', 'W') else (2 * hx, 2 * hz)
+    foot = [round(cx - wx / 2), round(cz - wz / 2), round(cx + wx / 2), round(cz + wz / 2)]
+    FOOT[bid] = foot
+    props.append(dict(id=bid, model=model, x=round(cx, 1), z=round(cz, 1), rot=rot, scale=1, foot=foot))
+    doors[bid] = dict(model=[round(cx + dx), round(cz + dz)], game=[round(gx), round(gz)], face=face)
     if chim:
-        # a chimney standing up through the roof at the painted chimney
-        wx, wz = chim
-        ddx, ddz = wx - cx, wz - cz
+        # a chimney standing up through the roof, at the same spot of the
+        # building as the painted one
+        u, v = (chim[0] - x0) / (x1 - x0), (chim[1] - z0) / (z1 - z0)
+        wxc, wzc = foot[0] + u * (foot[2] - foot[0]), foot[1] + v * (foot[3] - foot[1])
+        ddx, ddz = wxc - cx, wzc - cz
         xl = ddx * math.cos(th) - ddz * math.sin(th)
         zl = ddx * math.sin(th) + ddz * math.cos(th)
+        # keep it on the roof, clear of the eaves
+        xl = max(-hx * 0.8, min(hx * 0.8, xl)); zl = max(-hz * 0.8, min(hz * 0.8, zl))
+        wxc, wzc = cx + off(xl, zl)[0], cz + off(xl, zl)[1]
         cw = 46 if model.startswith('d2_gray') else 34
         hs = []
         for ox in (-cw / 2, cw / 2):
             for oz in (-cw / 2, cw / 2):
-                hs.append(roof_top(m, (xl + ox) / sx, (zl + oz) / sz) * sy)
+                hs.append(roof_top(m, xl + ox, zl + oz))
         base, high = min(hs) - 6, max(hs)
-        top = max(high + cw * 0.9, roof_top(m, 0, 0) * sy + cw * 0.25)
-        chimneys.append(dict(id=bid + '_chimney', model='d2_chimney', x=wx, z=wz, y=round(base, 1),
-                             sx=cw, sz=cw, sy=round(top - base, 1), rot=rot, noFade=True))
+        top = max(high + cw * 0.9, roof_top(m, 0, 0) + cw * 0.25)
+        chimneys.append(dict(id=bid + '_chimney', model='d2_chimney', x=round(wxc, 1), z=round(wzc, 1), y=round(base, 1),
+                             sx=cw, sz=cw, sy=round(top - base, 1), rot=rot, fadeWith=bid))
 
 # ------------------------------------------------------------ other props --
-DOCK = dict(id='dock', model='d2_dock', x=597, z=2515, rot=-29, scale=1, noFade=True)
+DOCK = dict(id='dock', model='d2_dock', x=sc(597), z=sc(2515), rot=-29, scale=K, noFade=True)
 HEADSTONES = [(2020, 2580), (1895, 2590), (1960, 2590), (1770, 2615), (1835, 2615), (1715, 2637), (1650, 2645),
               (2085, 2745), (2020, 2755), (1950, 2772), (1865, 2785), (1730, 2805), (1800, 2815)]
+HEADSTONES = [(round(sc(x)), round(sc(z))) for x, z in HEADSTONES]
 stones = [dict(id=f'headstone_{i}', model=f'd2_headstone_{1 + i % 3}', x=x, z=z + 15, rot=-7 + (i * 37) % 14, scale=1, noFade=True)
           for i, (x, z) in enumerate(HEADSTONES)]
 HEDGES = [(1370, 1030, 1440, 1200), (1365, 725, 1435, 900), (1205, 1610, 1265, 1780), (1200, 2030, 1265, 2180),
           (1790, 1355, 1920, 1415), (2145, 1425, 2295, 1465)]
+HEDGES = [tuple(round(sc(v)) for v in h) for h in HEDGES]
 # (the model is long along z: hedges running east-west are turned)
 hedges = [dict(id=f'hedge_{i}', model='d2_hedge', x=(a + c) / 2, z=(b + d) / 2, sy=80, foot=[a, b, c, d],
                **(dict(sx=c - a, sz=d - b, rot=0) if d - b >= c - a else dict(sx=d - b, sz=c - a, rot=90)))
@@ -117,6 +137,7 @@ hedges = [dict(id=f'hedge_{i}', model='d2_hedge', x=(a + c) / 2, z=(b + d) / 2, 
 # The cemetery's iron fence (as painted; the gate on the west side stands open)
 CEM = [(1590, 2768), (1580, 2565), (2078, 2490), (2185, 2836), (1645, 2948), (1622, 2838)]
 GATE = [(1590, 2768), (1667, 2772)]          # the open gate leaf, hinged at the upper post
+CEM = [(round(sc(x)), round(sc(y))) for x, y in CEM]; GATE = [(round(sc(x)), round(sc(y))) for x, y in GATE]
 # The vegetable garden (south-east), a parallelogram A-B-C-D as painted
 GA, GB, GC, GD = np.array((2410, 2410.)), np.array((2780, 1910.)), np.array((2995, 2070.)), np.array((2635, 2575.))
 
@@ -124,21 +145,28 @@ GA, GB, GC, GD = np.array((2410, 2410.)), np.array((2780, 1910.)), np.array((299
 terr = Image.open(SRC + 'D3_Terrain.jpg').convert('RGB')     # (it is D2's terrain, misnamed in the pack)
 t = np.array(terr).astype(int)
 Rr, Gg, Bb = t[..., 0], t[..., 1], t[..., 2]
-path = ndimage.median_filter(((Rr >= Gg) & (Bb > 0.6 * Gg) & (Rr > 95)).astype(np.uint8), 9) > 0
-water = ndimage.median_filter(((Bb > Rr + 8) & (Bb > 45)).astype(np.uint8), 9) > 0
-water = ndimage.binary_opening(water, iterations=3)
+path0 = ndimage.median_filter(((Rr >= Gg) & (Bb > 0.6 * Gg) & (Rr > 95)).astype(np.uint8), 9) > 0
+water0 = ndimage.median_filter(((Bb > Rr + 8) & (Bb > 45)).astype(np.uint8), 9) > 0
+water0 = ndimage.binary_opening(water0, iterations=3)
+# up to the 3D map's size (nearest pixel)
+def up(mask):
+    idx = (np.arange(NW) / K).astype(int).clip(0, N - 1)
+    return mask[idx][:, idx]
+path, water = up(path0), up(water0)
 
-def poly_mask(pts, size=N):
+def poly_mask(pts, size=NW):
     im = Image.new('L', (size, size), 0); ImageDraw.Draw(im).polygon([tuple(p) for p in pts], fill=1)
     return np.array(im) > 0
 
-bmask = np.zeros((N, N), bool)
-for _, _, (x0, z0, x1, z1), _, _ in B: bmask[z0:z1, x0:x1] = True
+bmask = np.zeros((NW, NW), bool)
+for x0, z0, x1, z1 in FOOT.values(): bmask[max(0, z0):z1, max(0, x0):x1] = True
 cem_mask = poly_mask(CEM)
+GA, GB, GC, GD = (q * K for q in (GA, GB, GC, GD))
 garden_mask = poly_mask([GA, GB, GC, GD])
-dock_mask = np.zeros((N, N), bool); dock_mask[2400:2640, 480:720] = True
+def box(a, b, c, d): return slice(round(sc(b)), round(sc(d))), slice(round(sc(a)), round(sc(c)))
+dock_mask = np.zeros((NW, NW), bool); dock_mask[box(480, 2400, 720, 2640)] = True
 # the three roads out (to D1, C2 and D3) stay clear of trees and plants
-dock_mask[1300:1600, 2650:3000] = True; dock_mask[0:220, 1240:1450] = True; dock_mask[960:1165, 0:320] = True
+dock_mask[box(2650, 1300, 3000, 1600)] = True; dock_mask[box(1240, 0, 1450, 220)] = True; dock_mask[box(0, 960, 320, 1165)] = True
 
 # -------------------------------------------------------------- the trees --
 # painted trees one by one: (x, y, crown radius)
@@ -149,6 +177,7 @@ TREES = [
     (1100, 2270, 150), (1100, 2780, 130), (1450, 2610, 60), (2200, 2100, 120), (2245, 2590, 105),
     (2930, 1850, 120), (2960, 1620, 90), (2920, 2300, 130),
 ]
+TREES = [(sc(x), sc(y), r) for x, y, r in TREES]   # (crowns keep their size: the map grew, not the trees)
 # the painted forest round the village, filled with trees
 FOREST = [
     [(0, 0), (1260, 0), (1260, 50), (1000, 85), (760, 135), (560, 225), (260, 255), (232, 320), (232, 1010), (0, 1010)],
@@ -157,12 +186,14 @@ FOREST = [
     [(2250, 2445), (2420, 2445), (2640, 2610), (3000, 2140), (3000, 3000), (2190, 3000), (2195, 2860)],
     [(1680, 2960), (2190, 2870), (2190, 3000), (1680, 3000)],
 ]
+FOREST = [[(sc(x), sc(y)) for x, y in poly] for poly in FOREST]
 # agave fields (south-west), and agaves one by one: (x, y, radius)
 AGAVE_FIELDS = [
     [(0, 1110), (228, 1110), (238, 1300), (232, 2000), (0, 2000)],
     [(0, 2000), (262, 2000), (560, 2390), (610, 2470), (0, 2470)],
     [(640, 2470), (900, 2480), (1225, 2560), (1225, 3000), (640, 3000)],
 ]
+AGAVE_FIELDS = [[(sc(x), sc(y)) for x, y in poly] for poly in AGAVE_FIELDS]
 AGAVES = [
     (380, 280, 40), (445, 305, 40), (525, 295, 40), (525, 220, 35), (495, 360, 45), (340, 590, 55), (640, 515, 30), (705, 520, 25),
     (935, 465, 25), (930, 660, 30), (820, 65, 30), (870, 60, 25), (355, 345, 22),
@@ -173,9 +204,10 @@ AGAVES = [
     (1060, 2950, 60), (1550, 2930, 70), (1180, 2580, 40), (1240, 2630, 45), (1272, 2560, 35), (1560, 2060, 40), (1810, 2300, 45),
     (1860, 2318, 40), (1370, 2160, 25), (1520, 2372, 22), (2420, 2520, 35), (2630, 2625, 30), (2780, 2470, 30),
 ]
+AGAVES = [(sc(x), sc(y), r) for x, y, r in AGAVES]
 
 def clearance(mask, r):
-    return ndimage.binary_dilation(mask, iterations=int(r)) if r > 0 else mask
+    return ndimage.distance_transform_edt(~mask) <= r if r > 0 else mask
 
 # where nothing may stand (roads with a margin, water, buildings, the cemetery, the garden, the dock)
 block_tree = clearance(path, 30) | clearance(water, 20) | clearance(bmask, 40) | clearance(cem_mask, 25) | clearance(garden_mask, 25) | dock_mask
@@ -183,7 +215,7 @@ block_agave = clearance(path, 14) | clearance(water, 10) | clearance(bmask, 25) 
 
 # places people stand or walk to (d2.js: NPC routes, doors' walkouts, spawn, ...):
 # nothing solid may be put within reach of them
-POINTS = json.load(open(HERE + 'd2_points.json'))
+POINTS = [(sc(a), sc(b)) for a, b in json.load(open(HERE + 'd2_points.json'))]
 def near_point(x, y, rr): return any(abs(x - a) < rr + 30 and abs(y - b) < rr + 30 for a, b in POINTS)
 TREES = [t for t in TREES if not near_point(t[0], t[1], max(22, 80 * t[2] / 215))]
 AGAVES = [a for a in AGAVES if not near_point(a[0], a[1], a[2] * 0.6)]
@@ -191,7 +223,7 @@ AGAVES = [a for a in AGAVES if not near_point(a[0], a[1], a[2] * 0.6)]
 trees = []
 def free_tree(x, y, r, others, f=0.72):
     xi, yi = int(x), int(y)
-    if not (0 <= xi < N and 0 <= yi < N) or block_tree[yi, xi] or near_point(x, y, max(22, 80 * r / 215)): return False
+    if not (0 <= xi < NW and 0 <= yi < NW) or block_tree[yi, xi] or near_point(x, y, max(22, 80 * r / 215)): return False
     return all(math.hypot(x - a, y - b) > f * (r + c) for a, b, c in others)
 for x, y, r in TREES: trees.append((x, y, r))
 placed = list(trees)
@@ -200,7 +232,7 @@ for poly in FOREST:
     ys, xs = np.where(pm & ~block_tree)
     if not len(xs): continue
     idx = list(range(len(xs))); rng.shuffle(idx)
-    small = max(p[1] for p in poly) < 60
+    small = max(p[1] for p in poly) < sc(60)
     for i in idx[: len(idx) // 8]:
         x, y = float(xs[i]), float(ys[i])
         r = rng.uniform(55, 75) if small else rng.uniform(95, 150)
@@ -239,30 +271,32 @@ all_trees = tree_rows(trees) + tree_rows(forest_trees)
 # into the painted parallelogram with its furrows along the rows.
 d3 = Image.open(ROOT + 'assets/images/D3_Terrain3D.jpg').convert('RGB')
 soil = d3.crop((240, 1720, 240 + 582, 1720 + 840))           # 6 furrows across, along the furrows
-along = GB - GA; across = GD - GA
+PA, PB, PD = GA / K, GB / K, GD / K          # (the terrain picture is in painting px)
+along = PB - PA; across = PD - PA
 la, lc = np.linalg.norm(along), np.linalg.norm(across)
 # affine map: output (x, y) -> soil (u, v): u across (0..582), v along (840..0)
 M = np.array([[across[0], along[0]], [across[1], along[1]]])
 Mi = np.linalg.inv(M)
 # u = 582 * s, v = 840 * (1 - t) where (x - A) = s * across + t * along
 a = Mi[0] * 582; b = -Mi[1] * 840
-coef = (a[0], a[1], -(a[0] * GA[0] + a[1] * GA[1]), b[0], b[1], 840 - (b[0] * GA[0] + b[1] * GA[1]))
+coef = (a[0], a[1], -(a[0] * PA[0] + a[1] * PA[1]), b[0], b[1], 840 - (b[0] * PA[0] + b[1] * PA[1]))
 warped = soil.transform((N, N), Image.AFFINE, coef, resample=Image.BICUBIC)
-mask = Image.fromarray((poly_mask([GA, GB, GC, GD]) * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(4))
+mask = Image.fromarray((poly_mask([PA, PB, GC / K, PD], N) * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(4))
 ground = terr.copy(); ground.paste(warped, (0, 0), mask)
 ground.save(ROOT + 'assets/images/D2_Terrain3D.jpg', quality=92, subsampling=0)
 
 # crops in the garden: 6 rows along its length
 garden_plants = []
-for i in range(6):
-    s = (i + 0.5) / 6
-    for j in range(10):
-        tt = 0.06 + 0.88 * (j + 0.5) / 10
-        p = GA + across * s + along * tt
+w_along, w_across = (GB - GA), (GD - GA)
+for i in range(8):
+    s = (i + 0.5) / 8
+    for j in range(13):
+        tt = 0.06 + 0.88 * (j + 0.5) / 13
+        p = GA + w_across * s + w_along * tt
         garden_plants.append(['potato', round(float(p[0])), round(float(p[1]))])
 # garden fence, a little outside the soil
 cen = (GA + GB + GC + GD) / 4
-gf = [(cen + (q - cen) * (1 + 16 / max(la, lc) * 2)).round().tolist() for q in (GA, GB, GC, GD, GA)]
+gf = [(cen + (q - cen) * (1 + 16 / max(la * K, lc * K) * 2)).round().tolist() for q in (GA, GB, GC, GD, GA)]
 
 # -------------------------------------------------- the plant picture sheet --
 crops = Image.open(ROOT + 'assets/models/farm/crops.png').convert('RGBA')
@@ -292,24 +326,24 @@ def remap(uv): return [uv[0], round(uv[1] * f, 4), uv[2], round(uv[3] * f, 4)]
 # cemetery) the collision stays as Danny painted it for 2D; inside it is
 # made from the 3D objects (buildings, tree trunks, agaves, hedges, fences).
 C = 10
-G = N // C
-orig = np.zeros((N, N), bool)
+G = NW // C
+orig = np.zeros((NW, NW), bool)
 for r in json.load(open(HERE + 'd2_obstacles.json')):
     if r.get('npcOnly'): continue
-    orig[int(r['y']):int(r['y'] + r['h']), int(r['x']):int(r['x'] + r['w'])] = True
+    orig[round(sc(r['y'])):round(sc(r['y'] + r['h'])), round(sc(r['x'])):round(sc(r['x'] + r['w']))] = True
 # outside the ring = connected to the map's edge without crossing a road
 lab, _ = ndimage.label(~path)
 edge = set(np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]]))) - {0}
 outside = np.isin(lab, list(edge))
-obj = np.zeros((N, N), bool)
-for _, _, (x0, z0, x1, z1), _, _ in B: obj[z0:z1, x0:x1] = True
+obj = np.zeros((NW, NW), bool)
+for x0, z0, x1, z1 in FOOT.values(): obj[max(0, z0):z1, max(0, x0):x1] = True
 for hd in HEDGES: obj[hd[1]:hd[3], hd[0]:hd[2]] = True
 for x, y, r in placed:
     rr = int(max(22, 80 * r / 215)); obj[max(0, int(y) - rr):int(y) + rr, max(0, int(x) - rr):int(x) + rr] = True
 for x, y, r in ag_placed:
     rr = int(r * 0.6); obj[max(0, int(y) - rr):int(y) + rr, max(0, int(x) - rr):int(x) + rr] = True
 for x, z in HEADSTONES: obj[z - 12:z + 22, x - 24:x + 24] = True
-im = Image.new('L', (N, N), 0); dr = ImageDraw.Draw(im)
+im = Image.new('L', (NW, NW), 0); dr = ImageDraw.Draw(im)
 dr.line(CEM, fill=1, width=14); dr.polygon([tuple(q) for q in gf[:4]], fill=1)
 obj |= np.array(im) > 0
 blocked = obj | (orig & outside)
@@ -334,6 +368,7 @@ for gy in range(G):
 data = dict(
     props=props + chimneys + [DOCK] + stones + hedges,
     doors=doors,
+    scale=K, size=NW,
     trees=all_trees,
     cardFences=[
         dict(tex='assets/models/village/cemetery_fence.png', h=72, pts=CEM, seg=88),
@@ -347,7 +382,7 @@ data = dict(
     obstacles=rects,
 )
 with open(ROOT + 'js/data/d2_3d_data.js', 'w') as fo:
-    fo.write('// GENERATED by tools/models/village/layout.py (2026-12-30): do not edit by hand.\n')
+    fo.write('// GENERATED by tools/models/village/layout.py (2026-12-31): do not edit by hand.\n')
     fo.write('// Millmere (D2) in 3D: model placements, trees, plants and collision.\n')
     fo.write('export default ' + json.dumps(data, separators=(',', ':')) + ';\n')
 print('props', len(data['props']), 'trees', len(all_trees), '(painted', len(trees), ') agaves', len(ag_placed), 'rects', len(rects))

@@ -45,7 +45,7 @@ const RAYCAST = new THREE.Raycaster();
 const RAY_DIR = new THREE.Vector3();
 const X_AXIS = new THREE.Vector3(1, 0, 0);
 const LOOK_VERSION = 6; // bump when DEFAULT_LOOK changes; older saved settings are dropped
-const MODELS_VERSION = '2026-12-31a'; // bump when the farm or village GLBs are rebuilt, so browsers fetch the new ones
+const MODELS_VERSION = '2026-12-31b'; // bump when the farm or village GLBs are rebuilt, so browsers fetch the new ones
 
 // Tunable with the F2 panel; approved numbers get copied here.
 export const DEFAULT_LOOK = {
@@ -426,8 +426,10 @@ export class Render3D {
       obj.position.set(p.x, p.y ?? 0, p.z);
       group.add(obj);
       const box = new THREE.Box3().setFromObject(obj);
-      occluders.push({ obj, mats, noFade: !!p.noFade, x0: box.min.x, x1: box.max.x, z0: box.min.z, z1: box.max.z, height: box.max.y, fade: 1 });
+      occluders.push({ id: p.id, fadeWith: p.fadeWith, obj, mats, noFade: !!p.noFade, x0: box.min.x, x1: box.max.x, z0: box.min.z, z1: box.max.z, height: box.max.y, fade: 1 });
     }
+    // `fadeWith` (2026-12-31): a chimney fades with the house it stands on
+    for (const o of occluders) if (o.fadeWith) o.fadeWith = occluders.find((q) => q.id === o.fadeWith) || null;
 
     // Fences: posts every ~60 px with two rails.
     {
@@ -808,7 +810,7 @@ export class Render3D {
     const aims = [0.55, 0.85].map((k) => new THREE.Vector3(p.x, this.look.height * k, p.y));
     for (const o of this.current.occluders) {
       let hidden = false;
-      if (!o.noFade && Math.abs((o.x0 + o.x1) / 2 - p.x) < 900 && p.y < o.z1 && o.z0 < eye.z) {
+      if (!o.noFade && !o.fadeWith && Math.abs((o.x0 + o.x1) / 2 - p.x) < 900 && p.y < o.z1 && o.z0 < eye.z) {
         hidden = aims.every((a) => {
           const dir = RAY_DIR.subVectors(a, eye); const dist = dir.length();
           RAYCAST.set(eye, dir.divideScalar(dist)); RAYCAST.far = dist - 4;
@@ -816,7 +818,8 @@ export class Render3D {
         });
       }
       const want = hidden ? FADED : 1;
-      o.fade += (want - o.fade) * step;
+      if (o.fadeWith) o.fade = o.fadeWith.fade;
+      else o.fade += (want - o.fade) * step;
       const faded = o.fade < 0.995;
       for (const m of o.mats) {
         // switching to/from transparent needs a recompile (three.js forces

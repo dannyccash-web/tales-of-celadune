@@ -38,28 +38,68 @@ const LABELS = {
   malcolm: 'Malcolm’s House', amara: 'Amara’s House', darius: 'Darius’s House', adaline: 'Adaline’s House',
 };
 
+// 2026-12-31 (Danny): the 3D Millmere is 30% bigger than the painting
+// (DATA.scale). Everything in d2.js that is a place on the map (doors, labels,
+// routes, the spawn, exits, headstones, the fishing spot, smoke...) is moved
+// out by that much. Sizes of things (talk/use ranges, smoke puffs, speeds)
+// stay as they are: the map grew, not the people.
+const K = DATA.scale;
+function scalePoint(o) { if (o && typeof o.x === 'number') { o.x = Math.round(o.x * K); o.y = Math.round(o.y * K); } }
+function scaleScene(scene) {
+  scene.width = scene.height = DATA.size;
+  scalePoint(scene.spawn); scalePoint(scene.travel);
+  for (const f of scene.fishingSpots || []) scalePoint(f);
+  for (const s of scene.smoke || []) scalePoint(s);
+  for (const it of scene.interactables || []) scalePoint(it);
+  for (const b of scene.buildings || []) { scalePoint(b); scalePoint(b.door); if (b.r) b.r = Math.round(b.r * K); }
+  for (const e of scene.exits || []) for (const k of ['xMin', 'xMax', 'yMin', 'yMax']) if (typeof e[k] === 'number') e[k] = Math.round(e[k] * K);
+  for (const n of scene.npcs || []) {
+    scalePoint(n);
+    if (n.home) { scalePoint(n.home.door); scalePoint(n.home.approach); }
+    for (const st of n.routine || []) scalePoint(st);
+    for (const p of n.patrol || []) scalePoint(p);
+  }
+}
+
 // main.js calls this before any World is made, only with ?3d.
 export function applySceneOverrides(scene) {
+  scaleScene(scene);
   scene.background = 'assets/images/D2_Terrain3D.jpg';
   scene.obstacles = DATA.obstacles.map(([x, y, w, h]) => ({ x, y, w, h }));
   // the bigger 3D figures move faster, like on the farm
   scene.playerSpeedScale = 1.15;
   scene.npcSpeedScale = 1.75;
-  // Each door slides along its wall onto the model's painted door (the
-  // model faces the game's door, so only the coordinate along the wall moves).
+  // Each building is placed with its door on the game's door along the wall
+  // (layout.py), so this only tidies the last few pixels.
   for (const [id, d] of Object.entries(DATA.doors)) {
     const [gx, gy] = d.game, [mx, my] = d.model;
     const along = d.face === 'N' || d.face === 'S' ? 'x' : 'y';
     const to = along === 'x' ? mx : my, from = along === 'x' ? gx : gy;
     if (Math.abs(to - from) > 70) continue;
+    const at = (p) => p && Math.abs(p.x - gx) <= 2 && Math.abs(p.y - gy) <= 2;   // (rounding)
     for (const n of scene.npcs || []) {
-      if (n.home?.door?.x === gx && n.home.door.y === gy) {
+      if (at(n.home?.door)) {
         n.home.door[along] = to;
         if (n.home.approach && Math.abs(n.home.approach[along] - from) < 40) n.home.approach[along] += to - from;
       }
     }
     const b = (scene.buildings || []).find((q) => q.label === LABELS[id]);
-    if (b && b.door?.x === gx && b.door.y === gy) { b.door[along] = to; b[along] += to - from; }
+    if (b && at(b.door)) { b.door[along] = to; b[along] += to - from; }
+  }
+}
+
+// The roads in and out of Millmere: the neighbours' crossings onto the bigger
+// map are spread proportionally over D2's (scaled) bands, and the other way
+// round (exits' `toBand`, main.js switchScene). `scenes` = main.js's SCENES.
+export function applyNeighborOverrides(scenes) {
+  const d2 = scenes.D2;
+  const across = (e) => (e.edge === 'left' || e.edge === 'right' ? [e.yMin, e.yMax] : [e.xMin, e.xMax]);
+  for (const e of d2.exits) {
+    const nb = scenes[e.to];
+    const back = nb?.exits?.find((q) => q.to === 'D2');
+    if (!back) continue;
+    e.toBand = across(back);
+    back.toBand = across(e);
   }
 }
 

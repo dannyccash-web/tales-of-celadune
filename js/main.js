@@ -418,6 +418,7 @@ async function boot() {
     try {   // Millmere too (js/data/d2_3d.js, 2026-12-30)
       const village3d = await import('./data/d2_3d.js');
       village3d.applySceneOverrides(sceneD2);
+      village3d.applyNeighborOverrides?.(SCENES);   // the bigger map's roads in and out (2026-12-31)
     } catch (err) {
       console.error('[3d] could not load the 3D Millmere layout:', err);
     }
