@@ -13,8 +13,8 @@ the near one, facing left it's the far one, so those cells swap the hands.
 Prints the torch's flame points and his fists (manifest player.anchors).
 
 Main hand = his right, off hand = his left. Something in the far hand, or
-held in front of him while we see his back, only shows where his body
-doesn't hide it.
+anything at all while we see his back (2027-01-01), only shows where his
+body doesn't hide it.
   blade   held out from his fist, not along his arm: side-on pointing
           forward; from the front pointing toward us and out (so it looks
           short, pointing down and out); from behind pointing away and out
@@ -22,9 +22,9 @@ doesn't hide it.
   pole    stands upright in his fist, side-on leaning clear of his face
   torch   upright in his fist, its painted flame cut off (the game draws a
           live flame at the head)
-  shield  Danny's sheet (front, back, side): the front on his left forearm
-          from the front, the back with his arm across it from behind, the
-          edge side-on
+  shield  Danny's sheet (front, back, side), its face turned out to his left:
+          its edge from the front and from behind, its inside (behind him)
+          walking right, its face walking left
 The fishing rod isn't a layer: render3d draws and swings it while he fishes.
 Everything is measured by eye on the pictures; each cell uses a picture as
 drawn or mirrored, whichever keeps more of it in the cell.
@@ -197,7 +197,9 @@ def stick_options(W, view, hd, main, base, kind, behind):
         g, pt = np.array(W['grip'], float), np.array(W['point'], float)
         L = W['length']
         sc = L / np.hypot(*(pt - g))
-        if behind:
+        if behind and view == 'back':
+            tilts = np.arange(-30, 31, 3.0)        # leaning out either way, so its head shows past his body
+        elif behind:
             tilts = np.arange(0, 25, 3.0)          # a few forward leans, keep the one that shows most
         elif view == 'side':
             tilts = [12.0]                         # in the near hand: leaning a little forward
@@ -276,9 +278,9 @@ def build(iid):
         (mh, oh), skin = frame_hands(f, left, base, gx, gy)
         hd, other = (oh, mh) if off else (mh, oh)
         Wr, E, fist, hand = hd['W'], hd['E'], hd['fist'], hd['hand']
-        # behind his body: the far hand side-on, or a blade held out in front
-        # of him while we see his back
-        behind = not hd['near'] or (view == 'back' and kind == 'blade')
+        # behind his body: the far hand side-on, and anything at all while we
+        # see his back (2027-01-01, Danny)
+        behind = not hd['near'] or view == 'back'
         vis = None
         if behind:
             vis = base[..., 3] < 128
@@ -291,9 +293,23 @@ def build(iid):
         h0, h1 = head_span(base[..., 3])
         tip = None
         if kind == 'shield':
-            v = views[view]
+            # its face turned out to his left (2027-01-01, Danny): from the
+            # front or behind we see its edge; side-on walking right his left
+            # is the far side, so we see the inside of it behind him; walking
+            # left, its face, in front of him
+            if view == 'side':
+                v = views['back'] if not left else views['front']
+            else:
+                v = views['side']
+            if vis is not None and view == 'side':
+                # on his far arm it's further away than the arm itself
+                vis = (base[..., 3] < 128) & ~ndimage.binary_dilation(other['hand'], iterations=2)
             s = W0['size'] / (views['front']['box'][3] - views['front']['box'][1])
             M = E + 0.6 * (Wr - E)              # the middle of his forearm
+            if view != 'side':
+                # the edge stands just outside his forearm (his left: image
+                # right from the front, image left from behind)
+                M = M + np.array([(1 if view == 'front' else -1) * 0.12 * W0['size'], 0.0])
             cc = np.array(v['centre'])
             sx = cc[0] + (gx - M[0]) / s
             sy = cc[1] + (gy - M[1]) / s
@@ -324,10 +340,7 @@ def build(iid):
         if vis is not None:
             a = a * vis
         elif kind == 'shield':
-            if view == 'back':
-                # from behind, his arm lies across the inside of the shield
-                arm = A.capsule(hd['S'], E, 16, gx, gy) | A.capsule(E, Wr, 13, gx, gy) | ndimage.binary_dilation(hand, iterations=1)
-                a[arm & (base[..., 3] > 100)] = 0
+            pass                                # strapped outside his arm: it covers the arm
         else:
             # his hand and forearm in front of what he holds
             front = ndimage.binary_dilation(hand, iterations=1) | A.capsule(E + 0.35 * (Wr - E), Wr, 11, gx, gy)

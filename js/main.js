@@ -1213,6 +1213,9 @@ async function boot() {
     if (boughtMap >= 0) { inventory.splice(boughtMap, 1); stats.gold += 25; }
     for (const k of Object.keys(equipment)) equipment[k] = null;
     Object.assign(equipment, data.equipment || {});
+    // something that can't be worn any more comes off (2027-01-01: the crown
+    // and the diadem are quest items again); it stays in the bag
+    for (const k of Object.keys(equipment)) if (equipment[k] && ITEMS[equipment[k]]?.slot !== k) equipment[k] = null;
     quests.length = 0; (data.quests || []).forEach((q) => quests.push({ ...q }));
     const f = data.flags || {};
     campQuestDone = !!f.campQuestDone; campHostile = !!f.campHostile;

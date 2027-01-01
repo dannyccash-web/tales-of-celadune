@@ -29,7 +29,7 @@
       "right": 8
     },
     "content": 0.959,
-    "heightMul": 1.139,
+    "heightMul": 1.025,
     "lean": 0.55,
     "status": "sprite",
     "source": "Danny's 3x3 sprite sheet of the former soldier turned farmer (toward / away / right: step, step, standing); tools/models/sprites/player_sheet_source.png",
@@ -63,11 +63,9 @@
       "torch": "assets/images/player_layer_torch.png",
       "small_shield": "assets/images/player_layer_small_shield.png",
       "large_shield": "assets/images/player_layer_large_shield.png",
-      "staff": "assets/images/player_layer_staff.png",
-      "kazharoth_crown": "assets/images/player_layer_kazharoth_crown.png",
-      "morvessas_diadem": "assets/images/player_layer_morvessas_diadem.png"
+      "staff": "assets/images/player_layer_staff.png"
     },
-    "layersVersion": "2027-01-01b",
+    "layersVersion": "2027-01-01c",
     "padTop": 140,
     "anchors": {
       "torch": [
@@ -84,16 +82,16 @@
           314.5
         ],
         [
-          201.2,
-          303.7
+          166.0,
+          316.6
         ],
         [
-          236.4,
-          224.1
+          201.1,
+          237.0
         ],
         [
-          214.1,
-          309.4
+          178.8,
+          322.2
         ],
         [
           394.7,
@@ -267,7 +265,7 @@
       "right": 8
     },
     "content": 0.948,
-    "heightMul": 0.855,
+    "heightMul": 0.941,
     "lean": 0.55,
     "stepRate": 4,
     "walkSpeed": 40,
@@ -306,7 +304,7 @@
       "right": 8
     },
     "content": 0.961,
-    "heightMul": 0.54,
+    "heightMul": 0.594,
     "lean": 0.55,
     "stepRate": 4,
     "walkSpeed": 30,
@@ -345,7 +343,7 @@
       "right": 8
     },
     "content": 0.949,
-    "heightMul": 0.945,
+    "heightMul": 1.04,
     "lean": 0.55,
     "stepRate": 4,
     "walkSpeed": 45,
@@ -384,7 +382,7 @@
       "right": 8
     },
     "content": 0.962,
-    "heightMul": 0.9,
+    "heightMul": 0.99,
     "lean": 0.55,
     "stepRate": 4,
     "walkSpeed": 45,

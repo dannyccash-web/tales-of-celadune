@@ -37,9 +37,8 @@
 //   disclosed in-game.
 // - bloodDrain (2026-12-02, the three demon-royal weapons): while equipped the
 //   screen edge pulses red and the player loses 1 HP every 5 seconds until
-//   dead (main.js frame loop, BLOOD_DRAIN_SECONDS). Also on Morvessa's Diadem
-//   and (2027-01-01) the Crown of Kazharoth. wornLine = the toast shown on
-//   putting one on, if the stock head/hand line doesn't fit.
+//   dead (main.js frame loop, BLOOD_DRAIN_SECONDS). wornLine = the toast
+//   shown on putting one on, if the stock head/hand line doesn't fit.
 // - strikes (2026-12-02, Sword of Swiftness): attacks this many times per turn
 //   (main.js playerAttack). Not enchantable (not on the allow-list).
 // - ignite { chance, damage } (2026-12-02, the Infernal Glaive): chance on a hit
@@ -843,28 +842,19 @@ const ITEMS = {
     id: 'morvessas_diadem',
     name: 'Morvessa’s Diadem',
     image: 'assets/images/morvessas_diadem.png',
-    description: 'The diadem of Queen Morvessa, black silver set with a cold green stone. It turns blows like the finest helm, but it still hums with her hunger: worn, it drinks your life a little at a time.',
-    // 2026-12-14 (Danny): head armour (not a quest item), the best helm in the
-    // game, but it carries bloodDrain like the demon-royal weapons: 1 HP every
-    // 5s while worn (main.js updateBloodDrain checks every equip slot).
-    slot: 'head',
-    defenseBonus: 4,
-    bloodDrain: true,
-    price: 150,
+    description: 'The diadem of Queen Morvessa, black silver set with a cold green stone. It still hums with her hunger.',
+    // 2027-01-01 (Danny): a quest item again, not worn (it was head armour
+    // with bloodDrain from 2026-12-14). Can't be sold.
+    questItem: true,
   },
   kazharoth_crown: {
     id: 'kazharoth_crown',
     name: 'Crown of Kazharoth',
     image: 'assets/images/crown of kazharoth.png',
-    description: 'The burning crown of Kazharoth the Unburnt, King of the Emberhold. It is still hot to the touch, and it will not cool. Worn, it lends his strength and shrugs off blows, and it burns you a little at a time.',
-    // 2027-01-01 (Danny): wearable, cursed like Morvessa's Diadem (bloodDrain:
-    // 1 HP every 5s while worn, the red pulse round the screen). Was a quest
-    // item (2026-11-21); still no price, so it can't be sold.
-    slot: 'head',
-    attackBonus: 2,
-    defenseBonus: 2,
-    bloodDrain: true,
-    wornLine: 'The Crown of Kazharoth settles on your brow, and it burns. Every moment you wear it, it takes a little more.',
+    description: 'The burning crown of Kazharoth the Unburnt, King of the Emberhold. It is still hot to the touch, and it will not cool.',
+    // 2027-01-01 (Danny): a quest item again, not worn (briefly wearable and
+    // cursed the same day). Can't be sold.
+    questItem: true,
   },
   royal_summons: {
     id: 'royal_summons',
