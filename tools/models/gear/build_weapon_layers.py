@@ -1,27 +1,33 @@
-"""Put held things on the player's walk sheet (2026-12-31): main-hand weapons,
-the off-hand torch, shields and cursed staff, and the fishing rod.
+"""Put held things on the player's walk sheet (2026-12-31, reworked 2027-01-01):
+main-hand weapons and the off-hand torch, shields and cursed staff.
 
     python3 build_weapon_layers.py [id ...]          (default: all)
 
-Writes assets/images/player_layer_<id>.png. These layers are TALLER than the
-sheet: PAD empty pixels are added above every cell, so a polearm or the scythe
-can rise above his head (render3d pads the sheet the same way: manifest
-player.padTop). Prints the torch's flame points for manifest player.anchors.
+Writes assets/images/player_layer_<id>.png in the padded layout render3d
+uses for the player (manifest player.padTop / padX / leftCells): 12 cells,
+each the 302x508 walk-sheet cell with PAD_X empty pixels either side and
+PAD_TOP above, so a weapon can reach out past his body or above his head.
+Cells 0-8 are the walk sheet's; cells 9-11 are the side frames again for
+WALKING LEFT (the game mirrors them): facing right his right hand (main) is
+the near one, facing left it's the far one, so those cells swap the hands.
+Prints the torch's flame points and his fists (manifest player.anchors).
 
-Main hand = his right (image-left from the front, image-right from the back,
-the near hand side-on). Off hand = his left; side-on it's behind his body,
-so an off-hand thing only shows where his body doesn't hide it.
-  blade   hangs from his fist, pointing down and a little out (shortened from
-          the front/back) or down and forward along his forearm (side-on)
+Main hand = his right, off hand = his left. Something in the far hand, or
+held in front of him while we see his back, only shows where his body
+doesn't hide it.
+  blade   held out from his fist, not along his arm: side-on pointing
+          forward; from the front pointing toward us and out (so it looks
+          short, pointing down and out); from behind pointing away and out
+          (short, up and out, behind him)
   pole    stands upright in his fist, side-on leaning clear of his face
   torch   upright in his fist, its painted flame cut off (the game draws a
-          live flame at the head: anchors)
+          live flame at the head)
   shield  Danny's sheet (front, back, side): the front on his left forearm
           from the front, the back with his arm across it from behind, the
           edge side-on
-  rod     Danny's fishing-rod sheet, upright in his fist (shown while fishing)
-Everything is measured by eye on the pictures; each frame uses a picture as
-drawn or mirrored, whichever keeps more of it in frame.
+The fishing rod isn't a layer: render3d draws and swings it while he fishes.
+Everything is measured by eye on the pictures; each cell uses a picture as
+drawn or mirrored, whichever keeps more of it in the cell.
 """
 import sys, math, json, numpy as np
 from PIL import Image
@@ -31,6 +37,8 @@ import build_hand_layers as H
 
 FW, FH, NF = A.FW, A.FH, A.NF
 PAD = 140                 # empty pixels above each cell (render3d: padTop)
+PAD_X = 160               # empty pixels either side of each cell (render3d: padX)
+CELLS = NF + 3            # 9 walk-sheet cells + the 3 side cells walking left
 IMG = A.HERE + '/../../../assets/images/'
 SRC = A.HERE + '/src/'
 # grip = middle of the grip, point = blade tip (blades) / top end (poles) /
@@ -51,14 +59,15 @@ ITEMS = {
     # the scythe's blade sweeps down from the top of the shaft: the whole thing
     # rides high so the blade stays above his head
     'scythe_of_kazharoth': dict(img='scythe_of_kazharoth.png', kind='pole',  point=(336, 79), butt=(29, 486), top=-62, bottom=392),
-    'staff':               dict(img='ysras_staff.png',         kind='pole',  point=(75, 40),  butt=(455, 485), hand='off', top=40, bottom=420),
+    # held like a sword (Danny, 2027-01-01), half its old size
+    'staff':               dict(img='ysras_staff.png',         kind='blade', grip=(341, 352), point=(75, 40), length=134, hand='off'),
     'torch':               dict(img='Torch.png',               kind='torch', grip=(130, 405), point=(353, 166), butt=(70, 470), length=108, hand='off'),
     'small_shield':        dict(sheet='small_shield_sprites.png', kind='shield', size=104, hand='off'),
     'large_shield':        dict(sheet='large_shield_sprites.png', kind='shield', size=205, hand='off'),
-    'fishing_rod':         dict(sheet='fishing_rod_sprites.png',  kind='rod', grip=0.79, top=-110),
 }
-TILT = 18            # degrees a blade leans out from straight down (front/back)
-SHORTEN = 0.62       # a blade seen from the front or back points partly at us
+OUT = 30             # degrees a blade held out toward/away from us also points outward
+PITCH = 35           # the 3D camera's angle below the horizon: a blade pointing at us looks shorter by sin(PITCH)
+SIDE_OUT = 70        # side-on: degrees the blade is turned forward from his forearm
 POLE_TOP, POLE_BUTT = 10, 486      # where a polearm's ends go by default
 
 
@@ -112,9 +121,9 @@ def unit_deg(deg, up=False):
 
 
 def head_span(alpha):
-    """x range of his head between brow and chin (alpha is padded)"""
+    """x range of his head between brow and chin (padded alpha; x in frame px)"""
     a = alpha[PAD + 20:PAD + 95] > 100
-    xs = np.nonzero(a.any(0))[0]
+    xs = np.nonzero(a.any(0))[0] - PAD_X
     return xs.min(), xs.max()
 
 
@@ -122,15 +131,18 @@ def sample_alpha(al, sx, sy):
     return ndimage.map_coordinates(al, [sy, sx], order=1, cval=0)
 
 
-def frame_hands(f, base, gx, gy):
-    """(main hand, off hand), each: wrist W, elbow E, shoulder S, fist, hand mask"""
+def frame_hands(f, left, base, gx, gy):
+    """(main hand, off hand), each: wrist W, elbow E, shoulder S, fist, hand
+    mask, near (in front of his body). left = the side cell walking left."""
     P = H.pose(f)
     skin = H.skin_of(base)
     view = A.VIEW[f]
     if view == 'side':
         near = A.NEAR_ARM[f]
-        main, off = near, ('l' if near == 'r' else 'r')
+        far = 'l' if near == 'r' else 'r'
+        main, off = (far, near) if left else (near, far)
     else:
+        near = None
         ls = sorted('lr', key=lambda k: P[k + 'wr'][0])
         main, off = (ls[0], ls[1]) if view == 'front' else (ls[1], ls[0])
     out = []
@@ -142,43 +154,61 @@ def frame_hands(f, base, gx, gy):
             fist = np.array([gx[0, xs].mean(), gy[ys, 0].mean()])
         else:
             fist = Wr + 1.4 * (I - Wr)
-        out.append(dict(side=s, W=Wr, E=E, S=P[s + 'sh'], fist=fist, hand=hand))
+        out.append(dict(side=s, W=Wr, E=E, S=P[s + 'sh'], fist=fist, hand=hand,
+                        near=(view != 'side' or s == near)))
     return out, skin
 
 
-def stick_options(W, view, fist, Wr, E, base, kind, behind):
-    """ways to hold a blade, pole, torch or rod: [(direction, image grip,
-    image axis, frame px per picture px)]"""
-    def fits(p):
-        return 6 <= p[0] <= FW - 6 and -PAD + 4 <= p[1] <= FH - 4
+def fits(p):
+    return -PAD_X + 6 <= p[0] <= FW + PAD_X - 6 and -PAD + 4 <= p[1] <= FH - 4
+
+
+def blade_dir(view, hand_main, Wr, E):
+    """a blade held out from the fist: (screen direction, length factor)"""
+    if view == 'side':
+        fd = Wr - E
+        ang = math.degrees(math.atan2(fd[0], fd[1])) + SIDE_OUT     # from straight down, + = forward
+        ang = max(55.0, min(ang, 95.0))
+        return unit_deg(ang), 1.0
+    # pointing toward us (front) or away (back), and out to his side: seen
+    # from the camera that's short, down (toward us) or up (away), and out
+    o, sp = math.radians(OUT), math.sin(math.radians(PITCH))
+    out_x = -1 if (view == 'front') == hand_main else 1          # his right is image-left from the front
+    v = np.array([out_x * math.sin(o), (1 if view == 'front' else -1) * math.cos(o) * sp])
+    k = np.hypot(*v)
+    return v / k, k
+
+
+def stick_options(W, view, hd, main, base, kind, behind):
+    """ways to hold a blade, pole or torch: [(direction, image grip, image
+    axis, frame px per picture px)]"""
+    fist, Wr, E = hd['fist'], hd['W'], hd['E']
     if kind == 'blade':
         g, pt = np.array(W['grip'], float), np.array(W['point'], float)
-        L = W['length'] * (1 if view == 'side' else SHORTEN)
-        if view == 'side':
-            fd = Wr - E
-            ang = max(0.0, min(math.degrees(math.atan2(fd[0], fd[1])) + 25, 42.0))   # + = forward
-        else:
-            ang = -TILT if view == 'front' else TILT
-        while not fits(fist + L * unit_deg(ang)) and abs(ang) > 1:
-            ang -= math.copysign(3, ang)
-        return [(unit_deg(ang), g, pt - g, L / np.hypot(*(pt - g)))]
+        D, k = blade_dir(view, main, Wr, E)
+        L = W['length'] * k
+        # keep it in the cell: turn it down a little at a time if it isn't
+        while not fits(fist + L * D) and D[1] < 0.99:
+            a = math.atan2(D[0], D[1])
+            a -= math.copysign(math.radians(3), a)
+            D = np.array([math.sin(a), math.cos(a)])
+        return [(D, g, pt - g, L / np.hypot(*(pt - g)))]
     if kind == 'torch':
         g, pt = np.array(W['grip'], float), np.array(W['point'], float)
         L = W['length']
         sc = L / np.hypot(*(pt - g))
-        # side-on (behind him) try every lean and keep the most visible;
-        # front/back it leans out, away from his body
-        tilts = np.arange(-45, 46, 3.0) if behind else [10.0 if view == 'front' else -10.0]
+        if behind:
+            tilts = np.arange(0, 25, 3.0)          # a few forward leans, keep the one that shows most
+        elif view == 'side':
+            tilts = [12.0]                         # in the near hand: leaning a little forward
+        else:
+            tilts = [10.0 if view == 'front' else -10.0]   # leaning out, away from his body
         opts = [(unit_deg(t, up=True), g, pt - g, sc) for t in tilts if fits(fist + L * unit_deg(t, up=True))]
         return opts or [(unit_deg(0, up=True), g, pt - g, sc)]
-    # pole or rod: top end up, its top at `top`
+    # pole: top end up, its top at `top`
     top_y = W.get('top', POLE_TOP)
-    if kind == 'pole':
-        top, butt = np.array(W['point'], float), np.array(W['butt'], float)
-        span = W.get('bottom', POLE_BUTT) - top_y
-    else:
-        top, butt = np.array(W['top_pt'], float), np.array(W['butt_pt'], float)
-        span = (fist[1] - top_y) / W['grip']
+    top, butt = np.array(W['point'], float), np.array(W['butt'], float)
+    span = W.get('bottom', POLE_BUTT) - top_y
     h0, h1 = head_span(base[..., 3])
     def option(t):
         c = math.cos(math.radians(t))
@@ -188,12 +218,11 @@ def stick_options(W, view, fist, Wr, E, base, kind, behind):
     if view != 'side':
         return [option(0.0)]
     if behind:
-        return [option(t) for t in np.arange(-30, 31, 3.0)]
-    pref = 20 if kind == 'rod' else 8
-    for t in sorted(np.arange(-14, 31, 1.0), key=lambda t: abs(t - pref)):
+        return [option(t) for t in np.arange(2, 15, 2.0)]     # a small forward lean, like the near hand's
+    for t in sorted(np.arange(-14, 31, 1.0), key=lambda t: abs(t - 8)):
         xs = [fist[0] + math.tan(math.radians(t)) * (fist[1] - y) for y in (25, 60, 95)]
         ttop = fist[0] + math.tan(math.radians(t)) * (fist[1] - top_y)
-        if all(x < h0 - 8 or x > h1 + 8 for x in xs) and 28 <= ttop <= FW - 28:
+        if all(x < h0 - 8 or x > h1 + 8 for x in xs) and -PAD_X + 28 <= ttop <= FW + PAD_X - 28:
             return [option(t)]
     return [option(8.0)]
 
@@ -206,72 +235,90 @@ def mirrored(W, rgb, al, w):
     return M, rgb[:, ::-1].copy(), al[:, ::-1].copy()
 
 
+def cell_frame(c):
+    """walk-sheet frame for a cell, and whether it's the walking-left copy"""
+    return (c, False) if c < NF else (c - 3, True)
+
+
+def hands_anchors():
+    """his fists in every cell (padded px): {main: [...], off: [...]}"""
+    sheet = np.asarray(Image.open(A.SHEET).convert('RGBA')).astype(np.float32)
+    gy, gx = np.mgrid[-PAD:FH, -PAD_X:FW + PAD_X].astype(np.float32)
+    out = {'main': [], 'off': []}
+    for c in range(CELLS):
+        f, left = cell_frame(c)
+        base = np.pad(sheet[:, f * FW:(f + 1) * FW], ((PAD, 0), (PAD_X, PAD_X), (0, 0)))
+        (mh, oh), _ = frame_hands(f, left, base, gx, gy)
+        for k, hd in (('main', mh), ('off', oh)):
+            out[k].append([round(float(hd['fist'][0]) + PAD_X, 1), round(float(hd['fist'][1]) + PAD, 1)])
+    return out
+
+
 def build(iid):
     W0 = dict(ITEMS[iid])
     kind = W0['kind']
     off = W0.get('hand') == 'off'
     sheet = np.asarray(Image.open(A.SHEET).convert('RGBA')).astype(np.float32)
-    FHP = FH + PAD
-    layer = np.zeros((FHP, FW * NF, 4), np.float32)
-    gy, gx = np.mgrid[-PAD:FH, 0:FW].astype(np.float32)
-    padw = 160
-    gyp, gxp = np.mgrid[-PAD:FH, -padw:FW + padw].astype(np.float32)
+    CW, CH = FW + 2 * PAD_X, FH + PAD
+    layer = np.zeros((CH, CW * CELLS, 4), np.float32)
+    gy, gx = np.mgrid[-PAD:FH, -PAD_X:FW + PAD_X].astype(np.float32)
+    padw = 200
+    gyp, gxp = np.mgrid[-PAD:FH, -PAD_X - padw:FW + PAD_X + padw].astype(np.float32)
     if 'sheet' in W0:
         rgb_s, views = load_sheet(W0['sheet'])
     else:
         rgb0, al0 = load_picture(W0['img'], kind)
     anchors = []
-    for f in range(NF):
-        base = np.pad(sheet[:, f * FW:(f + 1) * FW], ((PAD, 0), (0, 0), (0, 0)))
+    for c in range(CELLS):
+        f, left = cell_frame(c)
+        base = np.pad(sheet[:, f * FW:(f + 1) * FW], ((PAD, 0), (PAD_X, PAD_X), (0, 0)))
         view = A.VIEW[f]
-        (mh, oh), skin = frame_hands(f, base, gx, gy)
-        hd = oh if off else mh
+        (mh, oh), skin = frame_hands(f, left, base, gx, gy)
+        hd, other = (oh, mh) if off else (mh, oh)
         Wr, E, fist, hand = hd['W'], hd['E'], hd['fist'], hd['hand']
-        behind = off and view == 'side'
+        # behind his body: the far hand side-on, or a blade held out in front
+        # of him while we see his back
+        behind = not hd['near'] or (view == 'back' and kind == 'blade')
         vis = None
         if behind:
-            # his body hides it, except where his far forearm/hand shows; his
-            # near arm is always in front
-            far = A.capsule(E, Wr + 1.6 * (fist - Wr), 15, gx, gy) & skin
-            near = ndimage.binary_dilation(mh['hand'], iterations=2) | A.capsule(mh['E'], mh['W'], 14, gx, gy)
-            vis = ((base[..., 3] < 128) | ndimage.binary_dilation(far, iterations=2)) & ~near
-        tip = None
+            vis = base[..., 3] < 128
+            if view == 'side':
+                # his far forearm/hand shows where it swings clear of his body;
+                # his near arm is always in front
+                far = A.capsule(E, Wr + 1.6 * (fist - Wr), 15, gx, gy) & skin
+                near = ndimage.binary_dilation(other['hand'], iterations=2) | A.capsule(other['E'], other['W'], 14, gx, gy)
+                vis = (vis | ndimage.binary_dilation(far, iterations=2)) & ~near
         h0, h1 = head_span(base[..., 3])
+        tip = None
         if kind == 'shield':
             v = views[view]
             s = W0['size'] / (views['front']['box'][3] - views['front']['box'][1])
             M = E + 0.6 * (Wr - E)              # the middle of his forearm
-            c = np.array(v['centre'])
-            sx = c[0] + (gx - M[0]) / s
-            sy = c[1] + (gy - M[1]) / s
+            cc = np.array(v['centre'])
+            sx = cc[0] + (gx - M[0]) / s
+            sy = cc[1] + (gy - M[1]) / s
             a, rgb = sample_alpha(v['alpha'], sx, sy), rgb_s
         else:
-            if kind == 'rod':
-                v = views[view]
-                W0['top_pt'], W0['butt_pt'] = v['top'], v['butt']
-                sources = [(W0, rgb_s, v['alpha'])]
-            else:
-                sources = [(W0, rgb0, al0), mirrored(W0, rgb0, al0, rgb0.shape[1] - 1)]
             best = None
-            for Wi, rgb_i, al_i in sources:
-                for D, q0, gaxis, sc in stick_options(Wi, view, fist, Wr, E, base, kind, behind):
+            for Wi, rgb_i, al_i in ((W0, rgb0, al0), mirrored(W0, rgb0, al0, rgb0.shape[1] - 1)):
+                for D, q0, gaxis, sc in stick_options(Wi, view, hd, not off, base, kind, behind):
                     sxp, syp, _ = H.warp(fist, D, q0, gaxis, sc, gxp, gyp)
                     ap = sample_alpha(al_i, sxp, syp)
-                    inside = ap[:, padw:padw + FW]
+                    inside = ap[:, padw:padw + CW]
                     lost = ap.sum() - inside.sum()
                     score = (inside * vis).sum() if vis is not None else inside.sum()
                     # nothing should sit in front of his face
-                    face = inside[PAD + 18:PAD + 100, max(0, h0 - 4):h1 + 5]
+                    face = inside[PAD + 18:PAD + 100, max(0, PAD_X + h0 - 4):PAD_X + h1 + 5]
                     score -= 3 * lost + 6 * face.sum()
                     if best is None or score > best[0] + 30:
                         t = None
                         if kind == 'torch':
-                            # the torch head in the frame (the warp run backwards)
+                            # the torch head in the cell (the warp run backwards)
                             g = gaxis / np.hypot(*gaxis); gn = np.array([-g[1], g[0]])
                             n_ = np.array([-D[1], D[0]])
                             rel = (np.array(Wi['point'], float) - q0) * sc
                             t = fist + D * (rel @ g) + n_ * (rel @ gn)
-                        best = (score, inside, sxp[:, padw:padw + FW], syp[:, padw:padw + FW], rgb_i, t)
+                        best = (score, inside, sxp[:, padw:padw + CW], syp[:, padw:padw + CW], rgb_i, t)
             _, a, sx, sy, rgb, tip = best
         col = A.sample(rgb, sx, sy)
         if vis is not None:
@@ -286,15 +333,15 @@ def build(iid):
             front = ndimage.binary_dilation(hand, iterations=1) | A.capsule(E + 0.35 * (Wr - E), Wr, 11, gx, gy)
             a[front & (base[..., 3] > 100)] = 0
         if kind == 'torch':
-            ok = tip is not None and 0 <= tip[0] < FW and -PAD <= tip[1] < FH
+            ok = tip is not None and fits(tip)
             if ok and vis is not None:
-                ix, iy = int(round(tip[0])), int(round(tip[1])) + PAD
-                ok = bool(vis[min(max(iy, 0), FHP - 1), min(max(ix, 0), FW - 1)])
-            anchors.append([round(float(tip[0]), 1), round(float(tip[1]) + PAD, 1)] if ok else None)
-        lay = np.zeros((FHP, FW, 4), np.float32)
+                ix, iy = int(round(tip[0])) + PAD_X, int(round(tip[1])) + PAD
+                ok = bool(vis[min(max(iy, 0), CH - 1), min(max(ix, 0), CW - 1)])
+            anchors.append([round(float(tip[0]) + PAD_X, 1), round(float(tip[1]) + PAD, 1)] if ok else None)
+        lay = np.zeros((CH, CW, 4), np.float32)
         lay[..., :3] = col
         lay[..., 3] = a * 255
-        layer[:, f * FW:(f + 1) * FW] = lay
+        layer[:, c * CW:(c + 1) * CW] = lay
     out = IMG + 'player_layer_' + iid + '.png'
     A.save_layer(layer, out)
     return out, anchors
@@ -302,10 +349,11 @@ def build(iid):
 
 if __name__ == '__main__':
     found = {}
-    for iid in (sys.argv[1:] or ITEMS):
+    ids = sys.argv[1:] or list(ITEMS)
+    for iid in ids:
         out, anchors = build(iid)
         print(out)
         if anchors:
             found[iid] = anchors
-    if found:
-        print('anchors', json.dumps(found))
+    found.update(hands_anchors())
+    print('anchors', json.dumps(found))

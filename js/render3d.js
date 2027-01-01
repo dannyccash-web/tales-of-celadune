@@ -259,27 +259,60 @@ export class Render3D {
       tex.colorSpace = THREE.SRGBColorSpace;
       tex.anisotropy = this.renderer.capabilities.getMaxAnisotropy();
       const img = tex.image;
-      // def.padTop (2026-12-31): empty pixels added above every cell, so held
-      // things (polearms, the scythe) can rise above the head. Gear layers are
-      // drawn padded already (or get padded as they're stacked).
-      const pad = def.padTop || 0;
+      // The cells, laid out (2026-12-31 / 2027-01-01). def.padTop = empty
+      // pixels above every cell (a polearm or the scythe rises above the
+      // head), def.padX = either side (a sword held out in front). def.leftCells
+      // = sheet cells drawn again as extra cells for walking LEFT (the game
+      // still mirrors them): the sheet only walks right, and walking left his
+      // right hand is the far one, so his gear layers draw those differently.
+      // def.gridCols = cells per row of the texture (it has to stay under
+      // 4096 px wide). Without any of these it's the sheet as it is.
+      const cols = def.cols, FW = img.width / cols, FH = img.height;
+      const pad = def.padTop || 0, padX = def.padX || 0;
+      const leftCells = def.leftCells || [];
+      const nCells = cols + leftCells.length;
+      const gridCols = def.gridCols || nCells, rows = Math.ceil(nCells / gridCols);
+      const CW = FW + 2 * padX, CH = FH + pad;
+      const srcOf = (c) => (c < cols ? c : leftCells[c - cols]);
+      // draw a picture laid out like the sheet (or like the padded cells, one
+      // row of nCells) into an atlas-sized canvas
+      const place = (g, im) => {
+        const padded = im.width === nCells * CW && im.height === CH;
+        for (let c = 0; c < nCells; c++) {
+          const dx = (c % gridCols) * CW, dy = Math.floor(c / gridCols) * CH;
+          if (padded) g.drawImage(im, c * CW, 0, CW, CH, dx, dy, CW, CH);
+          else {
+            const top = im.height === FH ? pad : 0;   // old-size layers go below the padding
+            g.drawImage(im, srcOf(c) * FW, 0, FW, im.height, dx + padX, dy + top, FW, im.height);
+          }
+        }
+      };
       let base = img;
-      if (pad) {
+      if (pad || padX || leftCells.length) {
         base = document.createElement('canvas');
-        base.width = img.width; base.height = img.height + pad;
-        base.getContext('2d').drawImage(img, 0, pad);
+        base.width = CW * gridCols; base.height = CH * rows;
+        place(base.getContext('2d'), img);
         tex.image = base; tex.needsUpdate = true;
       }
-      const shrink = img.height / base.height;    // the share of a padded cell the old cell fills
-      const cellAspect = (base.width / def.cols) / base.height;
+      const shrink = FH / CH;    // the share of a padded cell the old cell fills
+      const cellAspect = CW / CH;
       // Gear drawn on the figure (2026-12-31, the player's armor): def.layers =
-      // { itemId: picture }, each the same size and layout as the sheet,
+      // { itemId: picture }, each laid out like the sheet (or the padded cells),
       // transparent except the item. setGear() stacks the worn ones on top.
       // Each picture is fetched the first time that item is worn.
       this.templates.set(id, { sprite: true, tex, cellAspect, height: 1, minY: 0, def, baseImg: base,
-        pad, content: (def.content ?? 1) * shrink, foot: 0.012 * shrink,
+        pad, padX, cellW: CW, cellH: CH, gridCols, rows, nCells, cols, leftCells, place,
+        content: (def.content ?? 1) * shrink, foot: 0.012 * shrink,
         layerSrc: def.layers || {}, layers: {}, pending: {}, want: [], wantOpts: {}, gearKey: '',
-        glowImg: null, flame: null });
+        glowImg: null, flame: null, rod: null });
+      // the fishing rod he swings while fishing (2027-01-01)
+      if (def.rod) {
+        new THREE.TextureLoader().loadAsync(`${def.rod.src}?v=${def.layersVersion || ''}`).then((rt) => {
+          rt.colorSpace = THREE.SRGBColorSpace;
+          rt.anisotropy = tex.anisotropy;
+          this.templates.get(id).rod = { tex: rt, aspect: rt.image.width / rt.image.height, ...def.rod };
+        }).catch(() => console.warn(`[3d] could not load ${def.rod.src}`));
+      }
     } catch (err) {
       console.warn(`[3d] could not load sprite "${id}":`, err);
     }
@@ -312,18 +345,18 @@ export class Render3D {
     }
     t.gearKey = key;
     const W = t.baseImg.width, Hh = t.baseImg.height;
-    // a layer drawn at the old (unpadded) size goes below the padding
-    const yOf = (im) => (im.height === Hh ? 0 : t.pad);
     let pic = t.baseImg;
     if (worn.length) {
       const c = document.createElement('canvas');
       c.width = W; c.height = Hh;
       const g = c.getContext('2d');
       g.drawImage(t.baseImg, 0, 0);
-      for (const i of worn) g.drawImage(t.layers[i], 0, yOf(t.layers[i]));
+      for (const i of worn) t.place(g, t.layers[i]);
       pic = c;
     }
     // the glow: the item's outline blurred in its colour, minus the item
+    // (drawn off the canvas, its shadow thrown back on: shadows ignore the
+    // transform)
     t.glowImg = null;
     if (glows.length) {
       const c = document.createElement('canvas');
@@ -332,17 +365,21 @@ export class Render3D {
       for (const [i, colour] of glows) {
         const im = t.layers[i];
         g.save();
+        g.translate(-W, 0);
         g.shadowColor = colour; g.shadowBlur = 18; g.shadowOffsetX = W;
-        g.drawImage(im, -W, yOf(im));
+        t.place(g, im);
         g.shadowBlur = 7;
-        g.drawImage(im, -W, yOf(im));
+        t.place(g, im);
         g.restore();
         g.globalCompositeOperation = 'destination-out';
-        g.drawImage(im, 0, yOf(im));
+        t.place(g, im);
         g.globalCompositeOperation = 'source-over';
       }
       t.glowImg = c;
     }
+    // pictures of things he's not wearing any more are let go (fetched again,
+    // from the browser's cache, if he puts them back on)
+    for (const k of Object.keys(t.layers)) if (!worn.includes(k)) delete t.layers[k];
     // a held light (the torch): where its flame goes in each cell
     t.flame = null;
     for (const i of worn) if (t.def.anchors?.[i]) t.flame = t.def.anchors[i];
@@ -360,6 +397,19 @@ export class Render3D {
     }
   }
 
+  // Depth from an upright card (see makeSpriteInstance): the material's
+  // depth is worked out with `u` (a matrix uniform) in place of the model's.
+  uprightDepth(m, key, u) {
+    m.onBeforeCompile = (sh) => {
+      sh.uniforms.uUpright = u;
+      sh.vertexShader = 'uniform mat4 uUpright;\nvarying vec2 vUpZW;\n' + sh.vertexShader.replace('#include <project_vertex>',
+        '#include <project_vertex>\n  vec4 upClip = projectionMatrix * viewMatrix * uUpright * vec4(transformed, 1.0);\n  vUpZW = upClip.zw;');
+      sh.fragmentShader = 'varying vec2 vUpZW;\n' + sh.fragmentShader.replace('#include <dithering_fragment>',
+        '#include <dithering_fragment>\n  gl_FragDepth = clamp(vUpZW.x / vUpZW.y * 0.5 + 0.5, 0.0, 1.0);');
+    };
+    m.customProgramCacheKey = () => key;
+  }
+
   makeSpriteInstance(id) {
     const t = this.templates.get(id);
     const tex = t.tex.clone();
@@ -370,16 +420,7 @@ export class Render3D {
     // top of a figure standing at a wall into the wall, and its upper half
     // vanished. uUpright = the sprite's matrix without the lean.
     const uUpright = { value: new THREE.Matrix4() };
-    const uprightDepth = (m, key) => {
-      m.onBeforeCompile = (sh) => {
-        sh.uniforms.uUpright = uUpright;
-        sh.vertexShader = 'uniform mat4 uUpright;\nvarying vec2 vUpZW;\n' + sh.vertexShader.replace('#include <project_vertex>',
-          '#include <project_vertex>\n  vec4 upClip = projectionMatrix * viewMatrix * uUpright * vec4(transformed, 1.0);\n  vUpZW = upClip.zw;');
-        sh.fragmentShader = 'varying vec2 vUpZW;\n' + sh.fragmentShader.replace('#include <dithering_fragment>',
-          '#include <dithering_fragment>\n  gl_FragDepth = clamp(vUpZW.x / vUpZW.y * 0.5 + 0.5, 0.0, 1.0);');
-      };
-      m.customProgramCacheKey = () => key;
-    };
+    const uprightDepth = (m, key) => this.uprightDepth(m, key, uUpright);
     uprightDepth(mat, 'uprightDepth');
     const geo = new THREE.PlaneGeometry(t.cellAspect, 1);
     geo.translate(0, 0.5 - (t.foot ?? 0.012), 0);  // feet at the origin (the sheets leave ~1% empty below the feet; that sinks under the ground)
@@ -418,9 +459,10 @@ export class Render3D {
   setSpriteFrame(inst, t, cell, flip) {
     if (inst.frame === cell && inst.flip === flip) return;
     inst.frame = cell; inst.flip = flip;
-    const n = t.def.cols;
-    inst.tex.repeat.set((flip ? -1 : 1) / n, 1);
-    inst.tex.offset.set((cell + (flip ? 1 : 0)) / n, 0);
+    const n = t.gridCols ?? t.def.cols, rows = t.rows ?? 1;
+    const col = cell % n, row = Math.floor(cell / n);
+    inst.tex.repeat.set((flip ? -1 : 1) / n, 1 / rows);
+    inst.tex.offset.set((col + (flip ? 1 : 0)) / n, (rows - 1 - row) / rows);
     if (inst.glowTex) { inst.glowTex.repeat.copy(inst.tex.repeat); inst.glowTex.offset.copy(inst.tex.offset); }
   }
 
@@ -462,7 +504,7 @@ export class Render3D {
     F.pts.visible = !!at;
     if (!at) return;
     F.t += dt;
-    const cellW = t.baseImg.width / t.def.cols, cellH = t.baseImg.height;
+    const cellW = t.cellW, cellH = t.cellH;
     const bx = (at[0] / cellW - 0.5) * t.cellAspect * (flip ? -1 : 1);
     const by = 1 - at[1] / cellH - t.foot;
     const u = F.pts.material.uniforms;
@@ -495,7 +537,7 @@ export class Render3D {
     geo.attributes.aAlpha.needsUpdate = true; geo.attributes.aColor.needsUpdate = true;
   }
 
-  updateSprite(ent, inst, t, dt) {
+  updateSprite(ent, inst, t, dt, isPlayer = false) {
     const look = this.look;
     const def = t.def;
     const h = (look.height * (def.heightMul ?? 1)) / (t.content ?? def.content ?? 1);
@@ -520,13 +562,16 @@ export class Render3D {
     const side = Math.abs(fx), ud = Math.abs(fy);
     if (side > ud * 1.15) dir = fx > 0 ? 'right' : 'left';
     else if (ud > side * 1.15) dir = fy > 0 ? 'front' : 'back';
+    // fishing (2027-01-01): he turns side-on toward the water to cast
+    const fish = isPlayer ? this._world?.fishing : null;
+    if (fish) dir = fish.x < ent.x - 1 ? 'left' : (fish.x > ent.x + 1 ? 'right' : (dir === 'left' ? 'left' : 'right'));
     inst.dir = dir;
     if (inst.lastX !== null && dt > 0) {
       const v = Math.hypot(ent.x - inst.lastX, ent.y - inst.lastY) / dt;
       inst.speed += (v - inst.speed) * Math.min(1, dt * 10);
     }
     inst.lastX = ent.x; inst.lastY = ent.y;
-    const moving = !!ent.moving && inst.speed > 8;
+    const moving = !fish && !!ent.moving && inst.speed > 8;
     const d = dir === 'left' ? 'right' : dir;
     const cycle = def.frames[d];
     let cell;
@@ -542,14 +587,141 @@ export class Render3D {
       inst.frameT = 0;
       cell = def.stand ? def.stand[d] : cycle[0];   // standing still: the standing pose
     }
-    this.setSpriteFrame(inst, t, cell, dir === 'left');
+    // walking left: the cells drawn for walking left, if the sheet has them
+    // (his gear swaps hands there), still mirrored
+    const flip = dir === 'left';
+    if (flip && t.leftCells?.length) {
+      const k = t.leftCells.indexOf(cell);
+      if (k >= 0) cell = t.cols + k;
+    }
+    this.setSpriteFrame(inst, t, cell, flip);
     this.setAlpha(inst, ent.alpha ?? 1);
     if (inst.glow?.visible) {
       // the inventory's enchantment pulse: 2.8 s a breath
       inst.glowT = (inst.glowT || 0) + dt;
       inst.glow.material.opacity = (0.55 + 0.45 * (0.5 + 0.5 * Math.sin((inst.glowT * 2 * Math.PI) / 2.8))) * inst.alpha;
     }
-    if (inst.flame) this.updateFlame(inst, t, cell, dir === 'left', h, dt);
+    if (inst.flame) this.updateFlame(inst, t, cell, flip, h, dt);
+    if (isPlayer) this.updateFishing(ent, inst, t, cell, flip, dt, fish);
+  }
+
+  // Fishing (2027-01-01): the rod in his main hand, swung back and cast,
+  // then held out; the line flies out to the spot and hangs slack, with a
+  // bobber and rings spreading on the water. Only while world.fishing is set.
+  updateFishing(ent, inst, t, cell, flip, dt, fish) {
+    const R = t.rod;
+    const fx = this.fishFx;
+    if (!fish || !R) {
+      if (inst.rod) inst.rod.visible = false;
+      if (fx) fx.group.visible = false;
+      inst.fishKey = null;
+      return;
+    }
+    if (!inst.rod) {
+      const L = R.length / t.cellH, w = L * R.aspect;
+      const geo = new THREE.PlaneGeometry(w, L);
+      geo.translate(w * (0.5 - R.gripX), L * (R.grip - 0.5), 0);   // the grip at the origin
+      const mat = new THREE.MeshBasicMaterial({ map: R.tex, transparent: true, alphaTest: 0.35, side: THREE.DoubleSide });
+      inst.rodUp = { value: new THREE.Matrix4() };
+      this.uprightDepth(mat, 'uprightDepthRod', inst.rodUp);
+      inst.rod = new THREE.Mesh(geo, mat);
+      inst.rod.frustumCulled = false;
+      inst.rod.matrixAutoUpdate = false;
+      inst.rodTip = L * R.grip;
+      inst.mesh.add(inst.rod);
+      inst.mats.push(mat);
+    }
+    if (!this.fishFx) this.fishFx = this.makeFishFx();
+    const F = this.fishFx;
+    const key = fish.x + ',' + fish.y;
+    if (inst.fishKey !== key) { inst.fishKey = key; inst.fishT = 0; }
+    inst.fishT += dt;
+    const tc = inst.fishT;
+    // the rod in his main-hand fist
+    const at = t.def.hands?.main?.[cell] || [t.cellW / 2, t.cellH * 0.62];
+    const bx = (at[0] / t.cellW - 0.5) * t.cellAspect * (flip ? -1 : 1);
+    const by = 1 - at[1] / t.cellH - t.foot;
+    // degrees from upright, + = forward: back over the shoulder, the cast,
+    // then held out, nodding a little
+    const ease = (u) => u * u * (3 - 2 * u), out = (u) => 1 - (1 - u) * (1 - u);
+    let a;
+    if (tc < 0.35) a = 15 - 50 * ease(tc / 0.35);
+    else if (tc < 0.6) a = -35 + 113 * out((tc - 0.35) / 0.25);
+    else if (tc < 1.2) a = 78 - 23 * ease((tc - 0.6) / 0.6);
+    else a = 55 + 2.5 * Math.sin((tc - 1.2) * 1.3);
+    const rod = inst.rod;
+    rod.visible = true;
+    // walking right his right (main) hand is the near one, in front of him;
+    // facing left it's the far one, behind
+    rod.position.set(bx, by, flip ? -3 : 3);
+    rod.rotation.set(0, 0, (flip ? 1 : -1) * THREE.MathUtils.degToRad(a));
+    rod.scale.set(flip ? -1 : 1, 1, 1);
+    rod.updateMatrix();
+    inst.rodUp.value.multiplyMatrices(inst.uUpright.value, rod.matrix);
+    // where its tip is now
+    inst.holder.updateMatrixWorld(true);
+    const tip = rod.localToWorld(F.tip.set(0, inst.rodTip, 0));
+    const spot = F.spot.set(fish.x, 0.6, fish.y);
+    F.group.visible = true;
+    if (F.group.parent !== this.current?.group && this.current) this.current.group.add(F.group);
+    // the line: off the tip as the rod comes forward, out to the water in
+    // half a second, then hanging slack
+    const lt = tc - 0.42;
+    F.line.visible = lt > 0;
+    const FLY = 0.5;
+    const u = THREE.MathUtils.clamp(lt / FLY, 0, 1);
+    const end = F.end.copy(tip).lerp(spot, out(u));
+    end.y += Math.sin(u * Math.PI) * 70 * (1 - u * 0.3);
+    if (u >= 1) end.copy(spot);
+    const mid = F.mid.copy(tip).lerp(end, 0.5);
+    if (u < 1) mid.y += 18 * (1 - u);
+    else mid.y = Math.min(tip.y, end.y) * 0.12 - 4 + Math.sin(tc * 1.6) * 3;   // slack: it sags down toward the water
+    const pos = F.line.geometry.attributes.position.array;
+    for (let k = 0; k < F.N; k++) {
+      const s2 = k / (F.N - 1), i2 = 1 - s2;
+      pos[3 * k] = i2 * i2 * tip.x + 2 * i2 * s2 * mid.x + s2 * s2 * end.x;
+      pos[3 * k + 1] = i2 * i2 * tip.y + 2 * i2 * s2 * mid.y + s2 * s2 * end.y;
+      pos[3 * k + 2] = i2 * i2 * tip.z + 2 * i2 * s2 * mid.z + s2 * s2 * end.z;
+    }
+    F.line.geometry.attributes.position.needsUpdate = true;
+    F.line.material.opacity = 0.85 * (inst.alpha ?? 1);
+    // the bobber rides the end of the line, then bobs on the water
+    const landed = lt - FLY;
+    F.bobber.visible = lt > 0;
+    F.bobber.position.copy(end);
+    if (landed > 0) F.bobber.position.y = 2 + Math.sin(tc * 3) * 1.2;
+    // rings spreading out from it
+    for (let k = 0; k < F.rings.length; k++) {
+      const ring = F.rings[k];
+      ring.visible = landed > 0;
+      if (landed <= 0) continue;
+      const f = ((landed / 1.7) + k / F.rings.length) % 1;
+      const r = 4 + f * 48;
+      ring.position.set(spot.x, 0.6, spot.z);
+      ring.scale.set(r, r, r);
+      ring.material.opacity = (1 - f) * 0.6 * Math.min(1, landed * 2);
+    }
+  }
+
+  makeFishFx() {
+    const group = new THREE.Group();
+    const N = 28;
+    const lg = new THREE.BufferGeometry();
+    lg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3));
+    const line = new THREE.Line(lg, new THREE.LineBasicMaterial({ color: 0xece6d4, transparent: true, opacity: 0.85 }));
+    line.frustumCulled = false;
+    group.add(line);
+    const bobber = new THREE.Mesh(new THREE.SphereGeometry(3.2, 12, 8), new THREE.MeshBasicMaterial({ color: 0xd8402e }));
+    group.add(bobber);
+    const rings = [];
+    for (let k = 0; k < 3; k++) {
+      const ring = new THREE.Mesh(new THREE.RingGeometry(0.9, 1, 48).rotateX(-Math.PI / 2),
+        new THREE.MeshBasicMaterial({ color: 0xd6eaf2, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
+      ring.renderOrder = 3;
+      group.add(ring); rings.push(ring);
+    }
+    return { group, line, bobber, rings, N, tip: new THREE.Vector3(), spot: new THREE.Vector3(),
+      end: new THREE.Vector3(), mid: new THREE.Vector3() };
   }
 
   // ---------------------------------------------------------------- layout --
@@ -882,7 +1054,7 @@ export class Render3D {
       if (!inst) { inst = t.sprite ? this.makeSpriteInstance(id) : this.makeInstance(id); this.instances.set(ent, inst); }
       if (inst.holder.parent !== group) group.add(inst.holder);
       seen.add(ent);
-      if (t.sprite) { this.updateSprite(ent, inst, t, dt); continue; }
+      if (t.sprite) { this.updateSprite(ent, inst, t, dt, isPlayer); continue; }
       const scale = (look.height * (t.def.heightMul ?? 1)) / t.height;
       inst.holder.position.set(ent.x, 0, ent.y);
       inst.root.scale.setScalar(scale);
@@ -921,6 +1093,7 @@ export class Render3D {
   frame(world, dt, active) {
     const has3d = this.ready && this.enabled && active && !!LAYOUTS[world.scene.id];
     world.view3d = has3d ? this : null;
+    this._world = world;
     const show = has3d && !world.interior;
     let note = '';
     if (this.ready && active) {
