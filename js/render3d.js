@@ -130,6 +130,7 @@ export class Render3D {
     r.shadowMap.enabled = true;
     r.shadowMap.type = THREE.PCFShadowMap;
     this.renderer = r;
+    this.makeVignette();
 
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(0x26331f);
@@ -1108,6 +1109,12 @@ export class Render3D {
       this.badge.style.display = note ? 'block' : 'none';
     }
     this.canvas.style.visibility = show ? 'visible' : 'hidden';
+    // The screen-edge vignette (2027-01-01): drawn by the 3D renderer itself
+    // while the 3D view shows, so it can't be lost to the browser's blending
+    // over a WebGL canvas; the page's own #vignette comes back whenever the 3D
+    // view isn't what's on screen (2D areas, homes, a fight's backdrop).
+    const backdrop = !!this.backdropEl?.classList.contains('active');
+    if (this.vigEl) this.vigEl.style.visibility = show && !backdrop && this.vig ? 'hidden' : '';
     if (!show) return;
 
     const layout = this.layouts.get(world.scene.id) || this.buildLayout(world);
@@ -1125,6 +1132,44 @@ export class Render3D {
     this.updateOccluders(world, dt);
     this.updateLights();
     this.renderer.render(this.scene, this.camera);
+    this.drawVignette();
+  }
+
+  // The page's vignette picture laid over the whole view, multiplied in the
+  // same way (at the same 70%): fixed to the screen like the rest of the UI.
+  makeVignette() {
+    this.vigEl = document.getElementById('vignette');
+    this.backdropEl = document.getElementById('scene-backdrop');
+    if (!this.vigEl) return;
+    new THREE.TextureLoader().loadAsync(this.vigEl.getAttribute('src')).then((tex) => {
+      // raw picture values, like the page's CSS multiply (no colour conversion)
+      tex.colorSpace = THREE.NoColorSpace;
+      const strength = parseFloat(getComputedStyle(this.vigEl).opacity) || 0.7;
+      const mat = new THREE.ShaderMaterial({
+        uniforms: { map: { value: tex }, strength: { value: strength } },
+        vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+        // (the page's picture overshoots the stage by 4px each side, style.css)
+        fragmentShader: 'uniform sampler2D map; uniform float strength; varying vec2 vUv;\n'
+          + 'void main() { vec2 uv = (vUv * vec2(1920.0, 1080.0) + 4.0) / vec2(1928.0, 1088.0);\n'
+          + '  gl_FragColor = vec4(mix(vec3(1.0), texture2D(map, uv).rgb, strength), 1.0); }',
+        depthTest: false, depthWrite: false,
+        blending: THREE.CustomBlending, blendEquation: THREE.AddEquation,
+        blendSrc: THREE.DstColorFactor, blendDst: THREE.ZeroFactor,
+      });
+      const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat);
+      quad.frustumCulled = false;
+      const scene = new THREE.Scene();
+      scene.add(quad);
+      this.vig = { scene, cam: new THREE.Camera() };
+    }).catch(() => console.warn('[3d] no vignette picture; the page keeps its own'));
+  }
+
+  drawVignette() {
+    if (!this.vig) return;
+    const r = this.renderer, auto = r.autoClear;
+    r.autoClear = false;
+    r.render(this.vig.scene, this.vig.cam);
+    r.autoClear = auto;
   }
 
   // Chimney smoke (2026-12-31): soft grey puffs rising from the top of every

@@ -63,9 +63,11 @@
       "torch": "assets/images/player_layer_torch.png",
       "small_shield": "assets/images/player_layer_small_shield.png",
       "large_shield": "assets/images/player_layer_large_shield.png",
-      "staff": "assets/images/player_layer_staff.png"
+      "staff": "assets/images/player_layer_staff.png",
+      "kazharoth_crown": "assets/images/player_layer_kazharoth_crown.png",
+      "morvessas_diadem": "assets/images/player_layer_morvessas_diadem.png"
     },
-    "layersVersion": "2027-01-01",
+    "layersVersion": "2027-01-01b",
     "padTop": 140,
     "anchors": {
       "torch": [
